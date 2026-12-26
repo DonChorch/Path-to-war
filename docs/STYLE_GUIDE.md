@@ -53,11 +53,13 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Naves: `ShipForge`, una silueta por raza, casco gris con franjas del color de la facción. Proa en +X, 1 unidad = 1 píxel.
 - Flotas: `ShipForge.CRUISER + raza` (vez y media la eslora de la nodriza) y `ShipForge.ESCORT + raza` (la mitad); los dos repiten dos o tres rasgos de ella.
 - Estaciones orbitales: `StationForge`, tres niveles por raza; cada nivel conserva el anterior y suma estructura. Radio 18, 28 y 42 px. Van abajo a un costado del planeta, bajo las naves, con el color de su facción.
+- Nave frenada por una mina: tres arcos `alert` con púas que se cierran sobre ella, llama corta y aviso en pantalla.
 - Minas ajenas armadas: solo se ve `cloak.gdshader`, que curva el espacio de detrás. Dentro del detector (círculo punteado `energy`) se dibujan como las propias.
 - Radar: `influence.gdshader` pinta la zona de cada facción según los planetas **explorados**; crece al ganarlos y con su desarrollo.
 - Tipos de mundo: mar, hielo, lava, tono y saturación salen de cada `resources/worlds/*.tres`.
 - Flotas, imagen de cada una en `resources/fleets/*.webp` (`RaceDef.fleet_art`), con marcas marfil para no confundirse con un color de facción.
 - Población: barra de 72 × 6 sobre el emblema de los planetas visitados, con el número. Llena es la mayor población vista en la partida; `energy` sobre 60 %, `mineral` sobre 30 %, `alert` por debajo.
+- Ganancias de los planetas propios: `Fx.pop` con ícono, dinero a la izquierda (`mineral`) y habitantes a la derecha (`energy`). Colonos en espera, sobre la población: `text_dim`, y `energy` latiendo desde 200.
 - Planetas: `planet.gdshader` pasa de mundo natural a ciudad planetaria según `urban` (desarrollo). Luces en `city`.
 - Emblemas: rombo, triángulo, cuadrado, hexágono, pentágono y triángulo invertido.
 - Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.

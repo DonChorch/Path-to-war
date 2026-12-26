@@ -77,7 +77,7 @@ static func _engage(sim: GameSim, ship: ShipState, center: Vector2, aim: Vector2
 ## Avanza hacia `to`. Devuelve si llegó.
 static func fly(ship: ShipState, to: Vector2, dt: float) -> bool:
 	var way: Vector2 = Rules.delta(ship.pos, to)
-	var step: float = Rules.FLEET_NOTCH * ship.race.speed * Rules.SPEED_UNIT * dt * (Rules.ESCORT_PACE if ship.wing > 0 else 1.0)
+	var step: float = Rules.FLEET_NOTCH * ship.race.speed * ship.pace() * Rules.SPEED_UNIT * dt * (Rules.ESCORT_PACE if ship.wing > 0 else 1.0)
 	ship.vel = way.limit_length(step) / dt
 	ship.pos = Rules.wrap_pos(ship.pos + way.limit_length(step))
 	if way.length() > 1.0:

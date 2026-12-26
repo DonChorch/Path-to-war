@@ -6,7 +6,8 @@
 script = ExtResource("1")
 title = "Mina de proximidad"
 help = "Tecla 3. Se arma al llegar al punto elegido y espera 2 minutos.
-Estalla si se acerca cualquier nave, ¡también la tuya!"
+Estalla si se acerca cualquier nave, ¡también la tuya!, y la deja
+a media velocidad unos segundos. Un disparo la hace estallar antes."
 price = 230
 max_carry = 1000
 max_stock = 1000

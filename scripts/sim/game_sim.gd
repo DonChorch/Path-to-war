@@ -733,6 +733,7 @@ func _barrier_active(ship: ShipState) -> bool:
 # --- Naves -------------------------------------------------------------------
 
 func _tick_ship(ship: ShipState, dt: float) -> void:
+	ship.slow_t = maxf(ship.slow_t - dt, 0.0)
 	if ship.trader_of != Rules.NONE:
 		_tick_trader(ship, dt)
 		return
@@ -912,6 +913,7 @@ func _respawn(ship: ShipState) -> void:
 	ship.stealth_t = 0.0
 	ship.scream = false
 	ship.beam_t = 0.0
+	ship.slow_t = 0.0
 	ship.boost = false
 	ship.grudge = 0
 	ship.energy = ship.max_energy()
@@ -1056,7 +1058,7 @@ func _tick_trader(ship: ShipState, dt: float) -> void:
 		ship.think_t -= dt
 		return
 	var way: Vector2 = Rules.delta(ship.pos, to.pos)
-	var step: float = Rules.TRADER_NOTCH * ship.race.speed * Rules.SPEED_UNIT * dt
+	var step: float = Rules.TRADER_NOTCH * ship.race.speed * ship.pace() * Rules.SPEED_UNIT * dt
 	ship.vel = way.normalized() * step / dt
 	ship.heading = way.angle() if way.length() > 1.0 else ship.heading
 	if way.length() > step:
@@ -1112,29 +1114,42 @@ func _launch(owner: int, side: int, weapon: int, power: int, from: Vector2, targ
 func _tick_shots(dt: float) -> void:
 	var live: Array[ShotState] = []
 	var done: Array[ShotState] = []
+	var mines: Array[ShotState] = shots.filter(func(s: ShotState) -> bool: return s.armed)
 	for shot: ShotState in shots:
 		var step: float = minf(dt, shot.life) if not shot.armed else 0.0
 		var from: Vector2 = shot.pos
 		shot.pos = Rules.wrap_pos(shot.pos + shot.vel * step)
 		shot.life -= dt
 		if shot.armed:
-			(done if shot.life <= 0.0 or _touched(shot, shot.pos, shot.pos) else live).append(shot)
+			(done if shot.life <= 0.0 or _touched(shot, shot.pos, shot.pos, mines) else live).append(shot)
 		elif shot.life <= 0.0 and shot.weapon == Rules.Weapon.MINE:
 			shot.armed = true
 			shot.vel = Vector2.ZERO
 			shot.life = Rules.MINE_LIFE
 			live.append(shot)
-		elif shot.life <= 0.0 or _touched(shot, from, shot.pos):
+		elif shot.life <= 0.0 or _touched(shot, from, shot.pos, mines):
 			done.append(shot)
 		else:
 			live.append(shot)
 	shots = live
-	for shot: ShotState in done:
+	while not done.is_empty():
+		var shot: ShotState = done.pop_front()
 		_explode(shot)
+		done.append_array(_set_off(shot))
 
 
-## ¿Toca una nave? Las minas armadas, cualquiera; el resto, solo hostiles.
-func _touched(shot: ShotState, from: Vector2, to: Vector2) -> bool:
+## Saca de juego las minas que hace estallar una explosión, estén como estén de camufladas.
+func _set_off(shot: ShotState) -> Array[ShotState]:
+	var hit: Array[ShotState] = []
+	if shot.weapon != Rules.Weapon.PLAGUE:
+		hit = shots.filter(func(s: ShotState) -> bool: return s.armed and Rules.blast(shot.power, shot.pos, s.pos) >= Rules.MINE_HULL)
+	for mine: ShotState in hit:
+		shots.erase(mine)
+	return hit
+
+
+## ¿Toca una nave? Las minas armadas, cualquiera; el resto, solo hostiles. Los disparos también tocan minas que no sean aliadas.
+func _touched(shot: ShotState, from: Vector2, to: Vector2, mines: Array[ShotState] = []) -> bool:
 	if shot.weapon == Rules.Weapon.PLAGUE or (shot.weapon == Rules.Weapon.MINE and not shot.armed):
 		return false
 	var path: Vector2 = Rules.delta(from, to)
@@ -1151,6 +1166,13 @@ func _touched(shot: ShotState, from: Vector2, to: Vector2) -> bool:
 			if nearest.distance_squared_to(to_ship) < Rules.CONTACT * Rules.CONTACT:
 				shot.pos = Rules.wrap_pos(from + nearest)
 				return true
+	if not shot.armed:
+		for mine: ShotState in mines:
+			var to_mine: Vector2 = Rules.delta(from, mine.pos)
+			var spot: Vector2 = Geometry2D.get_closest_point_to_segment(to_mine, Vector2.ZERO, path)
+			if spot.distance_squared_to(to_mine) < Rules.CONTACT * Rules.CONTACT and relation(shot.side, mine.side) != Rules.Pact.ALLY:
+				shot.pos = Rules.wrap_pos(from + spot)
+				return true
 	return false
 
 
@@ -1159,7 +1181,10 @@ func _explode(shot: ShotState) -> void:
 	exploded.emit(shot.pos, shot.weapon, shot.power)
 	if shot.weapon != Rules.Weapon.PLAGUE:
 		for ship: ShipState in ships.duplicate():
-			damage_ship(ship, Rules.blast(shot.power, shot.pos, ship.pos), shot.owner)
+			var raw: int = Rules.blast(shot.power, shot.pos, ship.pos)
+			damage_ship(ship, raw, shot.owner)
+			if shot.weapon == Rules.Weapon.MINE and ship.alive and raw >= Rules.MIN_DAMAGE:
+				ship.slow_t = Rules.MINE_SLOW * Balance.of(Balance.Part.MINE_SLOW)
 	for p: PlanetState in planets:
 		var damage: int = Rules.blast(shot.power, shot.pos, p.pos)
 		if damage > 100 and shot.owner != -(p.id + 1):
@@ -1347,20 +1372,23 @@ func _restock(p: PlanetState, development: float) -> void:
 			p.stock[i] = minf(p.stock[i] + made, def.max_stock)
 
 
+## Tributo de un planeta para cada capitán en pie de su bando.
+func tribute(p: PlanetState) -> float:
+	var payees: int = 0
+	for i: int in captains:
+		payees += int(ships[i].side == side_of(p) and not ships[i].eliminated)
+	return (p.population + p.development() / 4.0) / payees if payees > 0 else 0.0
+
+
 func _collect_taxes() -> void:
-	for side: int in sides:
-		var payees: Array[ShipState] = []
-		for i: int in captains:
-			if ships[i].side == side and not ships[i].eliminated:
-				payees.append(ships[i])
-		if payees.is_empty():
-			continue
-		var income: float = 0.0
-		for p: PlanetState in planets:
-			if side_of(p) == side:
-				income += p.population + p.development() / 4.0
-		for ship: ShipState in payees:
-			pay(ship, int(income / payees.size()))
+	var income: PackedFloat32Array = []
+	income.resize(sides)
+	for p: PlanetState in planets:
+		if side_of(p) != Rules.NONE:
+			income[side_of(p)] += tribute(p)
+	for i: int in captains:
+		if not ships[i].eliminated:
+			pay(ships[i], int(income[ships[i].side]))
 
 
 ## Un bando cae sin capitanes o sin planetas afines. Termina si no queda ninguna persona, queda uno solo

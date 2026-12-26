@@ -19,6 +19,7 @@ const GROUPS: Dictionary[String, Dictionary] = {
 		Balance.Part.SHIELD: ["Aguante de cada escudo", "Más alto: cuesta más quitar una capa a cualquier nave."],
 		Balance.Part.SHIELD_REGEN: ["Recuperación del escudo", "Más alto: la capa se repone antes."],
 		Balance.Part.FLEET_HULL: ["Casco de las flotas", "Más alto: drones, cruceros y cargueros aguantan más."],
+		Balance.Part.MINE_SLOW: ["Freno de las minas", "Más alto: la nave alcanzada tarda más en recuperar su velocidad."],
 	},
 	"Planetas": {
 		Balance.Part.PLANET_LAYER: ["Aguante de cada capa", "Más bajo: el escudo del planeta cae con menos disparos."],

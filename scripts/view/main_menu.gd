@@ -12,7 +12,7 @@ const HELP: Array[Array] = [
 	[&"routes", "Comercia", "Una ruta entre dos planetas tuyos paga sola. Pueden asaltarla."],
 	[&"station", "Protégete", "Tu estación dispara y refuerza tus escudos en órbita."],
 	[&"fleets", "Ataca", "Con todo sobre 50 % y 2.000 habitantes, un planeta lanza flotas."],
-	[&"mine", "Cuidado", "Un remolino en el espacio es una mina camuflada."],
+	[&"mine", "Cuidado", "Un remolino es una mina camuflada: te frena. Dispárale de lejos."],
 ]
 const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Esc pausa y guardar · clic en el radar: piloto automático"
 

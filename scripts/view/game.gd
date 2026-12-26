@@ -353,8 +353,9 @@ func _on_fired(id: int, kind: int) -> void:
 		fx.flash(sim.ships[id], Palette.captain(sim.head_of(sim.ships[id].side)), [9.0, 14.0, 9.0, 20.0, 30.0, 16.0][kind])
 
 
-func _on_trade_done(trader_id: int, planet_id: int, _income: int) -> void:
+func _on_trade_done(trader_id: int, planet_id: int, income: int) -> void:
 	if sim.ships[trader_id].trader_of == sim.me:
+		fx.earn(sim.planets[planet_id], income)
 		sfx.play(&"coin", _nearness(sim.planets[planet_id].pos) * 0.6)
 
 

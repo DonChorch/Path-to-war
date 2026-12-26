@@ -262,3 +262,15 @@ func test_map_sizes() -> void:
 	eq(MatchConfig.unpack(old + [5]), null, "tamaño inválido")
 	game()
 	eq(Rules.world, 65536.0, "la partida siguiente vuelve al suyo")
+
+
+func test_tribute_matches_what_is_paid() -> void:
+	var sim: GameSim = game()
+	var ship: ShipState = sim.ships[0]
+	var due: float = 0.0
+	for p: PlanetState in sim.planets:
+		due += sim.tribute(p) if sim.side_of(p) == ship.side else 0.0
+	var before: int = ship.credits
+	sim._collect_taxes()
+	ok(due > 1.0, "hay tributo")
+	near(ship.credits - before, due, "lo que se muestra es lo que se cobra", 1.0)

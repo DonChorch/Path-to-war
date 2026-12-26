@@ -89,6 +89,7 @@ func test_saves_without_missions_still_load() -> void:
 	(data["sim"] as Dictionary).erase("mission")
 	for pair: Array in data["ships"]:
 		(pair[1] as Dictionary).erase("burning")
+		(pair[1] as Dictionary).erase("slow_t")
 	var old: GameSim = SaveGame.thaw(data)
 	ok(old != null and old.mission == Rules.NONE, "las de antes cargan sin misiones")
 

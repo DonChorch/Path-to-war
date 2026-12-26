@@ -8,7 +8,7 @@ const TIP_TIME: float = 10.0
 const POLL: float = 0.5
 ## Clave (la que se guarda como vista), ícono y texto.
 const TIPS: Array[Array] = [
-	[&"cloak", &"mine", "Ese remolino es una mina camuflada: rodéala, o compra un detector."],
+	[&"cloak", &"mine", "Ese remolino es una mina camuflada: rodéala o dispárale de lejos."],
 	[&"energy", &"energy_pod", "Poca energía: orbita un planeta tuyo o quédate quieto."],
 	[&"guns", &"station", "Las estaciones rivales disparan. Acércate con varios escudos."],
 	[&"lost", &"hull", "Al perder la nave pierdes la carga y parte del equipo."],

@@ -74,6 +74,7 @@ func test_fleet_and_planets_travel() -> void:
 	for _i: int in 100:
 		host.tick(0.1)
 	host.ships[1].credits = 4321
+	host.ships[1].slow_t = 3.0
 	NetSync.apply_fleet(copy, NetSync.pack_fleet(host))
 	NetSync.apply_books(copy, bytes_to_var(var_to_bytes(NetSync.pack_books(host, 1))))
 	for p: PlanetState in host.planets:
@@ -83,6 +84,8 @@ func test_fleet_and_planets_travel() -> void:
 		eq(copy.ships[i].orbit, host.ships[i].orbit, "órbita %d" % i)
 		eq(copy.ships[i].alive, host.ships[i].alive, "vida %d" % i)
 	eq(copy.ships[1].credits, 4321, "créditos propios")
+	eq(copy.ships[1].pace(), Rules.MINE_PACE, "el freno viaja")
+	eq(copy.ships[0].pace(), 1.0, "y solo a quien lo tiene")
 	eq(copy.ships[1].inv, host.ships[1].inv, "inventario propio")
 	near(copy.time, host.time, "reloj")
 	for p: PlanetState in host.planets:

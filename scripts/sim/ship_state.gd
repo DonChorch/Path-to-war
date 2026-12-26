@@ -47,6 +47,8 @@ var stealth: bool = false
 var stealth_t: float = 0.0
 var scream: bool = false
 var beam_t: float = 0.0
+## Segundos que le quedan frenada por una mina.
+var slow_t: float = 0.0
 var cooldowns: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 var inv: PackedInt32Array = []
@@ -119,9 +121,14 @@ func cruise() -> float:
 	return minf(Rules.cruise_notch(inv[Rules.Item.ENERGY_POD], layers() > 0) * race.speed + inv[Rules.Item.ENGINE], Rules.MAX_NOTCH + inv[Rules.Item.ENGINE])
 
 
+## Fracción de su velocidad a la que puede volar.
+func pace() -> float:
+	return Rules.MINE_PACE if slow_t > 0.0 else 1.0
+
+
 ## Tope de velocidad pedido ahora mismo, en puntos.
 func speed_limit() -> float:
-	return Rules.BOOST_NOTCH + inv[Rules.Item.ENGINE] if burning else cruise()
+	return (Rules.BOOST_NOTCH + inv[Rules.Item.ENGINE] if burning else cruise()) * pace()
 
 
 ## Integra el vuelo y su gasto. No sabe nada del mundo salvo que es toroidal.
@@ -147,7 +154,7 @@ func steer_to(goal: Vector2, stand: float) -> void:
 	var wanted: Vector2 = way.normalized() * clampf(gap * 2.0, -600.0, speed_limit() * Rules.SPEED_UNIT)
 	if stand > 0.0 and absf(gap) < 600.0:
 		# Rodea al blanco en vez de quedarse quieto.
-		wanted = way.normalized().orthogonal() * cruise() * Rules.SPEED_UNIT * 0.8
+		wanted = way.normalized().orthogonal() * cruise() * pace() * Rules.SPEED_UNIT * 0.8
 	thrust = ((wanted - vel) / 400.0).limit_length(1.0)
 	heading = way.angle() if stand > 0.0 else vel.angle()
 

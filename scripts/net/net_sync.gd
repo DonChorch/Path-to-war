@@ -31,9 +31,9 @@ static func pack_fleet(sim: GameSim) -> PackedByteArray:
 		out.put_half(ship.vel.y)
 		out.put_half(wrapf(ship.heading, -PI, PI))
 		if ship.is_drone:
-			out.put_u8(int(ship.think_t > 0.0))
+			out.put_u8(int(ship.think_t > 0.0) | int(ship.slow_t > 0.0) << 1)
 			continue
-		out.put_u8(int(ship.alive) | int(ship.shields_up) << 1 | int(ship.stealth) << 2 | int(ship.scream) << 3 | int(ship.mining) << 4 | int(ship.boost) << 5 | int(ship.beam_t > 0.0) << 6)
+		out.put_u8(int(ship.alive) | int(ship.shields_up) << 1 | int(ship.stealth) << 2 | int(ship.scream) << 3 | int(ship.mining) << 4 | int(ship.boost) << 5 | int(ship.beam_t > 0.0) << 6 | int(ship.slow_t > 0.0) << 7)
 		out.put_8(ship.orbit)
 		out.put_8(int(ship.thrust.x * 127.0))
 		out.put_8(int(ship.thrust.y * 127.0))
@@ -61,7 +61,7 @@ static func apply_fleet(sim: GameSim, data: PackedByteArray) -> void:
 		var gap: Vector2 = Rules.delta(ship.pos, pos)
 		var was_alive: bool = ship.alive
 		if ship.is_drone:
-			from.get_u8()
+			ship.slow_t = 1.0 if from.get_u8() & 2 else 0.0
 			ship.alive = true
 			ship.eliminated = false
 		else:
@@ -72,6 +72,7 @@ static func apply_fleet(sim: GameSim, data: PackedByteArray) -> void:
 			ship.scream = flags & 8
 			ship.mining = flags & 16
 			ship.beam_t = 1.0 if flags & 64 else 0.0
+			ship.slow_t = 1.0 if flags & 128 else 0.0
 			var orbit: int = clampi(from.get_8(), Rules.NONE, sim.planets.size() - 1)
 			var thrust := Vector2(from.get_8(), from.get_8()) / 127.0
 			ship.energy = from.get_u16()

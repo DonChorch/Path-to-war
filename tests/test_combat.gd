@@ -402,3 +402,54 @@ func test_balance_factors() -> void:
 	eq(Balance.pack(), {}, "sin datos vuelve a ×1")
 	for weapon: int in Rules.Weapon.values():
 		eq(Balance.Part.keys()[weapon], Rules.Weapon.keys()[weapon], "mismo orden que las armas")
+
+
+func _mine(sim: GameSim, side: int, at: Vector2) -> ShotState:
+	sim._launch(side, side, Rules.Weapon.MINE, 2000, at, at)
+	var mine: ShotState = sim.shots.back()
+	mine.armed = true
+	mine.life = Rules.MINE_LIFE
+	return mine
+
+
+func test_mine_slows_what_it_hits() -> void:
+	var sim: GameSim = _duel()
+	var ship: ShipState = sim.ships[0]
+	ship.inv[Rules.Item.SHIELD] = 5
+	var fast: float = ship.speed_limit()
+	_mine(sim, 1, ship.pos + Vector2(300.0, 0.0))
+	sim.tick(1.0 / 60.0)
+	eq(sim.shots.size(), 0, "estalla")
+	near(ship.speed_limit(), fast * Rules.MINE_PACE, "frenada aun con escudos")
+	eq(sim.ships[1].slow_t, 0.0, "la que está lejos no")
+	ship.vel = Vector2(fast * Rules.SPEED_UNIT, 0.0)
+	ship.thrust = Vector2.RIGHT
+	for i: int in 60:
+		sim.tick(1.0 / 60.0)
+	ok(ship.notch() < fast * 0.55, "pierde la velocidad que traía")
+	for i: int in 200:
+		sim.tick(1.0 / 60.0)
+	near(ship.speed_limit(), fast, "a los 4 s la recupera")
+
+
+func test_mines_can_be_destroyed() -> void:
+	var sim: GameSim = _duel()
+	var ship: ShipState = sim.ships[0]
+	sim.ships[1].pos = Vector2(100.0, 9000.0)
+	var ended: Array[int] = []
+	sim.shot_ended.connect(func(id: int) -> void: ended.append(id))
+	var own: ShotState = _mine(sim, 0, ship.pos + Vector2(1500.0, 0.0))
+	var near_foe: ShotState = _mine(sim, 1, ship.pos + Vector2(3000.0, 60.0))
+	var chained: ShotState = _mine(sim, 1, ship.pos + Vector2(3450.0, 60.0))
+	var apart: ShotState = _mine(sim, 1, ship.pos + Vector2(4400.0, 60.0))
+	sim.fire(ship, Rules.Weapon.LASER, ship.pos + Vector2(5000.0, 0.0))
+	for i: int in 60:
+		sim.tick(1.0 / 60.0)
+	ok(sim.shots.has(own), "el disparo pasa sobre las minas propias")
+	ok(ended.has(near_foe.id) and ended.has(chained.id), "destruye la que toca y la de al lado")
+	eq(ended.size(), 3, "cada una estalla una sola vez, más el disparo")
+	ok(sim.shots.has(apart), "la separada sigue")
+	eq(ship.slow_t, 0.0, "desde lejos no afecta a quien dispara")
+	sim._launch(0, 0, Rules.Weapon.PLAGUE, 3000, apart.pos, apart.pos)
+	sim.tick(1.0 / 60.0)
+	ok(sim.shots.has(apart), "la plaga no las toca")

@@ -35,6 +35,9 @@ var _pops: Array[Dictionary] = []
 var _text := Node2D.new()
 var _cargo: float = 0.0
 var _dig_t: float = 0.0
+## Última población vista de cada planeta y último minuto de tributos: así salta solo lo que se gana.
+var _people: PackedFloat32Array = []
+var _taxed: int = 0
 
 
 ## Mancha de luz suave, para halos y chispas.
@@ -60,6 +63,9 @@ static func halo(on: CanvasItem, at: Vector2, radius: float, color: Color) -> vo
 func setup(world: WorldView) -> void:
 	_world = world
 	_cargo = world.sim.ships[world.sim.me].cargo
+	for p: PlanetState in world.sim.planets:
+		_people.append(p.population)
+	_taxed = int(world.sim.time) / Rules.TAX_TURN
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = add
@@ -123,9 +129,14 @@ func flash(ship: ShipState, color: Color, size: float) -> void:
 	_rings.append({"pos": ship.pos, "size": size, "color": color, "age": 0.35, "weapon": MUZZLE, "turn": ship.heading, "rate": 3.4})
 
 
-## Número o palabra que sube y se apaga.
-func pop(pos: Vector2, text: String, color: Color, big: bool = false) -> void:
-	_pops.append({"pos": pos, "text": text, "color": color, "age": 0.0, "big": big})
+## Número o palabra que sube y se apaga. Con ícono, dura más.
+func pop(pos: Vector2, text: String, color: Color, big: bool = false, icon: StringName = &"") -> void:
+	_pops.append({"pos": pos, "text": text, "color": color, "age": 0.0, "big": big, "icon": icon})
+
+
+## Dinero que da un planeta: sale a su izquierda.
+func earn(p: PlanetState, credits: float) -> void:
+	pop(p.pos - Vector2(p.reach(), 0.0), "+" + Ui.number(credits), Palette.color(&"mineral"), false, &"credits")
 
 
 ## Pequeña supernova: destello en cruz, onda que curva el espacio y una nube que tarda en apagarse.
@@ -201,9 +212,10 @@ func refresh(dt: float) -> void:
 				other["fallen"] = other["fallen"] or other["planet"] == p.id
 	_nukes = _nukes.filter(func(hit: Dictionary) -> bool: return hit["age"] < NUKE_TIME)
 	for note: Dictionary in _pops:
-		note["age"] += dt / (2.4 if note["big"] else 1.1)
+		note["age"] += dt / (2.4 if note["big"] or note["icon"] != &"" else 1.1)
 	_pops = _pops.filter(func(note: Dictionary) -> bool: return note["age"] < 1.0)
 	_watch_hold(dt)
+	_watch_planets()
 	queue_redraw()
 	_text.queue_redraw()
 
@@ -231,6 +243,23 @@ func _watch_hold(dt: float) -> void:
 		_dig_t = 0.0
 	if _dig_t == 0.0 or not ship.mining:
 		_cargo = ship.cargo
+
+
+## Lo que ganan los planetas propios: habitantes en cada turno y tributo cada minuto.
+func _watch_planets() -> void:
+	var sim: GameSim = _world.sim
+	var me: ShipState = sim.ships[sim.me]
+	var minute: int = int(sim.time) / Rules.TAX_TURN
+	for p: PlanetState in sim.planets:
+		var born: float = p.population - _people[p.id]
+		_people[p.id] = p.population
+		if me.eliminated or sim.side_of(p) != me.side or _world.to_view(p.pos).length() > _world.view_reach():
+			continue
+		if born >= 1.0:
+			pop(p.pos + Vector2(p.reach(), 0.0), "+" + Ui.number(born), Palette.color(&"energy"), false, &"city")
+		if minute > _taxed:
+			earn(p, sim.tribute(p))
+	_taxed = maxi(_taxed, minute)
 
 
 func _draw() -> void:
@@ -308,7 +337,10 @@ func _draw_pops() -> void:
 	var theme: Theme = ThemeDB.get_project_theme()
 	for note: Dictionary in _pops:
 		var at: Vector2 = _world.to_view(note["pos"]) - Vector2(0.0, 44.0 + 34.0 * float(note["age"]))
-		_write(theme, 1.9 if note["big"] else 0.8, at, note["text"], Color(note["color"], minf(4.0 - 4.0 * float(note["age"]), 1.0)))
+		var color := Color(note["color"], minf(4.0 - 4.0 * float(note["age"]), 1.0))
+		var half: float = _write(theme, 1.9 if note["big"] else 0.8, at, note["text"], color)
+		if note["icon"] != &"":
+			_text.draw_texture_rect(Ui.icon(note["icon"]), Rect2(at + Vector2(-half - 23.0, -15.0), Vector2(18.0, 18.0)), false, color)
 	var told: Array[int] = []
 	for hit: Dictionary in _nukes:
 		var p: PlanetState = _world.sim.planets[hit["planet"]]

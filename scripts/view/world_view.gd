@@ -235,6 +235,7 @@ func _draw_planet(p: PlanetState, at: Vector2) -> void:
 	draw_emblem(self, at + Vector2(0.0, -ring - 13.0), 5.0, sim.owner_of(p), sim.head_of(sim.side_of(p)))
 	if p.empire > 0:
 		_draw_people(p, at + Vector2(0.0, -ring - 30.0))
+		_draw_crew(p, at + Vector2(0.0, -ring - 66.0))
 	for i: int in p.shields:
 		draw_arc(at, ring * 0.72 + i * 3.5, _clock * 0.2 + i, _clock * 0.2 + i + TAU * 0.8, 48, Palette.color(&"shield", 0.45), 1.5, true)
 	if p.distress:
@@ -253,6 +254,23 @@ func _draw_people(p: PlanetState, at: Vector2) -> void:
 	var px: int = ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim")
 	var text: String = "%s hab.%s" % [Ui.number(p.population), " · plaga" if p.plague >= 1.0 else ""]
 	draw_string(font, at + Vector2(-90.0, -9.0), text, HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, color)
+
+
+## Colonos que esperan en un planeta propio. Late cuando alcanzan para fundar una colonia.
+func _draw_crew(p: PlanetState, at: Vector2) -> void:
+	var me: ShipState = sim.ships[sim.me]
+	var waiting: int = int(p.colonists)
+	if waiting < 1 or p.colonist_side != me.side or sim.side_of(p) != me.side or me.orbit == p.id:
+		return
+	var enough: bool = waiting >= Rules.MIN_COLONY
+	var color: Color = Palette.color(&"energy", 0.85 + 0.15 * sin(_clock * 4.0)) if enough else Palette.color(&"text_dim")
+	var theme: Theme = ThemeDB.get_project_theme()
+	var font: Font = theme.get_font(&"font", &"LabelDim")
+	var px: int = theme.get_font_size(&"font_size", &"LabelDim")
+	var text: String = "%s colonos%s" % [Ui.number(waiting), " listos" if enough else ""]
+	var half: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x / 2.0
+	draw_string(font, at + Vector2(-half + 10.0, 5.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, color)
+	draw_texture_rect(Ui.icon(&"colonists"), Rect2(at + Vector2(-half - 12.0, -9.0), Vector2(18.0, 18.0)), false, color)
 
 
 ## Tráfico orbital: crece con el desarrollo hasta envolver el planeta.
@@ -297,6 +315,7 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 	_draw_trail(ship, color, ghost)
 	if ship.vel != Vector2.ZERO or ship.thrust != Vector2.ZERO:
 		var push: float = 44.0 if ship.burning else (16.0 if ship.thrust != Vector2.ZERO else 8.0)
+		push *= ship.pace()
 		draw_set_transform_matrix(Transform2D(ship.heading, Vector2(1.0, cos(FleetView.TILT)), 0.0, at))
 		for jet: Vector3 in ShipForge.ENGINES[FleetView.design_of(ship)]:
 			var length: float = (push + 4.0 * sin(_clock * 45.0 + jet.y)) * jet.z / 4.0
@@ -306,6 +325,8 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		draw_set_transform(Vector2.ZERO)
 	if ship.mission == Rules.Mission.MINE and ship.vel.length() < 1.0:
 		_draw_beam(ship, at)
+	if ship.slow_t > 0.0:
+		_draw_slowed(at)
 	if ship.is_drone:
 		return
 	if ship.id != sim.me:
@@ -324,6 +345,16 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		draw_arc(at, cure, 0.0, TAU, 48, Palette.color(&"energy", 0.6 * (1.0 - cure / 120.0)), 3.0, true)
 	if ship.mining:
 		_draw_beam(ship, at)
+
+
+## Frenada por una mina: arcos con púas que se cierran sobre la nave.
+func _draw_slowed(at: Vector2) -> void:
+	var grip: float = 40.0 - 6.0 * fposmod(_clock * 1.5, 1.0)
+	for i: int in 3:
+		var turn: float = TAU * i / 3.0 - _clock * 0.7
+		var way: Vector2 = Vector2.from_angle(turn)
+		draw_arc(at, grip, turn - 0.6, turn + 0.6, 12, Palette.color(&"alert", 0.85), 2.5, true)
+		draw_line(at + way * grip, at + way * (grip - 9.0), Palette.color(&"alert", 0.85), 2.5, true)
 
 
 ## Borde punteado de lo que descubre el detector propio.

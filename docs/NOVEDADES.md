@@ -1,6 +1,14 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.6.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Las minas frenan:** la nave alcanzada vuela a media velocidad durante 4 segundos, también con el impulso.
+- **Las minas se pueden destruir:** estallan si les das con un disparo o si algo explota muy cerca. Si hay varias juntas, estallan en cadena.
+- **Tus planetas muestran lo que ganan:** sobre ellos saltan el dinero de tributos y rutas, y los habitantes nuevos.
+- **Colonos a la vista:** cada planeta tuyo muestra cuántos colonos esperan, y late cuando alcanzan para fundar una colonia.
+
 ## 1.5.0
 Sirve en la misma sala que la 1.4.0; manda la versión del anfitrión.
 

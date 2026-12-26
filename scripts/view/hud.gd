@@ -285,5 +285,8 @@ func _draw_prompt() -> void:
 	elif ship.orbit < 0 and sim.barrier_kills(ship):
 		text = "No cruces la barrera: te destruiría"
 		color = Palette.color(&"mineral")
+	elif ship.orbit < 0 and ship.slow_t > 0.0:
+		text = "Una mina frenó tus motores"
+		color = Palette.color(&"alert")
 	if text != "":
 		_text(Vector2(size.x / 2.0, size.y - 112.0), text, color, HORIZONTAL_ALIGNMENT_CENTER)

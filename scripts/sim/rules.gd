@@ -58,6 +58,11 @@ const AIM_RANGE: float = 6000.0
 const CONTACT: float = 120.0
 const MINE_CONTACT: float = 320.0
 const MINE_LIFE: float = 120.0
+## Lo que alcanza la explosión de una mina vuela a esta fracción de su velocidad, durante estos segundos.
+const MINE_PACE: float = 0.5
+const MINE_SLOW: float = 4.0
+## Daño de onda que hace estallar una mina armada.
+const MINE_HULL: int = 250
 const PLANET_LASER_POWER: int = 2000
 
 const START_CREDITS: int = 20000
