@@ -1,15 +1,17 @@
 # Estado del proyecto
 
-- **Fase actual:** 8 cerrada: naves 3D, planetas-ciudad, seis facciones, seis razas y rutas comerciales (2026-12-26).
-- **Hitos cerrados:** fases 0 a 8. Los 944 archivos originales conservan su hash.
+- **Fase actual:** 9 cerrada: multijugador con anfitrión en su PC, 2 a 6 personas (2026-12-26).
+- **Hitos cerrados:** fases 0 a 9. Los 944 archivos originales conservan su hash.
 - **Bugs abiertos:** ninguno conocido.
-- **Última prueba (2026-12-26):** 57 pruebas, humo de 600 fotogramas y estrés de 30 partidas entre bots con 2 a 6 facciones, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
-- **Ejecutable:** `build/warpath_modern.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
+- **Última prueba (2026-12-26):** 67 pruebas, humo de 600 fotogramas, partida en red con 4 procesos (80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Ejecutable:** `build/warpath_modern_red.exe` (fuera de git, sin firma digital; `warpath_modern.exe` es la versión anterior, sin red), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** ninguno.
 
 ## Sin comprobar
+- Red entre equipos distintos, por internet, y la apertura del puerto por UPnP: solo se probó en `127.0.0.1`.
+- La conexión no va cifrada; pensada para amigos.
 - Equilibrio de razas y rutas con una persona jugando. Entre bots, la facción del jugador ganó 3 de 30.
 - Rendimiento en equipos modestos.
 
 ## Próxima sesión
-Jugar con varias razas y ajustar `resources/races/*.tres`, las constantes `TRADE_*` de `rules.gd` o `CaptainAI.TRAITS`.
+Probar una partida entre dos PC y anotar cortes o saltos. Después: jugar con varias razas y ajustar `resources/races/*.tres`, las constantes `TRADE_*` de `rules.gd` o `CaptainAI.TRAITS`.

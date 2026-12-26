@@ -25,6 +25,7 @@ var _main: Control
 var _setup: Control
 var _help: Control
 var _options: OptionsPanel
+var _lobby: Lobby
 var _seed: LineEdit
 var _rival_rows: Array[Control] = []
 var _time: float = 0.0
@@ -50,6 +51,7 @@ func _ready() -> void:
 	column.add_child(Ui.label("Conquista, comercio y guerra en 64 mundos", &"LabelDim"))
 	column.add_child(Control.new())
 	column.add_child(Ui.button("Nueva partida", _open.bind(1)))
+	column.add_child(Ui.button("Multijugador", _open.bind(4)))
 	column.add_child(Ui.button("Cómo se juega", _open.bind(2)))
 	column.add_child(Ui.button("Ajustes", _open.bind(3)))
 	column.add_child(Ui.button("Salir", func() -> void: get_tree().quit()))
@@ -63,7 +65,10 @@ func _ready() -> void:
 	_options = OptionsPanel.new()
 	add_child(_options)
 	_options.closed.connect(_open.bind(0))
-	_open(0)
+	_lobby = Lobby.new()
+	add_child(_lobby)
+	_lobby.back.connect(_open.bind(0))
+	_open(4 if Net.link != null or Lobby.last_error != "" else 0)
 
 
 func _process(dt: float) -> void:
@@ -191,6 +196,9 @@ func _open(page: int) -> void:
 	_help.visible = page == 2
 	if page == 3:
 		_options.open()
+		return
+	if page == 4:
+		_lobby.open()
 		return
 	_options.hide()
 	var first: Control = [_main, _setup, _help][page].find_next_valid_focus()

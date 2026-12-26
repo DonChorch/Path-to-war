@@ -1,5 +1,5 @@
 # Warpath Modern
-Remake en Godot 4.7 (GDScript tipado) de *Warpath* (1994): conquista espacial en tiempo real contra hasta cinco facciones rivales.
+Remake en Godot 4.7 (GDScript tipado) de *Warpath* (1994): conquista espacial en tiempo real contra hasta cinco facciones rivales, solo o en red.
 Toma las **reglas** del original y tiene código, arte y sonido propios.
 La referencia de solo lectura es `../`; lo ya extraído de ella está en `docs/ORIGINAL_RE_SPEC.md`.
 
@@ -17,7 +17,7 @@ Godot no está en el PATH. Por defecto se usa `C:\Tools\godot\Godot_v4.7.2-stabl
 $g = 'C:\Tools\godot\Godot_v4.7.2-stable_win64_console.exe'
 & $g --headless --path . --import               # importar (tras crear un class_name)
 & $g --path .                                   # jugar
-powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1          # suite + humo
+powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1          # suite + humo + red (4 procesos)
 powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1 -Stress  # suma el estrés
 & $g --headless --path . --fixed-fps 60 --quit-after 600                # humo de la escena principal
 ```
@@ -27,8 +27,10 @@ La suite sale con 0 solo si no hay fallos, `SCRIPT ERROR`, `Parse Error` ni `ERR
 ## Arquitectura
 - `scripts/sim/`: simulación pura (`RefCounted`), sin nodos, en **unidades del original**. Corre igual en pantalla y headless.
 - `scripts/view/`: nodos que leen la simulación y dibujan. Nunca deciden reglas.
+- `scripts/net/`: `Net` (conexión, sala y mensajes) y `NetSync` (empaquetar y aplicar estado). El anfitrión decide; lo que llega de otros se valida siempre.
 - `scripts/core/`: paleta, ajustes, controles y audio.
 - `resources/`: tema, ítems y armas en `.tres`.
+- Órdenes de personas por `sim.order(capitán, nombre, datos)`; el capitán local es `sim.me`, nunca 0 fijo.
 - Órdenes hacia abajo (`sim.fire(...)`), señales hacia arriba (`sim.exploded`).
 
 ## Convenciones GDScript
@@ -50,5 +52,6 @@ Primero no hacerlo; luego reutilizar; luego lo nativo de Godot; por último el m
 | `docs/PROJECT_STATE.md` | Fase actual y próximo paso. **Leer primero.** |
 | `docs/RULEBOOK.md` | Reglas y fórmulas del remake. Fuente única de verdad. |
 | `docs/ORIGINAL_RE_SPEC.md` | Qué hacía el original, con evidencia. |
+| `docs/MULTIPLAYER.md` | Guía para jugar en red. |
 | `docs/STYLE_GUIDE.md` | Paleta, formas, interfaz y efectos. |
 | `.claude/rules/` | Reglas cortas por área. |

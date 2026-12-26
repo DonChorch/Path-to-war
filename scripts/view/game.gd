@@ -15,10 +15,14 @@ var paused: bool = false
 var waypoint: Vector2 = Vector2.INF
 var _waypoint_planet: int = Rules.NONE
 var _shake: float = 0.0
+## Punto que sigue la cámara.
+var _eye: Vector2
 var _zoom: float = 1.0
 var _pause: Control
 var _pause_first: Button
 var _options: OptionsPanel
+## Conexión de esta partida, o `null` si es de un jugador.
+var _net: Net
 
 @onready var world: WorldView = $World
 @onready var fx: Fx = $World/Fx
@@ -37,7 +41,10 @@ static func paint_sky(rect: ColorRect) -> void:
 func _ready() -> void:
 	Controls.setup()
 	sim = GameSim.new(next_config)
-	player = sim.ships[0]
+	_net = Net.link
+	if _net != null:
+		sim.me = _net.seat
+	player = sim.ships[sim.me]
 	world.setup(sim)
 	fx.setup(world)
 	hud.setup(sim)
@@ -50,20 +57,42 @@ func _ready() -> void:
 	sim.game_over.connect(_on_game_over)
 	sim.trade_done.connect(_on_trade_done)
 	hud.minimap.picked.connect(_on_map_picked)
-	hud.orbit.acted.connect(func(_done: bool, sound: StringName) -> void: sfx.play(sound))
+	hud.orbit.wanted.connect(command)
 	hud.orbit.left.connect(_toggle_orbit)
 	hud.notify("Tu base es %s. Mina, comercia y gana planetas." % sim.planets[player.home].title, &"text")
+	if _net != null:
+		_net.answered.connect(_on_answered)
+		_net.closed.connect(_on_net_closed)
+		_net.attach(sim)
 
 
 func _process(dt: float) -> void:
 	var frozen: bool = paused or (Settings.pause_in_orbit and player.orbit >= 0 and not player.mining)
+	var trigger: bool = false
 	if not paused:
-		_steer(dt)
+		trigger = _steer(dt)
 		frozen = frozen and player.thrust == Vector2.ZERO
-	if not frozen:
+	if _net != null:
+		# En red nadie detiene a los demás: la pausa solo suelta los mandos.
+		if paused:
+			player.thrust = Vector2.ZERO
+			player.boost = false
+		frozen = sim.over or _net.waiting(dt)
+	if Net.is_client():
+		_net.send_input(player, trigger, weapon, aim(), dt)
+		if not frozen:
+			sim.coast(minf(dt, 0.1))
+	elif not frozen:
+		if trigger:
+			sim.fire(player, weapon, aim())
+		if _net != null:
+			_net.drive(dt)
 		sim.tick(minf(dt, 0.1))
+	if _net != null and _net.hosting:
+		_net.broadcast(dt)
+	_eye = _watched().pos
 	_move_camera(dt)
-	world.refresh(0.0 if frozen else dt, player.pos)
+	world.refresh(0.0 if frozen else dt, _eye)
 	fx.refresh(0.0 if frozen else dt)
 	hud.weapon = weapon
 	hud.minimap.waypoint = waypoint
@@ -71,7 +100,8 @@ func _process(dt: float) -> void:
 
 # --- Entrada -----------------------------------------------------------------
 
-func _steer(dt: float) -> void:
+## Aplica los mandos a la nave propia. Devuelve si se quiere disparar.
+func _steer(dt: float) -> bool:
 	# Con el foco en un panel, flechas y Espacio son de la interfaz.
 	var in_ui: bool = get_viewport().gui_get_focus_owner() != null
 	var axis := Vector2.ZERO
@@ -94,8 +124,7 @@ func _steer(dt: float) -> void:
 	var trigger: bool = Input.is_action_pressed(&"fire") and not in_ui
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and get_viewport().gui_get_hovered_control() == null:
 		trigger = true
-	if trigger:
-		sim.fire(player, weapon, aim())
+	return trigger
 
 
 func _autopilot() -> void:
@@ -135,47 +164,52 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"orbit"):
 		_toggle_orbit()
 	elif event.is_action_pressed(&"shields"):
-		player.shields_up = not player.shields_up
-		sfx.play(&"click")
+		command(&"shields", [], &"click")
 	elif event.is_action_pressed(&"stealth"):
-		_device(sim.toggle_stealth(player))
+		command(&"stealth", [], &"dock")
 	elif event.is_action_pressed(&"scream"):
-		_device(sim.toggle_scream(player))
+		command(&"scream", [], &"dock")
 	elif event.is_action_pressed(&"antiplague"):
-		_device(sim.use_antiplague(player))
+		command(&"antiplague", [], &"dock")
 	elif event.is_action_pressed(&"warp"):
 		hud.warp_armed = not hud.warp_armed and player.inv[Rules.Item.WARP] > 0
-		_device(hud.warp_armed)
+		sfx.play(&"dock" if hud.warp_armed else &"deny")
 	for i: int in Catalog.WEAPONS.size():
 		if event.is_action_pressed(StringName("weapon_%d" % (i + 1))):
 			weapon = i
 			sfx.play(&"click", 0.6)
 
 
-func _device(done: bool) -> void:
-	sfx.play(&"dock" if done else &"deny")
+## Da una orden: aquí mismo, o al anfitrión si la partida es de otro equipo.
+func command(name_: StringName, args: Array, sound: StringName) -> void:
+	if Net.is_client():
+		_net.send_order(name_, args, sound)
+	else:
+		_on_answered(sim.order(sim.me, name_, args), sound)
+
+
+func _on_answered(done: bool, sound: StringName) -> void:
+	sfx.play(sound if done else &"deny")
+	if done and sound == &"warp":
+		fx.blast(player.pos, 90.0, Palette.color(&"shield"))
+	hud.orbit.refresh_soon()
 
 
 func _toggle_orbit() -> void:
 	get_viewport().gui_release_focus()
 	if player.orbit >= 0:
-		sim.leave_orbit(player)
-	elif sim.enter_orbit(player):
+		command(&"leave_orbit", [], &"click")
+	elif player.alive and sim.planet_at(player.pos) != null:
 		waypoint = Vector2.INF
-		sfx.play(&"dock")
-		world.paint_planet(player.orbit)
+		command(&"enter_orbit", [], &"dock")
+		world.paint_planet(sim.planet_at(player.pos).id)
 
 
 func _on_map_picked(pos: Vector2, planet: int) -> void:
 	if hud.warp_armed:
 		hud.warp_armed = false
-		var from: Vector2 = player.pos
-		if sim.warp(player, pos):
-			sfx.play(&"warp")
-			fx.blast(from, 60.0, Palette.color(&"shield"))
-			fx.blast(player.pos, 90.0, Palette.color(&"shield"))
-		else:
-			sfx.play(&"deny")
+		fx.blast(player.pos, 60.0, Palette.color(&"shield"))
+		command(&"warp", [pos], &"warp")
 	elif sim.barrier_kills(player) and Rules.quadrant(player.pos) != Rules.quadrant(pos):
 		hud.notify("La barrera te destruiría: el piloto no cruza", &"alert")
 		sfx.play(&"deny")
@@ -186,6 +220,15 @@ func _on_map_picked(pos: Vector2, planet: int) -> void:
 
 # --- Cámara y efectos --------------------------------------------------------
 
+## La nave propia o, si quedó fuera de la partida, la de quien siga en pie.
+func _watched() -> ShipState:
+	if player.eliminated:
+		for i: int in sim.captains:
+			if sim.ships[i].alive:
+				return sim.ships[i]
+	return player
+
+
 func _move_camera(dt: float) -> void:
 	# Acerca en órbita y aleja con la velocidad.
 	var wanted: float = 1.75 if player.orbit >= 0 else clampf(1.15 - player.notch() * 0.05, 0.65, 1.15)
@@ -194,14 +237,14 @@ func _move_camera(dt: float) -> void:
 	camera.zoom = Vector2.ONE * _zoom
 	camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 14.0 * _shake * _shake * Settings.shake
 	var stars: ShaderMaterial = sky.material
-	stars.set_shader_parameter(&"offset", player.pos / WorldView.UNITS + camera.offset)
+	stars.set_shader_parameter(&"offset", _eye / WorldView.UNITS + camera.offset)
 	stars.set_shader_parameter(&"zoom", _zoom)
 	stars.set_shader_parameter(&"screen", sky.size)
 
 
 ## 1 junto al jugador, 0 a 6.000 unidades o más.
 func _nearness(pos: Vector2) -> float:
-	return clampf(1.0 - Rules.delta(player.pos, pos).length() / 6000.0, 0.0, 1.0)
+	return clampf(1.0 - Rules.delta(_eye, pos).length() / 6000.0, 0.0, 1.0)
 
 
 func _on_exploded(pos: Vector2, kind: int, power: int) -> void:
@@ -221,14 +264,14 @@ func _on_fired(id: int, kind: int) -> void:
 
 
 func _on_trade_done(trader_id: int, planet_id: int, _income: int) -> void:
-	if sim.ships[trader_id].trader_of == 0:
+	if sim.ships[trader_id].trader_of == sim.me:
 		sfx.play(&"coin", _nearness(sim.planets[planet_id].pos) * 0.6)
 
 
 func _on_ship_hit(id: int, damage: int, shield_lost: bool) -> void:
-	if sim.ships[id].trader_of == 0:
+	if sim.ships[id].trader_of == sim.me:
 		hud.minimap.ping(sim.ships[id].route_to)
-	if id != 0:
+	if id != sim.me:
 		return
 	_shake = minf(_shake + damage / 2500.0, 1.0)
 	sfx.play(&"hit", clampf(damage / 600.0, 0.2, 1.0))
@@ -241,7 +284,7 @@ func _on_ship_destroyed(id: int, _killer: int) -> void:
 	var near: float = _nearness(sim.ships[id].pos)
 	fx.blast(sim.ships[id].pos, 90.0, Palette.color(&"mineral"))
 	sfx.play(&"boom", near)
-	if id == 0:
+	if id == sim.me:
 		_shake = 1.0
 
 
@@ -257,8 +300,9 @@ func _build_pause() -> void:
 	column.add_child(Ui.button("Ajustes", func() -> void:
 		_pause.hide()
 		_options.open()))
-	column.add_child(Ui.button("Reiniciar mapa", restart))
-	column.add_child(Ui.button("Menú principal", leave))
+	if _net == null:
+		column.add_child(Ui.button("Reiniciar mapa", restart))
+	column.add_child(Ui.button("Menú principal" if _net == null else ("Cerrar la partida para todos" if _net.hosting else "Salir de la partida"), leave))
 	_pause.hide()
 	_options = OptionsPanel.new()
 	$Ui.add_child(_options)
@@ -279,6 +323,18 @@ func restart() -> void:
 
 
 func leave() -> void:
+	if Net.link != null:
+		Net.link.leave()
+		return
+	_to_menu()
+
+
+func _on_net_closed(reason: String) -> void:
+	Lobby.last_error = reason
+	_to_menu()
+
+
+func _to_menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 
@@ -296,11 +352,11 @@ func _on_game_over(winner: int, reason: String) -> void:
 	var table: Array = range(sim.sides)
 	table.sort_custom(func(a: int, b: int) -> bool: return sim.score(a) > sim.score(b))
 	for side: int in table:
-		var line: Label = Ui.label("%s: %s puntos, %s" % ["Tú" if side == 0 else Hud.captain_name(sim, side), Ui.number(sim.score(side)), Hud.planets_text(sim.count_planets(side))])
-		line.modulate = Palette.captain(side)
+		var line: Label = Ui.label("%s: %s puntos, %s" % ["Tú" if side == player.side and sim.sides == sim.captains else ("Tu equipo" if side == player.side else Hud.captain_name(sim, sim.head_of(side))), Ui.number(sim.score(side)), Hud.planets_text(sim.count_planets(side))])
+		line.modulate = Palette.captain(sim.head_of(side))
 		column.add_child(line)
-	var again: Button = Ui.button("Repetir mapa", restart)
+	var again: Button = Ui.button("Repetir mapa", restart) if _net == null else Ui.button("Volver a la sala", _to_menu)
 	column.add_child(again)
-	column.add_child(Ui.button("Menú principal", leave))
+	column.add_child(Ui.button("Menú principal" if _net == null else "Desconectarse", leave))
 	again.grab_focus()
 	sfx.play(&"warp" if won else &"alert")

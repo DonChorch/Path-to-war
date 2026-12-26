@@ -20,7 +20,7 @@ var _clock: float = 0.0
 
 func setup(game: GameSim) -> void:
 	sim = game
-	ship = sim.ships[0]
+	ship = sim.ships[sim.me]
 	_font = get_theme_font(&"font", &"LabelHeading")
 	_size = get_theme_font_size(&"font_size", &"Label")
 	_small = get_theme_font_size(&"font_size", &"LabelDim")
@@ -42,11 +42,15 @@ func setup(game: GameSim) -> void:
 	_feed.offset_bottom = -16.0
 	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_feed)
-	sim.notice.connect(notify)
+	sim.notice.connect(func(captain: int, text: String, kind: StringName) -> void:
+		if captain == Rules.NONE or captain == sim.me:
+			notify(text, kind))
 
 
-## Nombre de un capitán: su raza, y una letra si juega el rival.
+## Nombre de un capitán: el de la persona o su raza, con una letra si es un rival.
 static func captain_name(game: GameSim, id: int) -> String:
+	if game.ships[id].pilot != "":
+		return game.ships[id].pilot
 	return game.ships[id].race.title + ("" if id == 0 else " " + "ABCDE"[id - 1])
 
 
@@ -55,9 +59,9 @@ static func side_name(game: GameSim, p: PlanetState) -> String:
 		return "Deshabitado"
 	var who: int = game.owner_of(p)
 	if who >= 0:
-		return "Colonia tuya" if who == 0 else "Colonia de %s" % captain_name(game, who)
+		return "Colonia tuya" if who == game.me else "Colonia de %s" % captain_name(game, who)
 	var side: int = game.side_of(p)
-	var mood: String = "indeciso" if side == Rules.NONE else ("afín a ti" if side == 0 else "afín a %s" % captain_name(game, side))
+	var mood: String = "indeciso" if side == Rules.NONE else ("afín a ti" if side == game.ships[game.me].side else "afín a %s" % captain_name(game, game.head_of(side)))
 	return "%s (%s), %s" % [Catalog.POWERS[p.empire], game.race_of(p).title, mood]
 
 
@@ -124,7 +128,7 @@ func _draw_gauges(center: Vector2) -> void:
 	_text(Vector2(x, 84.0), "%s colonos" % Ui.number(ship.colonists), Palette.color(&"text"))
 	_text(Vector2(x, 106.0), "%d naves de reserva" % ship.hulls, Palette.color(&"text"))
 	var income: int = 0
-	for trader: ShipState in sim.routes_of(0):
+	for trader: ShipState in sim.routes_of(sim.me):
 		income += OrbitPanel.route_rate(sim, sim.planets[trader.route_from], sim.planets[trader.route_to], ship.race)
 	if income > 0:
 		_text(Vector2(x, 128.0), "Comercio: +%s/min" % Ui.number(income), Palette.color(&"city"))
@@ -169,7 +173,7 @@ func _draw_score() -> void:
 	var bar := Rect2(center + Vector2(-140.0, 9.0), Vector2(280.0, 5.0))
 	for side: int in sim.sides:
 		bar.size.x = 280.0 * sim.score(side) / maxf(total, 1.0)
-		draw_rect(bar, Palette.captain(side))
+		draw_rect(bar, Palette.captain(sim.head_of(side)))
 		bar.position.x += bar.size.x
 	var step: float = 72.0
 	for i: int in sim.captains:
@@ -177,7 +181,7 @@ func _draw_score() -> void:
 		var at: Vector2 = center + Vector2(step * (i - (sim.captains - 1) / 2.0) - 14.0, 30.0)
 		var gone: bool = sim.fallen[captain.side] or captain.eliminated
 		var tint: Color = Palette.captain(i, 0.4 if gone else 1.0)
-		WorldView.draw_emblem(self, at + Vector2(-12.0, 0.0), 5.0, i, captain.side)
+		WorldView.draw_emblem(self, at + Vector2(-12.0, 0.0), 5.0, i, i)
 		_text(at + Vector2(0.0, 5.0), "fuera" if gone else "%d pl ×%d" % [sim.count_planets(captain.side), captain.hulls + 1], tint, HORIZONTAL_ALIGNMENT_LEFT, true)
 
 
@@ -185,7 +189,7 @@ func _draw_prompt() -> void:
 	var text: String = ""
 	var color: Color = Palette.color(&"text")
 	if not ship.alive:
-		text = "Nave destruida" if ship.eliminated else "Nave destruida. Reapareces en tu base."
+		text = "Quedaste fuera: observas la partida" if ship.eliminated else "Nave destruida. Reapareces en tu base."
 		color = Palette.color(&"alert")
 	elif warp_armed:
 		text = "Elige el destino del salto en el radar"
