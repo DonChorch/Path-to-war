@@ -10,7 +10,7 @@ static var shake: float = 0.6
 static var fullscreen: bool = false
 static var pause_in_orbit: bool = false
 static var player_name: String = "Piloto"
-static var last_address: String = ""
+static var last_invite: String = ""
 static var race: int = 0
 ## Identifica a esta persona para recuperar su nave si se corta la red.
 static var token: String = ""
@@ -26,7 +26,7 @@ static func load_file(path: String = PATH) -> void:
 	fullscreen = _read(file, "fullscreen", fullscreen)
 	pause_in_orbit = _read(file, "pause_in_orbit", pause_in_orbit)
 	player_name = _read(file, "player_name", player_name)
-	last_address = _read(file, "last_address", last_address)
+	last_invite = _read(file, "last_invite", last_invite)
 	race = clampi(_read(file, "race", race), 0, Catalog.RACES.size() - 1)
 	token = _read(file, "token", token)
 
@@ -39,7 +39,7 @@ static func save_file(path: String = PATH) -> void:
 	file.set_value("game", "fullscreen", fullscreen)
 	file.set_value("game", "pause_in_orbit", pause_in_orbit)
 	file.set_value("game", "player_name", player_name)
-	file.set_value("game", "last_address", last_address)
+	file.set_value("game", "last_invite", last_invite)
 	file.set_value("game", "race", race)
 	file.set_value("game", "token", token)
 	var error: Error = file.save(path)

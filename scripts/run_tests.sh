@@ -7,7 +7,7 @@ step() {
   local name="$1"; shift
   local out code
   out="$("$godot" --headless --path "$root" "$@" 2>&1)"; code=$?
-  if [ $code -ne 0 ] || grep -qE 'SCRIPT ERROR|Parse Error|Assertion failed|^ *ERROR:|FALLO|ObjectDB instances leaked' <<<"$out"; then
+  if [ $code -ne 0 ] || grep -v 'TLS handshake error' <<<"$out" | grep -qE 'SCRIPT ERROR|Parse Error|Assertion failed|^ *ERROR:|FALLO|ObjectDB instances leaked'; then
     tail -40 <<<"$out"; echo "FALLA: $name (codigo $code)"; exit 1
   fi
   grep -E '^(OK|HUMO|RED|SIM|ESTRES)' <<<"$out"

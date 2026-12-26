@@ -3,13 +3,13 @@ Una persona es el anfitrión: la partida corre en su PC. Entran hasta seis perso
 Todos necesitan la **misma versión** de `path_to_war.exe`.
 
 ## Anfitrión
-1. *Multijugador* > escribe tu nombre y, si juegan por internet, una clave > *Crear partida en este equipo*.
+1. *Multijugador* > escribe tu nombre > *Crear partida en este equipo*.
 2. Si Windows pregunta por el firewall, permite **redes privadas**. Las públicas solo si esa es tu red.
-3. Pasa a tus amigos una de las direcciones que muestra la sala, y la clave.
+3. Revisa *Dirección para tus amigos* (tabla de abajo) y pulsa *Copiar invitación*. Envíala por un chat privado.
 4. Elige modo, rivales de la IA, dificultad y duración. *Despegar*.
 
 ## Amigos
-*Multijugador* > nombre, clave y dirección del anfitrión > *Unirse*. Eligen raza en la sala.
+*Multijugador* > nombre > *Pegar invitación* > *Unirse*. Eligen raza en la sala.
 
 ## Cómo llegar al anfitrión
 | Caso | Qué usar |
@@ -18,7 +18,25 @@ Todos necesitan la **misma versión** de `path_to_war.exe`.
 | Por internet, sin tocar el router | Una red virtual gratuita (Tailscale, ZeroTier, Radmin VPN) en todos los equipos, y la dirección que le dé al anfitrión. |
 | Por internet, directo | Abrir el puerto **UDP 24680** hacia el PC del anfitrión. El botón *Abrir el puerto en mi router (UPnP)* lo intenta; se cierra al salir de la sala. |
 
-Si el proveedor comparte la dirección pública (CGNAT), abrir el puerto no sirve: usen la red virtual.
+### Red virtual, paso a paso (Radmin VPN)
+1. Todos instalan Radmin VPN desde su sitio oficial, `radmin-vpn.com`. Es gratis y no pide cuenta.
+2. El anfitrión: *Red > Crear red*, con nombre y contraseña. Los amigos: *Red > Unirse a una red existente*.
+3. El anfitrión crea la partida. La sala elige sola la dirección `26.…`; copia la invitación y envíala.
+4. Todos ven los equipos de los demás dentro de esa red: compártanla solo con gente de confianza.
+
+### Dos routers en cadena
+Si el PC cuelga de un router propio conectado al del proveedor, hay que abrir UDP 24680 **en los dos**: el del proveedor hacia el router propio, y el propio hacia el PC. UPnP no alcanza. En *Dirección para tus amigos* va tu dirección pública.
+
+Si el proveedor comparte la dirección pública (CGNAT), abrir puertos no sirve: usen la red virtual.
+
+Si un túnel o una redirección cambia el puerto, se escribe `dirección:puerto`.
+
+## Seguridad
+- Solo entra quien tiene la invitación. Lleva un secreto que cambia con cada sala: no la publiques.
+- *Expulsar* saca a alguien de la sala y anula la invitación anterior. Con la partida empezada no entra nadie nuevo.
+- Todo viaja cifrado (DTLS) y el juego de tus amigos comprueba que el anfitrión es quien creó la invitación.
+- Los invitados ven la dirección del anfitrión: es inevitable en una conexión directa.
+- Mantén activado el firewall de Windows y permite solo el juego.
 
 ## Durante la partida
 - *Todos contra todos* o *Cooperativo* (personas contra IA).
@@ -27,6 +45,5 @@ Si el proveedor comparte la dirección pública (CGNAT), abrir el puerto no sirv
 - Quien pierde queda observando. Si se va el anfitrión, la partida termina.
 
 ## Problemas
-- **«No se pudo conectar»:** dirección equivocada, firewall del anfitrión o puerto cerrado.
+- **«No se pudo conectar»:** dirección equivocada, firewall del anfitrión, puerto cerrado o invitación de una sala anterior.
 - **«Tu versión no coincide»:** pasen todos el mismo `.exe`.
-- La conexión no va cifrada: no reutilicen como clave una contraseña personal.

@@ -6,7 +6,8 @@ if (-not (Test-Path $Godot)) { Write-Output "No encuentro Godot en $Godot. Usa -
 function Invoke-Step([string]$name, [string]$arguments) {
     $out = cmd /c "`"$Godot`" --headless --path `"$root`" $arguments 2>&1"
     $code = $LASTEXITCODE
-    $bad = $out | Select-String -Pattern 'SCRIPT ERROR', 'Parse Error', 'Assertion failed', '^\s*ERROR:', 'FALLO', 'ObjectDB instances leaked'
+    # La prueba de red provoca a propósito un certificado falso.
+    $bad = $out | Where-Object { $_ -notmatch 'TLS handshake error' } | Select-String -Pattern 'SCRIPT ERROR', 'Parse Error', 'Assertion failed', '^\s*ERROR:', 'FALLO', 'ObjectDB instances leaked'
     if ($code -ne 0 -or $bad) { $out | Select-Object -Last 40; Write-Output "FALLA: $name (codigo $code)"; exit 1 }
     $out | Select-String -Pattern '^(OK|HUMO|RED|SIM|ESTRES)' | ForEach-Object { $_.Line }
 }

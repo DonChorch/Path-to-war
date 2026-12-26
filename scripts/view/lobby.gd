@@ -13,8 +13,11 @@ var _entry: Control
 var _room: Control
 var _status: Label
 var _title: LineEdit
+var _invite: LineEdit
+## Dirección que va en la invitación.
 var _address: LineEdit
-var _key: LineEdit
+var _copy: Button
+var _sharing: Array[Control] = []
 var _join: Button
 var _host: Button
 var _people: VBoxContainer
@@ -24,8 +27,6 @@ var _start: Button
 var _note: Label
 var _where: Label
 var _open_port: Button
-## Dirección de internet, si el router abrió el puerto.
-var _public: String = ""
 
 
 func _ready() -> void:
@@ -66,15 +67,16 @@ func _build_entry() -> void:
 	var column: VBoxContainer = Ui.dialog(_entry, "Multijugador", 520.0)
 	_title = _field(Settings.player_name, "Piloto", 16)
 	column.add_child(Ui.row("Tu nombre", _title))
-	_key = _field("", "opcional", 32)
-	column.add_child(Ui.row("Clave de la partida", _key))
 	column.add_child(Ui.label("Ser anfitrión", &"LabelHeading"))
 	_host = Ui.button("Crear partida en este equipo", _on_host)
 	column.add_child(_host)
 	column.add_child(Ui.label("Unirse a un amigo", &"LabelHeading"))
-	_address = _field(Settings.last_address, "por ejemplo 192.168.1.20", 64)
-	_address.text_submitted.connect(func(_text: String) -> void: _on_join())
-	column.add_child(Ui.row("Dirección del anfitrión", _address))
+	_invite = _field(Settings.last_invite, "pega aquí el texto", Net.INVITE_MAX)
+	# Oculta: quien vea la pantalla no puede copiarla.
+	_invite.secret = true
+	_invite.text_submitted.connect(func(_text: String) -> void: _on_join())
+	column.add_child(Ui.row("Invitación", _invite))
+	column.add_child(Ui.button("Pegar invitación", func() -> void: _invite.text = DisplayServer.clipboard_get().strip_edges().left(Net.INVITE_MAX)))
 	_join = Ui.button("Unirse", _on_join)
 	column.add_child(_join)
 	_status = Ui.label("")
@@ -119,11 +121,17 @@ func _build_room() -> void:
 	]
 	for i: int in 4:
 		right.add_child(Ui.row(["Modo", "Rivales de la IA", "Dificultad", "Duración"][i], _controls[i]))
-	_where = Ui.label("")
+	_address = _field("", "dirección o dirección:puerto", 80)
+	var row: Control = Ui.row("Dirección para tus amigos", _address)
+	right.add_child(row)
+	_where = Ui.label("", &"LabelDim")
 	_where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(_where)
 	_open_port = Ui.button(OPEN_TEXT, _on_port_pressed)
 	right.add_child(_open_port)
+	_copy = Ui.button("Copiar invitación", _on_copy)
+	right.add_child(_copy)
+	_sharing = [row, _where, _open_port, _copy]
 	_start = Ui.button("Despegar", func() -> void: Net.link.start())
 	outer.add_child(_start)
 	outer.add_child(Ui.button("Salir de la sala", func() -> void: Net.link.leave()))
@@ -135,36 +143,33 @@ func _race_note(index: int) -> String:
 
 func _remember() -> void:
 	Settings.player_name = Net.clean_name(_title.text)
-	Settings.last_address = _address.text.strip_edges()
+	Settings.last_invite = _invite.text.strip_edges()
 	Settings.save_file()
 
 
 func _on_host() -> void:
 	_remember()
-	var error: Error = Net.host(get_tree(), _key.text)
+	var error: Error = Net.host(get_tree())
 	if error != OK:
 		_show_entry("No se pudo crear: el puerto %d está ocupado." % Net.PORT)
 		return
 	_listen()
-	_public = ""
 	_open_port.text = OPEN_TEXT
 	_open_port.disabled = false
-	_where.text = _addresses("")
+	_address.text = ""
+	_where.text = ""
 	_show_room()
 
 
 func _on_join() -> void:
 	_remember()
-	if Settings.last_address == "":
-		_show_entry("Escribe la dirección que te pasó el anfitrión.")
-		return
-	if Net.join(get_tree(), Settings.last_address, _key.text) != OK:
-		_show_entry("Esa dirección no es válida.")
+	if Net.join(get_tree(), Settings.last_invite) != OK:
+		_show_entry("Eso no es una invitación completa. Copia de nuevo todo el texto que te pasó el anfitrión.")
 		return
 	_listen()
 	_join.disabled = true
 	_host.disabled = true
-	_status.text = "Conectando con %s…" % Settings.last_address
+	_status.text = "Conectando con el anfitrión…"
 
 
 func _listen() -> void:
@@ -179,9 +184,6 @@ func _on_closed(reason: String) -> void:
 
 
 func _on_port_pressed() -> void:
-	if _public != "":
-		DisplayServer.clipboard_set(_public)
-		return
 	_open_port.disabled = true
 	_open_port.text = "Consultando al router…"
 	Net.open_port()
@@ -189,13 +191,29 @@ func _on_port_pressed() -> void:
 
 func _on_port_opened(address: String, error: String) -> void:
 	_open_port.disabled = false
-	_public = address if error == "" else ""
-	_open_port.text = OPEN_TEXT if error != "" else "Copiar dirección para internet"
-	_where.text = _addresses(error if error != "" else "Internet: %s" % address)
+	_open_port.text = OPEN_TEXT
+	if error == "":
+		_address.text = address
+	_where.text = error if error != "" else "Puerto abierto. Ya puedes copiar la invitación para internet."
 
 
-func _addresses(extra: String) -> String:
-	return "Tus amigos escriben una de estas direcciones:\n%s%s" % ["\n".join(Net.own_addresses()), "" if extra == "" else "\n" + extra]
+func _on_copy() -> void:
+	var text: String = Net.link.invite(_address.text)
+	if Net.read_invite(text).is_empty():
+		_where.text = "Escribe una dirección válida para tus amigos."
+		return
+	DisplayServer.clipboard_set(text)
+	_where.text = "Invitación copiada. Envíala solo a quien quieras en la partida."
+
+
+## Prefiere una red virtual: es la que sirve por internet.
+func _suggest_address() -> void:
+	var own: PackedStringArray = Net.own_addresses()
+	_where.text = "Este equipo: " + ", ".join(own)
+	for entry: String in own:
+		var lower: String = entry.to_lower()
+		if _address.text == "" or "radmin" in lower or "tailscale" in lower or "zerotier" in lower:
+			_address.text = entry.get_slice(" ", 0)
 
 
 func _show_entry(text: String) -> void:
@@ -224,7 +242,14 @@ func _show_room() -> void:
 	for i: int in net.players.size():
 		var line: Label = Ui.label("%s, %s%s" % [net.players[i]["name"], Catalog.RACES[net.players[i]["race"]].title, " (anfitrión)" if i == 0 else ""])
 		line.modulate = Palette.captain(i)
-		_people.add_child(line)
+		if i == 0 or not net.hosting:
+			_people.add_child(line)
+			continue
+		var person := HBoxContainer.new()
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		person.add_child(line)
+		person.add_child(Ui.button("Expulsar", _on_kick.bind(i)))
+		_people.add_child(person)
 	for i: int in 6:
 		_controls[1].set_item_disabled(i, i + net.players.size() > Rules.CAPTAINS)
 	_race.select(net.players[net.seat]["race"])
@@ -235,13 +260,17 @@ func _show_room() -> void:
 	_controls[3].select(maxi([10, 20, 40, 0].find(net.options["minutes"]), 0))
 	for control: OptionButton in _controls:
 		control.disabled = not net.hosting
-	_open_port.visible = net.hosting
-	if net.hosting and _where.text == "":
-		_where.text = _addresses("")
-	elif not net.hosting:
-		_where.text = ""
+	for control: Control in _sharing:
+		control.visible = net.hosting
+	if net.hosting and _address.text == "":
+		_suggest_address()
 	_start.disabled = not net.can_start()
 	_start.text = "Despegar" if net.hosting else "Esperando a que el anfitrión empiece…"
+
+
+func _on_kick(who: int) -> void:
+	Net.link.kick(who)
+	_where.text = "Expulsado. La invitación anterior ya no sirve: copia una nueva si falta alguien."
 
 
 func close() -> void:
