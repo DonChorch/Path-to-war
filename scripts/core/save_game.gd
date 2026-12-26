@@ -73,9 +73,12 @@ static func thaw(data: Dictionary) -> GameSim:
 		if not good:
 			return null
 		ship.race = Catalog.RACES[pair[0]]
+		# Las partidas de antes traen menos artículos: los nuevos empiezan en 0.
+		ship.inv.resize(Rules.Item.size())
 		sim.ships.append(ship)
 	for i: int in sim.planets.size():
 		good = good and _fill(sim.planets[i], data["planets"][i])
+		sim.planets[i].stock.resize(Rules.Item.size())
 	# Las partidas de antes no los traen: empiezan llenos.
 	var rocks: Array = data.get("asteroids", sim.asteroids.map(_fields))
 	good = good and rocks.size() == sim.asteroids.size()

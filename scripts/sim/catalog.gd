@@ -15,7 +15,7 @@ const ITEMS: Array[ItemDef] = [
 	preload("res://resources/items/antiplague.tres"), preload("res://resources/items/warp.tres"),
 	preload("res://resources/items/cargo_pod.tres"), preload("res://resources/items/energy_pod.tres"),
 	preload("res://resources/items/charge_pod.tres"), preload("res://resources/items/guide.tres"),
-	preload("res://resources/items/hull.tres"),
+	preload("res://resources/items/hull.tres"), preload("res://resources/items/detector.tres"),
 ]
 const CATEGORIES: PackedStringArray = ["Minería", "Educación", "Puerto espacial", "Fabricación", "Agricultura", "Defensa"]
 ## Para qué sirve mejorar cada categoría.

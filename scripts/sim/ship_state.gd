@@ -87,6 +87,21 @@ func hidden() -> bool:
 	return stealth and stealth_t <= 0.0
 
 
+## Alcance de su detector de sigilo; 0 si no tiene.
+func detector() -> float:
+	return inv[Rules.Item.DETECTOR] * Rules.DETECTOR_RANGE
+
+
+## ¿Ve a `other`, aunque esté en sigilo?
+func sees(other: ShipState) -> bool:
+	return not other.hidden() or other == self or spots(other.pos)
+
+
+## ¿Su detector llega hasta `at`?
+func spots(at: Vector2) -> bool:
+	return Rules.delta(pos, at).length() < detector()
+
+
 ## Capas propias activas, sin contar disruptores del sector.
 func layers() -> int:
 	if is_drone or not shields_up or mining or stealth or stealth_t > 0.0:

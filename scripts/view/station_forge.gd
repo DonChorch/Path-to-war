@@ -3,9 +3,6 @@ extends ShipForge
 ## Estaciones orbitales: una por raza y nivel. Cada nivel conserva el anterior y le suma estructura.
 ## Vistas desde arriba y girando sobre Y. Mismas medidas y materiales que las naves.
 
-## Radio de cada nivel, en píxeles con zoom 1.
-const RADIUS: PackedFloat32Array = [0.0, 18.0, 28.0, 42.0]
-
 static var _stations: Dictionary[Vector2i, ArrayMesh] = {}
 
 

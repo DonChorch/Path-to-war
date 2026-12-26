@@ -152,7 +152,7 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([to_map(ship.pos) + bow, to_map(ship.pos) + bow.rotated(2.4), to_map(ship.pos) + bow.rotated(-2.4)]), Palette.captain(sim.head_of(ship.side)))
 	for i: int in sim.captains:
 		var ship: ShipState = sim.ships[i]
-		if ship.alive and (i == sim.me or not ship.hidden()):
+		if ship.alive and me.sees(ship):
 			var tip: Vector2 = Vector2.from_angle(ship.heading)
 			var at: Vector2 = to_map(ship.pos)
 			var color: Color = Palette.captain(i)

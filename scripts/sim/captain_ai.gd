@@ -22,6 +22,7 @@ const SHOPPING: Array[Vector2i] = [
 	Vector2i(Rules.Item.TORPEDO, 60), Vector2i(Rules.Item.SHIELD, 2), Vector2i(Rules.Item.ENERGY_POD, 2), Vector2i(Rules.Item.CARGO_POD, 1),
 	Vector2i(Rules.Item.CHARGE_POD, 2), Vector2i(Rules.Item.MINE, 20), Vector2i(Rules.Item.SHIELD, 4), Vector2i(Rules.Item.ENERGY_POD, 5),
 	Vector2i(Rules.Item.PLASMA, 60), Vector2i(Rules.Item.CARGO_POD, 5), Vector2i(Rules.Item.NEUTRON, 4), Vector2i(Rules.Item.SHIELD, 5), Vector2i(Rules.Item.CHARGE_POD, 5),
+	Vector2i(Rules.Item.DETECTOR, 2),
 ]
 ## Segundos sin atacar por iniciativa propia, según la dificultad.
 const PEACE: PackedFloat32Array = [360.0, 180.0, 60.0]
@@ -266,7 +267,7 @@ func _nearest_foe(sim: GameSim) -> int:
 		var distance: float = Rules.delta(ship.pos, foe.pos).length()
 		if foe.side == ship.side or (foe.is_drone and foe.trader_of == Rules.NONE) or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
 			continue
-		if foe.alive and not foe.hidden() and distance < best:
+		if foe.alive and ship.sees(foe) and distance < best:
 			best = distance
 			found = i
 	return found
@@ -274,7 +275,7 @@ func _nearest_foe(sim: GameSim) -> int:
 
 func _fight(sim: GameSim, dt: float) -> void:
 	var prey: ShipState = sim.ships[target]
-	if _clock <= 0.0 or not prey.alive or prey.hidden():
+	if _clock <= 0.0 or not prey.alive or not ship.sees(prey):
 		_rest(sim)
 		return
 	ship.steer_to(prey.pos, STANDOFF)

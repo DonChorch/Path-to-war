@@ -270,7 +270,7 @@ func _on_exploded(pos: Vector2, kind: int, power: int) -> void:
 
 
 func _on_fired(id: int, kind: int) -> void:
-	var near: float = _nearness(sim.ships[id].pos) if id >= 0 else 0.4
+	var near: float = _nearness(sim.ships[id].pos if id >= 0 else sim.planets[-id - 1].pos)
 	sfx.play([&"laser", &"torpedo", &"mine", &"plasma", &"neutron", &"plague"][kind], near * 0.7)
 
 

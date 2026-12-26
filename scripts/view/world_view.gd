@@ -6,6 +6,9 @@ extends Node2D
 const UNITS: float = 10.0
 const PLANET_SHADER: Shader = preload("res://shaders/planet.gdshader")
 const TRAIL: int = 22
+const CLOAK_SHADER: Shader = preload("res://shaders/cloak.gdshader")
+## Lado de la distorsión de una mina camuflada, en píxeles.
+const CLOAK_SIZE: float = 76.0
 
 var sim: GameSim
 ## Centro de la vista, en unidades de la simulación.
@@ -13,6 +16,8 @@ var focus: Vector2
 var _discs: Array[ColorRect] = []
 var _trails: Dictionary[int, PackedVector2Array] = {}
 var _clock: float = 0.0
+## Distorsiones de minas ajenas; se reutilizan.
+var _cloaks: Array[ColorRect] = []
 var _fleet := FleetView.new()
 
 
@@ -103,7 +108,38 @@ func refresh(dt: float, center: Vector2) -> void:
 		_discs[p.id].position = to_view(p.pos) - _discs[p.id].size / 2.0
 		(_discs[p.id].material as ShaderMaterial).set_shader_parameter(&"urban", urbanity(p))
 	_fleet.refresh(dt)
+	_place_cloaks()
 	queue_redraw()
+
+
+## Mina armada de otro bando fuera del alcance del detector propio.
+func cloaked(shot: ShotState) -> bool:
+	var me: ShipState = sim.ships[sim.me]
+	return shot.armed and shot.side != me.side and not me.spots(shot.pos)
+
+
+func _place_cloaks() -> void:
+	var used: int = 0
+	for shot: ShotState in sim.shots:
+		var at: Vector2 = to_view(shot.pos)
+		if not cloaked(shot) or at.length() > view_reach():
+			continue
+		if used == _cloaks.size():
+			var veil := ColorRect.new()
+			veil.size = Vector2.ONE * CLOAK_SIZE
+			veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var glass := ShaderMaterial.new()
+			glass.shader = CLOAK_SHADER
+			glass.set_shader_parameter(&"rim", Palette.color(&"nebula").lightened(0.5))
+			veil.material = glass
+			add_child(veil)
+			_cloaks.append(veil)
+		_cloaks[used].show()
+		_cloaks[used].position = at - _cloaks[used].size / 2.0
+		(_cloaks[used].material as ShaderMaterial).set_shader_parameter(&"phase", float(shot.id % 7))
+		used += 1
+	for i: int in range(used, _cloaks.size()):
+		_cloaks[i].hide()
 
 
 func _draw() -> void:
@@ -119,9 +155,10 @@ func _draw() -> void:
 		if _discs[p.id].visible:
 			_draw_planet(p, at)
 	for shot: ShotState in sim.shots:
-		_draw_shot(shot, to_view(shot.pos))
+		if not cloaked(shot):
+			_draw_shot(shot, to_view(shot.pos))
 	for ship: ShipState in sim.ships:
-		if ship.alive and (not ship.hidden() or ship.id == sim.me):
+		if ship.alive and sim.ships[sim.me].sees(ship):
 			_draw_ship(ship, to_view(ship.pos))
 
 
@@ -214,11 +251,13 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 	if ship.pilot != "" and ship.id != sim.me:
 		var font: Font = ThemeDB.get_project_theme().get_font(&"font", &"LabelDim")
 		draw_string(font, at + Vector2(-60.0, 60.0), ship.pilot, HORIZONTAL_ALIGNMENT_CENTER, 120.0, ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim"), color)
+	if ship.id == sim.me and ship.detector() > 0.0:
+		_draw_scan(at, ship.detector() / UNITS)
 	draw_circle(at, 34.0, Color(color, 0.05 * ghost))
 	var layers: int = sim.effective_layers(ship)
 	for i: int in layers:
 		var spent: float = ship.shield_pool / Rules.SHIELD_POOL if i == layers - 1 else 1.0
-		draw_arc(at, 38.0 + i * 3.5, 0.0, TAU, 40, Palette.color(&"shield", 0.18 + 0.5 * spent), 1.4, true)
+		draw_arc(at, 38.0 + i * 3.5, 0.0, TAU, 40, Palette.color(&"shield", 0.18 + 0.5 * spent), 0.4 + sim.shelter(ship), true)
 	if ship.scream:
 		var wave: float = fposmod(_clock * 90.0, 90.0)
 		draw_arc(at, wave, 0.0, TAU, 40, Palette.color(&"mineral", 0.5 * (1.0 - wave / 90.0)), 2.0, true)
@@ -227,6 +266,14 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		draw_arc(at, cure, 0.0, TAU, 48, Palette.color(&"energy", 0.6 * (1.0 - cure / 120.0)), 3.0, true)
 	if ship.mining:
 		_draw_beam(ship, at)
+
+
+## Borde punteado de lo que descubre el detector propio.
+func _draw_scan(at: Vector2, radius: float) -> void:
+	var count: int = int(radius / 8.0)
+	for i: int in count:
+		var turn: float = TAU * i / count + _clock * 0.05
+		draw_arc(at, radius, turn, turn + PI / count, 3, Palette.color(&"energy", 0.3), 1.5, true)
 
 
 ## Haz de minería hasta el planeta o la roca que tiene al lado.
