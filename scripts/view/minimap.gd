@@ -114,9 +114,9 @@ func _known(p: PlanetState) -> bool:
 
 func _draw() -> void:
 	for i: int in range(1, sim.config.map_size):
-		var line: Color = Palette.color(&"border", 1.0 if i == 4 else 0.4)
-		draw_line(Vector2(size.x * i / sim.config.map_size, 0.0), Vector2(size.x * i / 8.0, size.y), line)
-		draw_line(Vector2(0.0, size.y * i / sim.config.map_size), Vector2(size.x, size.y * i / 8.0), line)
+		var line: Color = Palette.color(&"border", 1.0 if i * 2 == sim.config.map_size else 0.4)
+		draw_line(Vector2(size.x * i / sim.config.map_size, 0.0), Vector2(size.x * i / sim.config.map_size, size.y), line)
+		draw_line(Vector2(0.0, size.y * i / sim.config.map_size), Vector2(size.x, size.y * i / sim.config.map_size), line)
 	for p: PlanetState in sim.planets:
 		var at: Vector2 = to_map(p.pos)
 		if not _known(p):
