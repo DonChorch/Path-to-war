@@ -8,7 +8,9 @@ Un tributo a un clásico de 1994, hecho en Godot 4.7: comercia, coloniza y comba
 Usa las reglas del original; el código, el arte y el sonido son propios.
 
 ## Jugar
-Abre la carpeta con Godot 4.7.2 y pulsa F5. Los controles están en el menú, en «Cómo se juega».
+Baja `PathToWar.zip` de [Releases](https://github.com/DonChorch/Path-to-war/releases), descomprímelo y abre `path_to_war.exe`. Después se actualiza solo al abrirlo.
+
+Para abrir el proyecto, usa la carpeta con Godot 4.7.2 y pulsa F5. Los controles están en el menú, en «Cómo se juega».
 
 ## Jugar en red
 Uno crea la partida en su PC y hasta cinco amigos se unen. Guía en `docs/MULTIPLAYER.md`.
