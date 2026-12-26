@@ -3,7 +3,9 @@ config_version=5
 [application]
 
 config/name="Path to War"
-config/description="Remake original inspirado en las reglas de Warpath (1994)."
+config/icon="res://resources/brand/icon.svg"
+config/windows_native_icon="res://resources/brand/icon.ico"
+config/description="Conquista la galaxia o arruínala."
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/show_image=false

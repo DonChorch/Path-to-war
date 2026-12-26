@@ -2,6 +2,7 @@ class_name MainMenu
 extends Control
 ## Portada y preparación de la partida.
 
+const LOGO: Texture2D = preload("res://resources/brand/logo.svg")
 const HELP: String = """Elige una raza y compite con hasta cinco facciones. Una facción cae sin naves o sin planetas afines. Ganas si quedas en pie, o con más puntuación al acabar el tiempo.
 
 GANAR PLANETAS
@@ -44,17 +45,25 @@ func _ready() -> void:
 	_main = _page()
 	var column := VBoxContainer.new()
 	column.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	column.position = Vector2(110.0, -190.0)
-	column.custom_minimum_size.x = 320.0
+	column.position = Vector2(80.0, -230.0)
 	_main.add_child(column)
-	column.add_child(Ui.label("PATH TO WAR", &"LabelTitle"))
-	column.add_child(Ui.label("Conquista, comercio y guerra en 64 mundos", &"LabelDim"))
+	var logo := TextureRect.new()
+	logo.texture = LOGO
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = LOGO.get_size() * 0.52
+	column.add_child(logo)
+	column.add_child(Ui.label("Conquista la galaxia o arruínala", &"LabelHeading"))
 	column.add_child(Control.new())
-	column.add_child(Ui.button("Nueva partida", _open.bind(1)))
-	column.add_child(Ui.button("Multijugador", _open.bind(4)))
-	column.add_child(Ui.button("Cómo se juega", _open.bind(2)))
-	column.add_child(Ui.button("Ajustes", _open.bind(3)))
-	column.add_child(Ui.button("Salir", func() -> void: get_tree().quit()))
+	var buttons := VBoxContainer.new()
+	buttons.custom_minimum_size.x = 340.0
+	buttons.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(buttons)
+	buttons.add_child(Ui.button("Nueva partida", _open.bind(1)))
+	buttons.add_child(Ui.button("Multijugador", _open.bind(4)))
+	buttons.add_child(Ui.button("Cómo se juega", _open.bind(2)))
+	buttons.add_child(Ui.button("Ajustes", _open.bind(3)))
+	buttons.add_child(Ui.button("Salir", func() -> void: get_tree().quit()))
 	_build_setup()
 	_help = _page()
 	var help: VBoxContainer = Ui.dialog(_help, "Cómo se juega", 720.0)
