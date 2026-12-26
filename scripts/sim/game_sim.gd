@@ -836,10 +836,10 @@ func damage_ship(ship: ShipState, raw: int, attacker: int) -> void:
 		return
 	var layers: int = effective_layers(ship)
 	var felt: int = int(raw / shelter(ship)) if layers > 0 else raw
-	var hull: int = int((felt >> layers) * ship.race.damage)
+	var hull: int = int((felt >> layers) * ship.race.damage / Balance.of(Balance.Part.FLEET_HULL if ship.is_drone else Balance.Part.HULL))
 	var lost: bool = false
 	if layers > 0:
-		ship.shield_pool -= felt
+		ship.shield_pool -= felt / Balance.of(Balance.Part.SHIELD)
 		if ship.shield_pool < 0.0:
 			ship.shield_pool = Rules.SHIELD_POOL
 			ship.inv[Rules.Item.SHIELD] -= 1
@@ -1099,7 +1099,7 @@ func _launch(owner: int, side: int, weapon: int, power: int, from: Vector2, targ
 	shot.weapon = weapon
 	shot.owner = owner
 	shot.side = side
-	shot.power = power
+	shot.power = roundi(power * Balance.of(weapon))
 	shot.pos = from
 	shot.vel = path.normalized() * Catalog.WEAPONS[weapon].speed
 	shot.life = path.length() / Catalog.WEAPONS[weapon].speed
@@ -1180,7 +1180,7 @@ func _strike_planet(p: PlanetState, raw: int, shot: ShotState) -> void:
 		if p.shields > 0:
 			damage = raw >> (p.shields >> _screams_in(Rules.sector(p.pos)))
 			if p.shield_heat < Rules.PLANET_LAYER_HEAT:
-				p.shield_heat += raw
+				p.shield_heat += raw / Balance.of(Balance.Part.PLANET_LAYER)
 			else:
 				p.shields -= 1
 				p.shield_heat = 0.0
@@ -1229,7 +1229,7 @@ func _tell_visitors(p: PlanetState, text: String, kind: StringName) -> void:
 func _every_second() -> void:
 	Diplomacy.tick_offers(self)
 	for p: PlanetState in planets:
-		p.shield_heat = maxf(p.shield_heat - Rules.PLANET_COOLING, 0.0)
+		p.shield_heat = maxf(p.shield_heat - Rules.PLANET_COOLING * Balance.of(Balance.Part.PLANET_RECOVERY), 0.0)
 		p.react_every = minf(p.react_every + Rules.REACT_RECOVER, Rules.REACT_MAX)
 		p.react_t += 1.0
 		p.fleet_t = maxf(p.fleet_t - 1.0, 0.0)
@@ -1271,7 +1271,7 @@ func _planet_reacts(p: PlanetState) -> void:
 			if p.stock[def.ammo] < 1.0:
 				return
 			p.stock[def.ammo] -= 1.0
-		var power: int = Rules.PLANET_LASER_POWER if weapon == Rules.Weapon.LASER else def.power
+		var power: int = roundi(Rules.PLANET_LASER_POWER * Balance.of(Balance.Part.PLANET_LASER)) if weapon == Rules.Weapon.LASER else def.power
 		_launch(-(p.id + 1), side, weapon, power, p.pos, lead(p.pos, ship, weapon))
 		fired.emit(-(p.id + 1), weapon)
 		return
@@ -1297,7 +1297,7 @@ func _station_fires(p: PlanetState) -> void:
 			best = distance
 			prey = ship
 	if prey != null:
-		_launch(-(p.id + 1), side_of(p), Rules.Weapon.LASER, Rules.STATION_POWER, from, lead(from, prey, Rules.Weapon.LASER))
+		_launch(-(p.id + 1), side_of(p), Rules.Weapon.LASER, roundi(Rules.STATION_POWER * Balance.of(Balance.Part.STATION)), from, lead(from, prey, Rules.Weapon.LASER))
 		fired.emit(-(p.id + 1), Rules.Weapon.LASER)
 
 

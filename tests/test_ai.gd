@@ -72,7 +72,43 @@ func test_no_war_during_peace() -> void:
 	var sim: GameSim = Game.game()
 	var ai: CaptainAI = _brain(sim, CaptainAI.Style.CORSAIR)
 	ai.ship.inv[Rules.Item.TORPEDO] = 50
-	ai.ship.inv[Rules.Item.SHIELD] = 3
+	ai.ship.inv[Rules.Item.SHIELD] = CaptainAI.WAR_SHIELDS
+	ai.ship.inv[Rules.Item.ENERGY_POD] = CaptainAI.WAR_PODS
 	ok(not ai._ready_for_war(sim), "paz inicial")
 	sim.time = 181.0
 	ok(ai._ready_for_war(sim), "después, guerra")
+	ai.ship.inv[Rules.Item.SHIELD] -= 1
+	ok(not ai._ready_for_war(sim), "mal equipado no ataca")
+
+
+func test_everyone_gets_angry_late() -> void:
+	var sim: GameSim = Game.game()
+	var merchant: CaptainAI = _brain(sim, CaptainAI.Style.MERCHANT)
+	var corsair: CaptainAI = _brain(sim, CaptainAI.Style.CORSAIR)
+	sim.time = CaptainAI.LATE_START
+	eq(merchant._anger(sim, "hunt"), 0.0, "el mercader empieza tranquilo")
+	sim.time = CaptainAI.LATE_FULL * 2.0
+	near(merchant._anger(sim, "hunt"), CaptainAI.LATE_ANGER, "al final también caza")
+	eq(corsair._anger(sim, "hunt"), 0.25, "el corsario no se calma")
+
+
+func test_prefers_the_leader() -> void:
+	var sim: GameSim = Game.game(2)
+	var ai: CaptainAI = _brain(sim, CaptainAI.Style.CORSAIR)
+	for i: int in 3:
+		sim.leave_orbit(sim.ships[i])
+		sim.planets[i].population = 90000.0 if i == 2 else 3000.0
+	eq(sim.leader(), 2, "va primero")
+	ai.ship.pos = Vector2(20000.0, 20000.0)
+	sim.ships[0].pos = ai.ship.pos + Vector2(4000.0, 0.0)
+	sim.ships[2].pos = ai.ship.pos + Vector2(0.0, 8000.0)
+	eq(ai._nearest_foe(sim), 2, "caza al líder aunque esté más lejos")
+	sim.ships[2].pos = ai.ship.pos + Vector2(0.0, 12000.0)
+	eq(ai._nearest_foe(sim), 0, "pero no a cualquier distancia")
+	var a: PlanetState = sim.planets[0]
+	var b: PlanetState = sim.planets[2]
+	b.pos = a.pos
+	b.shields = a.shields
+	b.population = a.population
+	ai.goal = CaptainAI.Goal.BOMB
+	ok(ai._cost(sim, b, 2) < ai._cost(sim, a, 2), "y bombardea antes sus planetas")

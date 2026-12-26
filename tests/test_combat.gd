@@ -367,3 +367,38 @@ func test_leader_is_worth_more() -> void:
 		eq(sim.leader(), side, "va primero")
 		eq(sim.captain_bounty(side), 500000, "el líder")
 		eq(sim.captain_bounty(1 - side), 100000, "el resto")
+
+
+func test_balance_factors() -> void:
+	Balance.apply({"TORPEDO": 2.0, "PLANET_LAYER": 0.5, "HULL": 99.0, "nada": 2.0, "MINE": "x", "LASER": NAN})
+	var tuned: Dictionary = Balance.pack()
+	var sim: GameSim = _duel()
+	var ship: ShipState = sim.ships[0]
+	sim._launch(0, 0, Rules.Weapon.TORPEDO, 1000, ship.pos, ship.pos + Vector2(500.0, 0.0))
+	var power: int = sim.shots.back().power
+	var p: PlanetState = sim.planets[sim.captains]
+	p.empire = Rules.EMPIRES
+	p.shields = 3
+	p.shield_heat = 0.0
+	sim._strike_planet(p, 1000, sim.shots.back())
+	Balance.apply({"HULL": 2.0, "SHIELD": 2.0, "RECHARGE": 2.0})
+	ship.inv[Rules.Item.SHIELD] = 0
+	ship.energy = 900.0
+	sim.damage_ship(ship, 400, Rules.NONE)
+	var energy: float = ship.energy
+	ship.inv[Rules.Item.SHIELD] = 1
+	ship.shield_pool = Rules.SHIELD_POOL
+	sim.damage_ship(ship, 400, Rules.NONE)
+	var pool: float = ship.shield_pool
+	ship.charge = 0.0
+	ship.regenerate(1.0)
+	Balance.apply()
+	eq(tuned, {"TORPEDO": 2.0, "PLANET_LAYER": 0.5, "HULL": Balance.HIGHEST}, "solo valores válidos y acotados")
+	eq(power, 2000, "torpedo al doble")
+	near(p.shield_heat, 2000.0, "la capa aguanta la mitad")
+	near(energy, 900.0 - 200.0 * ship.race.damage, "el casco aguanta el doble", 1.0)
+	near(pool, Rules.SHIELD_POOL - 200.0, "el escudo aguanta el doble")
+	near(ship.charge, Rules.CHARGE_REGEN * 2.0 * ship.race.regen, "recarga el doble")
+	eq(Balance.pack(), {}, "sin datos vuelve a ×1")
+	for weapon: int in Rules.Weapon.values():
+		eq(Balance.Part.keys()[weapon], Rules.Weapon.keys()[weapon], "mismo orden que las armas")

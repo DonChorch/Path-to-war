@@ -8,7 +8,7 @@ var _first: Control
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	var column: VBoxContainer = Ui.dialog(self, "Ajustes")
 	_first = Ui.choice(["Moderno", "Clásico"], int(Settings.classic_controls), func(i: int) -> void: Settings.classic_controls = i == 1)
@@ -16,7 +16,7 @@ func _ready() -> void:
 	column.add_child(Ui.row("Volumen", _slider(Settings.volume, func(v: float) -> void:
 		Settings.volume = v
 		Settings.apply())))
-	column.add_child(Ui.row("Sacudida de cámara", _slider(Settings.shake, func(v: float) -> void: Settings.shake = v)))
+	column.add_child(Ui.row("Sacudida y destellos", _slider(Settings.shake, func(v: float) -> void: Settings.shake = v)))
 	column.add_child(Ui.toggle("Pantalla completa", Settings.fullscreen, func(on: bool) -> void:
 		Settings.fullscreen = on
 		Settings.apply()))

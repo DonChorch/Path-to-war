@@ -84,6 +84,15 @@ func _process(_dt: float) -> bool:
 			game.sim._launch(0, 0, Rules.Weapon.NEUTRON, 32000, foe.pos, foe.pos)
 		345:
 			_check(game.sim.planets[1].empire == 0, "el bombardeo despuebla")
+			var home: PlanetState = game.sim.planets[40]
+			var prey: ShipState = game.sim.ships[1]
+			prey.pos = Rules.wrap_pos(game.player.pos + Vector2(900.0, 0.0))
+			prey.inv[Rules.Item.SHIELD] = 0
+			game.sim.damage_ship(prey, 999999, 0)
+			_check(game.world.fleet._wrecks.size() == FleetView.SHARDS, "la nave destruida deja escombros")
+			game.sim._launch(1, 1, Rules.Weapon.NEUTRON, 32000, home.pos, home.pos)
+		348:
+			_check(game.fx._nukes.size() == 1 and game.world._burns.has(40), "la bomba quema el planeta a la vista")
 			game.set_paused(true)
 			_paused_at = game.sim.time
 		360:

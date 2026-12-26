@@ -4,6 +4,11 @@ extends Sprite2D
 
 ## Inclinación de los modelos hacia quien mira: deja ver el costado.
 const TILT: float = -0.42
+const SHIELD_SHADER: Shader = preload("res://shaders/shield.gdshader")
+## Escombros: segundos que duran, y pedazos a la vez.
+const WRECK_TIME: float = 45.0
+const WRECKS: int = 48
+const SHARDS: int = 4
 
 var _world: WorldView
 var _stage := SubViewport.new()
@@ -17,6 +22,12 @@ var _rocks: Array[MeshInstance3D] = []
 var _stations: Dictionary[int, MeshInstance3D] = {}
 ## Raza, nivel y color de cada estación: si algo cambia, se rehace.
 var _looks: Dictionary[int, Array] = {}
+var _shields: Dictionary[int, MeshInstance3D] = {}
+## Últimos impactos en cada escudo: dirección, segundos y fuerza.
+var _hits: Dictionary[int, PackedVector4Array] = {}
+var _bubble := SphereMesh.new()
+## Pedazos de naves: `node`, `pos`, `drift`, `pivot`, `base`, `axis`, `spin`, `age`.
+var _wrecks: Array[Dictionary] = []
 
 
 func setup(world: WorldView) -> void:
@@ -32,6 +43,8 @@ func setup(world: WorldView) -> void:
 	_camera.far = 400.0
 	_stage.add_child(_camera)
 	texture = _stage.get_texture()
+	_bubble.radius = 1.0
+	_bubble.height = 2.0
 	for i: int in world.sim.asteroids.size():
 		var rock: MeshInstance3D = RockForge.build(i, world.sim.asteroids[i].size)
 		_stage.add_child(rock)
@@ -73,6 +86,8 @@ func refresh(dt: float) -> void:
 		if not shown:
 			if _models.has(ship.id):
 				_models[ship.id].hide()
+			if _shields.has(ship.id):
+				_shields[ship.id].hide()
 			continue
 		var model: MeshInstance3D = _model(ship)
 		model.show()
@@ -85,6 +100,115 @@ func refresh(dt: float) -> void:
 		model.position = Vector3(at.x, 0.0, at.y)
 		model.basis = Basis(Vector3.RIGHT, TILT) * Basis(Vector3.UP, -ship.heading) * Basis(Vector3.RIGHT, roll.y)
 		(model.material_override as ShaderMaterial).set_shader_parameter(&"ghost", 0.6 if ship.stealth else 0.0)
+		_place_shield(ship, model, dt)
+	_drift_wrecks(dt, reach)
+
+
+## Burbuja ovalada a la medida del casco.
+func _place_shield(ship: ShipState, model: MeshInstance3D, dt: float) -> void:
+	var layers: int = _world.sim.effective_layers(ship)
+	var hits: PackedVector4Array = _hits.get(ship.id, PackedVector4Array())
+	for i: int in hits.size():
+		hits[i].z += dt
+		if hits[i].z > 1.5:
+			hits[i].w = 0.0
+	_hits[ship.id] = hits
+	if not _shields.has(ship.id):
+		if layers == 0:
+			return
+		var paint := ShaderMaterial.new()
+		paint.shader = SHIELD_SHADER
+		paint.set_shader_parameter(&"tint", Palette.color(&"shield"))
+		paint.set_shader_parameter(&"spark", Palette.color(&"text"))
+		var bubble := MeshInstance3D.new()
+		bubble.mesh = _bubble
+		bubble.material_override = paint
+		_stage.add_child(bubble)
+		_shields[ship.id] = bubble
+	var node: MeshInstance3D = _shields[ship.id]
+	# Al caer la última capa, la burbuja sigue un instante para mostrar el golpe.
+	var struck: bool = false
+	for hit: Vector4 in hits:
+		struck = struck or (hit.w > 0.0 and hit.z < 0.5)
+	node.visible = layers > 0 or struck
+	if not node.visible:
+		return
+	var box: AABB = model.mesh.get_aabb()
+	var size := Vector3(box.size.x * 0.62 + 6.0, 12.0, box.size.z * 0.62 + 6.0)
+	node.position = model.position
+	node.basis = Basis(Vector3.UP, -ship.heading) * Basis.from_scale(size)
+	var look: ShaderMaterial = node.material_override
+	look.set_shader_parameter(&"layers", layers)
+	look.set_shader_parameter(&"left", ship.shield_pool / Rules.SHIELD_POOL)
+	look.set_shader_parameter(&"power", 0.0 if layers == 0 else (0.35 if ship.stealth else minf(_world.sim.shelter(ship), 2.0)))
+	hits = hits.duplicate()
+	hits.resize(4)
+	look.set_shader_parameter(&"hits", hits)
+
+
+## El escudo ondula desde el lado de `from`.
+func strike(ship: ShipState, from: Vector2, damage: int) -> void:
+	var way: Vector2 = Rules.delta(ship.pos, from).normalized().rotated(-ship.heading)
+	var hits: PackedVector4Array = _hits.get(ship.id, PackedVector4Array())
+	if hits.size() >= 4:
+		hits.remove_at(0)
+	hits.append(Vector4(way.x, way.y, 0.0, clampf(0.5 + damage / 500.0, 0.5, 1.2)))
+	_hits[ship.id] = hits
+
+
+## Parte el casco en pedazos que quedan a la deriva.
+func wreck(ship: ShipState) -> void:
+	var whole: MeshInstance3D = _model(ship)
+	var box: AABB = whole.mesh.get_aabb()
+	var facing := Basis(Vector3.RIGHT, TILT) * Basis(Vector3.UP, -ship.heading)
+	var cuts: PackedVector2Array = []
+	for i: int in SHARDS:
+		# Repartidos a lo largo del casco, alternando banda.
+		cuts.append(Vector2(box.position.x + box.size.x * (i + randf_range(0.25, 0.75)) / SHARDS, box.get_center().z + box.size.z * randf_range(0.05, 0.3) * (1.0 if i % 2 else -1.0)))
+	for i: int in SHARDS:
+		var piece := MeshInstance3D.new()
+		piece.mesh = whole.mesh
+		var paint: ShaderMaterial = whole.material_override.duplicate()
+		paint.set_shader_parameter(&"shard", i)
+		paint.set_shader_parameter(&"cuts", cuts)
+		paint.set_shader_parameter(&"molten", Palette.color(&"rival_e"))
+		paint.set_shader_parameter(&"ghost", 0.0)
+		piece.material_override = paint
+		_stage.add_child(piece)
+		var pivot := Vector3(cuts[i].x, 0.0, cuts[i].y)
+		var out: Vector3 = facing * pivot
+		var push: Vector2 = (Vector2(out.x, out.z).normalized() + Vector2.from_angle(randf() * TAU) * 0.4) * randf_range(9.0, 26.0)
+		_wrecks.append({
+			"node": piece, "pos": ship.pos, "drift": push * WorldView.UNITS + ship.vel.limit_length(400.0) * 0.3, "pivot": pivot, "base": facing,
+			"axis": Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.4).normalized(), "spin": randf_range(0.2, 0.8), "age": 0.0,
+		})
+	while _wrecks.size() > WRECKS:
+		(_wrecks.pop_front()["node"] as MeshInstance3D).queue_free()
+
+
+func _drift_wrecks(dt: float, reach: float) -> void:
+	for bit: Dictionary in _wrecks:
+		bit["age"] += dt
+		var age: float = bit["age"]
+		var node: MeshInstance3D = bit["node"]
+		if age >= WRECK_TIME:
+			node.queue_free()
+			continue
+		# Salen despedidos y casi se frenan: quedan flotando cerca.
+		var drift: Vector2 = bit["drift"]
+		bit["pos"] = Rules.wrap_pos(Vector2(bit["pos"]) + drift * dt * (0.06 + 2.0 * exp(-age * 1.6)))
+		var at: Vector2 = _world.to_view(bit["pos"])
+		node.visible = at.length() < reach
+		if not node.visible:
+			continue
+		var base: Basis = bit["base"]
+		var pivot: Vector3 = bit["pivot"]
+		var turned: Basis = Basis(bit["axis"], float(bit["spin"]) * (age + 1.5 * (1.0 - exp(-age * 2.0)))) * base
+		node.transform = Transform3D(turned, Vector3(at.x, -25.0, at.y) + base * pivot - turned * pivot)
+		var paint: ShaderMaterial = node.material_override
+		paint.set_shader_parameter(&"heat", exp(-age * 0.16))
+		paint.set_shader_parameter(&"ghost", clampf((age - WRECK_TIME + 4.0) / 4.0, 0.0, 1.0))
+	_wrecks = _wrecks.filter(func(bit: Dictionary) -> bool: return bit["age"] < WRECK_TIME)
 
 
 ## Solo se ve en planetas ya explorados, como su emblema.

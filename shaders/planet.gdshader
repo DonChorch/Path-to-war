@@ -13,6 +13,13 @@ uniform float water = 0.5;
 uniform float frost = 0.0;
 uniform float molten = 0.0;
 uniform vec4 lava : source_color;
+// Bomba nuclear: dónde cayó en el disco, segundos desde entonces (negativo: nunca) y arco que quema, en radianes.
+uniform vec2 hit = vec2(0.0);
+uniform float hit_age = -1.0;
+uniform float hit_size = 1.0;
+// Brasas de un mundo arrasado, de 0 a 1.
+uniform float ember = 0.0;
+uniform vec4 blaze : source_color;
 
 float hash2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -120,6 +127,17 @@ void fragment() {
 	float glow = city * (roads * 0.85 + rings * 1.2 + windows) * (0.12 + 1.05 * night);
 	c += lamps.rgb * glow * (1.0 - 0.6 * clouds);
 	c += lamps.rgb * pow(1.0 - z, 2.5) * night * urban * 0.5;
+	c += lava.rgb * crack * ember * (0.55 + 0.35 * sin(TIME * 1.3 + ground * 20.0));
+	if (hit_age >= 0.0) {
+		float far = acos(clamp(dot(n, normalize(vec3(hit, sqrt(max(0.0, 1.0 - dot(hit, hit)))))), -1.0, 1.0));
+		far += (ground - 0.5) * 0.35;
+		float front = hit_size * (1.0 - exp(-hit_age * 1.6));
+		float burnt = smoothstep(front, front - 0.25, far);
+		float wall = exp(-pow((far - front) / 0.1, 2.0)) * exp(-hit_age * 0.7);
+		float cooling = burnt * exp(-hit_age * 0.45);
+		c = mix(c, c * 0.25, burnt * exp(-hit_age * 0.12));
+		c += lava.rgb * cooling * (0.35 + 1.6 * crack) + blaze.rgb * (wall * 1.8 + cooling * cooling * 0.5);
+	}
 	c += air.rgb * pow(1.0 - z, 3.0) * (0.25 + 0.75 * light) * (1.0 - dead * 0.7);
 	float disc = 1.0 - smoothstep(1.0 - edge * 1.5, 1.0, r);
 	vec3 sky = mix(air.rgb, lamps.rgb, urban * 0.35);

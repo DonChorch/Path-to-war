@@ -88,6 +88,11 @@ Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); conte
 | Mercader | 2.000 | 0 | 0 | 40 % | 900 | 2,5 s | 5 |
 | Colono | 500 | 5 % | 12 % | 20 % | 200 | 2,0 s | 3 |
 
+M (ADR-34), igual para las tres:
+- Caza y bombardea solo con 10 torpedos, 4 escudos y 3 módulos de energía. Contestar un ataque no lo exige.
+- Entre los minutos 10 y 20, la probabilidad de cazar y la de bombardear suben hasta 15 % si la de su carácter es menor.
+- Al elegir a quién cazar o bombardear, lo que es del bando que va primero cuenta como si estuviera al 40 % de su distancia.
+
 | Dificultad | Pausa | Error de puntería | Paz inicial | Barrera |
 |---|---|---|---|---|
 | Fácil | ×2 | 700 | 6 min | no |
@@ -204,3 +209,5 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-31 (2026-12-26) El impulso gasta carga.** A pedido. El original cobraba energía por exceso y pedía 1.000: la nave inicial tiene 999, así que nunca lo tenía. Ahora comparte la carga con las armas: un tanque inicial da unos 4,5 s, lo mismo que seis disparos. El tope queda por debajo de los torpedos (18 puntos) aun con tres motores. La IA lo usa para huir y en viajes de más de un sector, guardando un 35 % de carga. `Net.VERSION` 10.
 - **ADR-32 (2026-12-26) El líder vale más.** A pedido. El original paga 500.000 + azar·32 por cualquier capitán, y convenía cazar siempre al más débil. Ahora depende de la puntuación (`GameSim.captain_bounty`) y el precio del líder se ve en el marcador y bajo su nave. Montos sin medir en partida. `Net.VERSION` 11.
 - **ADR-33 (2026-12-26) Diplomacia.** A pedido. El original no tiene pactos. Se empieza en guerra para que una partida sin tocar la diplomacia se juegue como antes; todo lo que preguntaba «¿otro bando?» pregunta ahora `GameSim.relation` o `stance`. La IA pierde interés en la paz cuando se queda sin enemigos, para que la galaxia no se congele. Las partidas guardadas de antes cargan en guerra. Montos medidos solo entre bots. Entra en `Net.VERSION` 11, junto con ADR-32. Ajuste a pedido: con la primera fórmula la IA buscaba la paz con el que iba primero (43 % de sus tratos en guerra, contra 65 % del resto) y casi todos aceptaban la paz a los 10 s. Ahora desconfía del líder y pide 30 de interés: en 60 partidas entre bots, el tiempo sin ninguna guerra pasó de 29 % a 0 %. A cambio, los bots pactan poco entre ellos.
+- **ADR-34 (2026-12-26) Rivales para el final de partida.** A pedido. Los agresivos atacaban con 2 escudos y quedaban fuera pronto; ganaba casi siempre el Mercader, que no pelea. Medido entre bots, 30 partidas por caso: con cinco rivales la primera caída pasó del minuto 10,6 al 14,2 y el Mercader de ganar 28 a 24; con tres, en semillas distintas de las usadas para elegir los valores, casi no cambió (13,8 a 14,9, y 24 victorias en los dos casos). La ventaja del Mercader sigue abierta. No cambia mensajes ni reglas que calcule el invitado: `Net.VERSION` sigue en 11.
+- **ADR-35 (2026-12-26) Ajuste del combate.** A pedido. `Balance` multiplica 15 números del combate (de ×0,1 a ×3): daño de cada arma, recarga, casco y escudos de las naves, y escudos y láser de planetas y estaciones. Se mueve en Pausa → Balance del combate, solo corriendo desde el proyecto y en partidas de un jugador; en red, en las pruebas y en el juego publicado siempre es ×1. Se guarda en los ajustes del equipo, no en la partida guardada. Un valor que convenza se pasa a `rules.gd` o al `.tres` y aquí.

@@ -27,6 +27,15 @@ const SHOPPING: Array[Vector2i] = [
 ]
 ## Segundos sin atacar por iniciativa propia, según la dificultad.
 const PEACE: PackedFloat32Array = [360.0, 180.0, 60.0]
+## Escudos y módulos de energía con los que sale a atacar: con menos, muere y vuelve peor equipado.
+const WAR_SHIELDS: int = 4
+const WAR_PODS: int = 3
+## Entre estos segundos, todos suben hasta esta probabilidad de cazar y de bombardear.
+const LATE_START: float = 600.0
+const LATE_FULL: float = 1200.0
+const LATE_ANGER: float = 0.15
+## El que va primero cuenta como si estuviera a esta fracción de la distancia.
+const LEADER_LURE: float = 0.4
 const HOPELESS: float = 1e18
 const FIGHT_TIME: float = 60.0
 const STANDOFF: float = 2200.0
@@ -91,9 +100,9 @@ func _choose(sim: GameSim) -> void:
 	var traits: Dictionary = TRAITS[style]
 	if low_energy():
 		_go(sim, Goal.REFUEL)
-	elif _ready_for_war(sim) and sim.rng.randf() < float(traits["hunt"]):
+	elif _ready_for_war(sim) and sim.rng.randf() < _anger(sim, "hunt"):
 		_go(sim, Goal.HUNT)
-	elif _ready_for_war(sim) and sim.rng.randf() < float(traits["bomb"]):
+	elif _ready_for_war(sim) and sim.rng.randf() < _anger(sim, "bomb"):
 		_go(sim, Goal.BOMB)
 	elif _wish(sim) != Rules.NONE and _go(sim, Goal.SHOP):
 		return
@@ -107,9 +116,14 @@ func _choose(sim: GameSim) -> void:
 		_go(sim, Goal.MINE)
 
 
+## Probabilidad de buscar pelea: la de su carácter, o la del final de partida si es mayor.
+func _anger(sim: GameSim, trait_name: String) -> float:
+	return maxf(float(TRAITS[style][trait_name]), LATE_ANGER * clampf(inverse_lerp(LATE_START, LATE_FULL, sim.time), 0.0, 1.0))
+
+
 ## Armado y pasado el margen inicial de paz.
 func _ready_for_war(sim: GameSim) -> bool:
-	return sim.time >= PEACE[sim.config.difficulty] and ship.inv[Rules.Item.TORPEDO] >= 10 and ship.inv[Rules.Item.SHIELD] >= 2
+	return sim.time >= PEACE[sim.config.difficulty] and ship.inv[Rules.Item.TORPEDO] >= 10 and ship.inv[Rules.Item.SHIELD] >= WAR_SHIELDS and ship.inv[Rules.Item.ENERGY_POD] >= WAR_PODS
 
 
 ## Fija meta y destino. Devuelve `false` si no hay dónde cumplirla.
@@ -124,8 +138,9 @@ func _go(sim: GameSim, new_goal: Goal) -> bool:
 		return true
 	target = Rules.NONE
 	var best: float = HOPELESS
+	var first: int = sim.leader()
 	for p: PlanetState in sim.planets:
-		var cost: float = _cost(sim, p)
+		var cost: float = _cost(sim, p, first)
 		if cost < best:
 			best = cost
 			target = p.id
@@ -137,8 +152,8 @@ func _go(sim: GameSim, new_goal: Goal) -> bool:
 	return true
 
 
-## Coste de cumplir la meta en `p`: distancia más penalización. `HOPELESS` si no sirve.
-func _cost(sim: GameSim, p: PlanetState) -> float:
+## Coste de cumplir la meta en `p`: distancia más penalización. `HOPELESS` si no sirve. `first`: el bando que va primero.
+func _cost(sim: GameSim, p: PlanetState, first: int) -> float:
 	if sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(p.pos):
 		return HOPELESS
 	var distance: float = Rules.delta(ship.pos, p.pos).length()
@@ -160,7 +175,8 @@ func _cost(sim: GameSim, p: PlanetState) -> float:
 		Goal.COLONIZE:
 			return distance if p.empire == 0 and p.ruin_t <= 0.0 else HOPELESS
 		Goal.BOMB:
-			return distance + p.shields * 6000.0 + p.population if sim.hostile_to(ship, p) else HOPELESS
+			var lure: float = LEADER_LURE if sim.side_of(p) == first else 1.0
+			return (distance + p.shields * 6000.0 + p.population) * lure if sim.hostile_to(ship, p) else HOPELESS
 	return HOPELESS
 
 
@@ -270,10 +286,11 @@ func _hunt(prey: int) -> void:
 func _nearest_foe(sim: GameSim) -> int:
 	var best: float = HOPELESS
 	var found: int = Rules.NONE
+	var first: int = sim.leader()
 	# También asalta cargueros.
 	for i: int in sim.ships.size():
 		var foe: ShipState = sim.ships[i]
-		var distance: float = Rules.delta(ship.pos, foe.pos).length()
+		var distance: float = Rules.delta(ship.pos, foe.pos).length() * (LEADER_LURE if foe.side == first else 1.0)
 		if not sim.at_war(foe.side, ship.side) or (foe.is_drone and foe.trader_of == Rules.NONE) or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
 			continue
 		if foe.alive and ship.sees(foe) and distance < best:
