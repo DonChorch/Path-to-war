@@ -13,17 +13,17 @@ const EXE: String = "path_to_war.exe"
 ## Lo único que se reemplaza.
 const FILES: PackedStringArray = [EXE, "EOSSDK-Win64-Shipping.dll", "libeosg.windows.template_release.x86_64.dll", "xaudio2_9redist.dll"]
 const MAX_BYTES: int = 300 * 1024 * 1024
-## Mitad pública de `firma.key`. Cambiarla deja sin actualizaciones a las versiones ya repartidas.
+## Mitad pública de `firma.clave`. Cambiarla deja sin actualizaciones a las versiones ya repartidas.
 const PUBLIC_KEY: String = """-----BEGIN PUBLIC KEY-----
-MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAp6qKRuXfDmYCf072hR5M
-6IDx3CvAzisK3+vzRqoWXqYG4nN6A71m9s2LB2GTuyhc3jbq5e+JGXNFbhxViE+8
-jIfhqZL98rVpEDT94aRtvydE0L6yhXryCtFcG3bDkboNb3hjy8dwrgVFybNVU7it
-wGelVpF/GgC/TrRVSaQDAe+2TO8n+KMduj2ac6LLRr8wu4eduENm8nh0glqtER4i
-YgxmnxrWUmHngxvLqhH0obDO+p2ATG3Uh1h8Crku0v6sHKKiE2muktI5//N3n0wG
-gZ026zNLIzxtxOf3SoxmbuG+jf1GVjHA5PVM3UjEXTC9QO6VbRtIwfskS2G6Ual9
-qGDzxbHGPGoUkg/d0/QCwIjGNwSH0BaMtCRByDO3bCyLLTJh2a01jwylp4Ld1Q1B
-m2MMxUcRJCg/kC5h4eyQlDqM80QrfQY38I3w87i28yUgivtkczLpsqEjd2ZmTife
-XCObfOdGKguErBgoQt/BbIH2socjs8BmH87VChMyxsrTAgMBAAE=
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAp6IBy7iJExWfLUYEfVdx
+uIxfwxAh5T6ozueCpzhfxMw53QoL6HvZcyquwEb0SgpJtTyBRnHovJXFldihLOSb
+n8xlUAZrY+g7ft1E+yruzncsrIKP6WsgaPnpFv0RfnU8OS/79iR6+U4C1rdJ6Pww
+jzL4o+GoyLcmdh+EX3v/IzyeaXAwUsH3CkY6IwijvBak/2f81mrPnygbjn5l901g
+3LAOqxEr09m6tfL/WRR94RbG41JMdjeB+YYSG+sM/YfYJDSMhhkiuMCJhhAk4jul
+Bzb83cWBRe8wpAMsde42jKF2CzdEVV0RQqGLR+U7PtPHSoj1bfOKC+34a+UoqMXb
+OpMhI8uMS+5GxVaB8FaaL0za4oFOqvLTv2GFcPlAF/3CUIPl/gjLGf74u7L2tGIY
+SSiNBZNPbxHEtsGR7BImWYCqPneVknnFE9LaOeBCQnd8wZeU02rUYPdRrnPTgM1U
+KUkcnsDtUBjYUma/LfrkT0xCa7MH44v1GmPjskZhOXalAgMBAAE=
 -----END PUBLIC KEY-----
 """
 
@@ -78,7 +78,9 @@ func _say(text: String) -> void:
 
 
 func _search() -> void:
-	var answer: Variant = JSON.parse_string((await _get_bytes(LATEST, 1024 * 1024)).get_string_from_utf8())
+	var json := JSON.new()
+	json.parse((await _get_bytes(LATEST, 1024 * 1024)).get_string_from_utf8())
+	var answer: Variant = json.data
 	# Sin internet o sin publicaciones se juega igual, sin avisos.
 	if not answer is Dictionary or not answer.get("tag_name") is String:
 		return

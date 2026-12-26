@@ -76,13 +76,13 @@ Todo en *Settings* del repositorio, con la cuenta del dueño:
    | Secreto | Archivo del equipo del dueño |
    |---|---|
    | `EOS_CLAVES` | `eos_claves.cfg` |
-   | `FIRMA` | `firma.key` |
+   | `FIRMA` | `firma.clave` |
 
 Van en el entorno y no en los secretos generales: esos los puede leer cualquier rama de un colaborador.
 
 Las claves de Epic quedan dentro del ejecutable, como en todo juego que usa ese servicio.
 
 ## Claves
-`eos_claves.cfg`, `elevenlabs_clave.cfg` y `firma.key` están fuera de git. No las pegues en pedidos, incidencias ni conversaciones con una IA. Si una se filtra, se reemplaza en el portal del servicio: borrarla del repositorio no alcanza.
+`eos_claves.cfg`, `elevenlabs_clave.cfg` y `firma.clave` están fuera de git. No las pegues en pedidos, incidencias ni conversaciones con una IA. Si una se filtra, se reemplaza en el portal del servicio: borrarla del repositorio no alcanza.
 
-`firma.key` prueba que una actualización es del autor. Quien la tenga puede instalar programas en la PC de los jugadores; si se pierde, las versiones repartidas dejan de actualizarse. Hay que guardar una copia fuera del equipo.
+`firma.clave` prueba que una actualización es del autor. Quien la tenga puede instalar programas en la PC de los jugadores; si se pierde, las versiones repartidas dejan de actualizarse. Hay que guardar una copia fuera del equipo.

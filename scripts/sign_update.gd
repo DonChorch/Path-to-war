@@ -1,13 +1,13 @@
 extends SceneTree
 ## Firma una publicación: -s scripts/sign_update.gd -- <zip> <versión>. Escribe `<zip>.firma`.
-## La clave privada sale de la variable FIRMA o de `firma.key`.
+## La clave privada sale de la variable FIRMA o de `firma.clave`.
 
 
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var text: String = OS.get_environment("FIRMA")
 	if text == "":
-		text = FileAccess.get_file_as_string("res://firma.key")
+		text = FileAccess.get_file_as_string("res://firma.clave")
 	var key := CryptoKey.new()
 	var public := CryptoKey.new()
 	if args.size() != 2 or args[1] != Updater.current() or key.load_from_string(text) != OK or public.load_from_string(Updater.PUBLIC_KEY, true) != OK:
@@ -17,6 +17,11 @@ func _initialize() -> void:
 	var zip := ZIPReader.new()
 	if zip.open(args[0]) != OK or not Array(Updater.FILES).all(func(file: String) -> bool: return zip.file_exists(Updater.FOLDER + file)):
 		print("FALLO firma: el paquete no tiene los archivos donde el juego los busca")
+		quit(1)
+		return
+	# Quien juega no puede recibir la clave con la que se firma.
+	if _holds(zip.read_file(Updater.FOLDER + Updater.EXE), text.split("\n")[2].strip_edges().to_ascii_buffer()):
+		print("FALLO firma: el ejecutable contiene la clave privada")
 		quit(1)
 		return
 	zip.close()
@@ -30,3 +35,12 @@ func _initialize() -> void:
 	out.close()
 	print("FIRMA bien: %s" % args[1])
 	quit()
+
+
+static func _holds(bytes: PackedByteArray, part: PackedByteArray) -> bool:
+	var at: int = bytes.find(part[0])
+	while at >= 0:
+		if bytes.slice(at, at + part.size()) == part:
+			return true
+		at = bytes.find(part[0], at + 1)
+	return false
