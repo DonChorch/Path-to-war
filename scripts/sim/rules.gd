@@ -98,9 +98,11 @@ const FACTION_EDGE: float = 4000.0
 const FACTION_GIFT: float = 1000.0
 ## Lo que la IA suma: miedo al fuerte, enemigo en común, y quedarse sin rivales.
 const FEAR: float = 60.0
+## Lo que resta el que va primero, en vez del miedo, si quedan más de dos bandos.
+const LEADER_GRUDGE: float = 50.0
 const SHARED_FOE: float = 20.0
 const LAST_FOE: float = 40.0
-const TRUCE_WISH: float = 10.0
+const TRUCE_WISH: float = 30.0
 const ALLY_WISH: float = 40.0
 const ALLY_TRUST: float = 20.0
 const WAR_WISH: float = -25.0

@@ -128,11 +128,15 @@ static func turn(sim: GameSim) -> void:
 
 
 ## Cuánto le conviene a `side` llevarse bien con `other`: confianza, carácter, fuerzas y enemigos en común.
+## Teme al más fuerte, salvo al que va primero: contra ese conviene unirse.
 static func leaning(sim: GameSim, side: int, other: int, style: int) -> float:
 	var mine: float = sim.score(side)
 	var theirs: float = sim.score(other)
 	var value: float = sim.trust[at(side, other)] + float(CaptainAI.TRAITS[style]["mood"])
-	value += Rules.FEAR * (theirs - mine) / maxf(theirs + mine, 1.0)
+	if other == sim.leader() and sim.fallen.count(0) > 2:
+		value -= Rules.LEADER_GRUDGE
+	else:
+		value += Rules.FEAR * (theirs - mine) / maxf(theirs + mine, 1.0)
 	var foes: int = 0
 	var shared: bool = false
 	for third: int in sim.sides:
