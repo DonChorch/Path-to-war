@@ -42,6 +42,8 @@ const LOW_ENERGY: float = 400.0
 const BARRIER_DAMAGE: int = 8001
 
 const ENERGY_REGEN: float = 5.0
+## Carga máxima frente a la del original.
+const CHARGE_BONUS: float = 1.15
 const CHARGE_REGEN: float = 41.0
 const STEALTH_DRAIN: float = 66.0
 const SCREAM_DRAIN: float = 264.0

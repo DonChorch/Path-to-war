@@ -21,7 +21,7 @@ Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tre
 - Órbita: caja de `radio·64` unidades (F). Se entra con una orden y se sale al empujar.
 
 ## 3. Energía, carga y escudos (F)
-- Máximos de energía, carga y bodega: `(módulos + 1)·1000 − 1`.
+- Máximos de energía, carga y bodega: `(módulos + 1)·1000 − 1`. La carga lleva un 15 % más (M, ADR-39): 1.148 sin módulos.
 - Energía: +5·(módulos + 1)/s detenido u orbitando. Carga: +41/s sin sigilo ni disruptor.
 - Sigilo −66/s, disruptor −264/s; ambos se cortan por debajo de 660 de carga.
 - Sigilo: 2 s de transición vulnerable. Encendido: sin escudos, sin armas, invisible para planetas, drones e IA.
@@ -234,3 +234,4 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-36 (2026-12-26) Minas que frenan y se destruyen.** A pedido; en el original solo dañan. Destruirla la hace estallar en su sitio en vez de borrarla: premia dispararle de lejos y permite usarla como trampa. Sube `Net.VERSION` a 12 porque el freno cambia el vuelo que predice el invitado.
 - **ADR-37 (2026-12-26) Misiones secretas.** A pedido. El anfitrión manda a cada invitado solo la de su bando y las revela al final; el reparto no sale de la semilla si juega más de una persona, para que nadie pueda deducirlo. Las partidas guardadas de antes cargan sin misiones. En alianza se multiplica por capitanes porque un bando de cinco cumplía en minutos. Entra en `Net.VERSION` 13.
 - **ADR-38 (2026-12-26) Esfera de Dyson.** A pedido. Un objetivo a la vista de todos para cerrar la partida. El tope por golpe evita que caiga por unas pocas bombas de neutrones. A pedido, la constructora siente la mitad del daño, porque es cara, y cada llegada durante la obra la acorta; el ahorro se duplica en 40 min, igual que la construcción. Entra en `Net.VERSION` 13.
+- **ADR-39 (2026-12-26) Más carga.** A pedido. La carga máxima sube un 15 % para disparar y usar el impulso más tiempo; la recarga por segundo y los gastos no cambian, así que llenarla del todo tarda un 15 % más. Entra en `Net.VERSION` 15.

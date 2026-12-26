@@ -39,7 +39,7 @@ func test_fire_costs_and_edges() -> void:
 	var sim: GameSim = _duel()
 	var ship: ShipState = sim.ships[0]
 	ok(sim.fire(ship, Rules.Weapon.LASER, Vector2(5000.0, 100.0)), "láser")
-	near(ship.charge, 833.0, "gasta 166")
+	near(ship.charge, ship.max_charge() - 166.0, "gasta 166")
 	ok(not sim.fire(ship, Rules.Weapon.LASER, Vector2(5000.0, 100.0)), "cadencia")
 	ok(not sim.fire(ship, Rules.Weapon.TORPEDO, Vector2.ZERO), "sin munición")
 	ship.inv[Rules.Item.TORPEDO] = 1
@@ -198,7 +198,8 @@ func test_warp_costs_and_limits() -> void:
 	ok(not sim.warp(ship, Vector2(INF, 0.0)), "destino inválido")
 	ok(sim.warp(ship, Vector2(70000.0, 5.0)), "salta")
 	eq(ship.pos, Vector2(4464.0, 5.0), "dentro del mundo")
-	near(ship.charge, 456.0, "gasta 543")
+	near(ship.charge, ship.max_charge() - 543.0, "gasta 543")
+	ship.charge = 542.0
 	ok(not sim.warp(ship, Vector2.ZERO), "sin carga")
 
 

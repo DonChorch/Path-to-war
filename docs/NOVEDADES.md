@@ -1,6 +1,11 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.7.2
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Más carga:** todas las naves tienen un 15 % más de carga para disparar y usar el impulso. Los módulos de carga también rinden un 15 % más.
+
 ## 1.7.1
 Todos los jugadores de una sala necesitan esta versión.
 

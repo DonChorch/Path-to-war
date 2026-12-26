@@ -40,7 +40,7 @@ var boost: bool = false
 var burning: bool = false
 
 var energy: float = 999.0
-var charge: float = 999.0
+var charge: float
 var shield_pool: float = Rules.SHIELD_POOL
 var shields_up: bool = true
 var stealth: bool = false
@@ -73,6 +73,7 @@ var grudge_id: int = Rules.NONE
 func _init() -> void:
 	inv.resize(Rules.Item.size())
 	inv[Rules.Item.SHIELD] = 1
+	charge = max_charge()
 
 
 func max_energy() -> int:
@@ -80,7 +81,7 @@ func max_energy() -> int:
 
 
 func max_charge() -> int:
-	return Rules.pod_capacity(inv[Rules.Item.CHARGE_POD])
+	return int(Rules.pod_capacity(inv[Rules.Item.CHARGE_POD]) * Rules.CHARGE_BONUS)
 
 
 func max_cargo() -> int:

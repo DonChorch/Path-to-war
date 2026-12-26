@@ -33,16 +33,16 @@ func test_boost_costs_charge_and_stops() -> void:
 	ship.boost = true
 	_burn(ship, 1.0)
 	near(ship.vel.length(), 3584.0, "la nave inicial llega a 14 puntos", 1.0)
-	near(ship.charge, 779.0, "gasta 220 de carga por segundo", 5.0)
+	near(ship.charge, ship.max_charge() - 220.0, "gasta 220 de carga por segundo", 5.0)
 	near(ship.energy, 999.0, "y nada de energía")
 	var lit: int = 0
 	var changes: int = 0
-	for i: int in 60 * 6:
+	for i: int in 60 * 7:
 		var before: bool = ship.burning
 		_burn(ship, 1.0 / 60.0)
 		changes += int(before != ship.burning)
 		lit += int(ship.burning)
-	near(lit / 60.0, 3.55, "un tanque dura unos 4,5 s", 0.1)
+	near(lit / 60.0, 4.23, "un tanque dura unos 5,2 s", 0.1)
 	eq(changes, 1, "se apaga una vez, sin parpadear")
 	near(ship.vel.length(), 768.0, "vuelve a crucero", 1.0)
 	ok(ship.charge < Rules.BOOST_MIN_CHARGE, "todavía sin carga para volver a encender")
@@ -52,7 +52,7 @@ func test_boost_needs_thrust_and_open_space() -> void:
 	var ship: ShipState = _ship()
 	ship.boost = true
 	_burn(ship, 0.5)
-	eq(ship.charge, 999.0, "quieto no gasta")
+	eq(ship.charge, 1148.0, "quieto no gasta")
 	ship.thrust = Vector2.RIGHT
 	ship.orbit = 3
 	ship.regenerate(0.1)
@@ -124,4 +124,4 @@ func test_regeneration_and_devices() -> void:
 	ok(not ship.stealth and not ship.scream, "por debajo de 660 se apagan")
 	ship.charge = 5000.0
 	ship.regenerate(0.1)
-	ok(ship.charge <= 999.0, "la carga nunca supera el máximo")
+	ok(ship.charge <= ship.max_charge(), "la carga nunca supera el máximo")
