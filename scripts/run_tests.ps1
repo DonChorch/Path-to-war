@@ -19,6 +19,6 @@ Invoke-Step 'unitarias' '-s tests/run_tests.gd'
 if (Test-Path (Join-Path $root 'tests\smoke.gd')) { Invoke-Step 'humo' '--fixed-fps 60 -s tests/smoke.gd' }
 Invoke-Step 'red' '-s tests/net_play.gd'
 # Necesita internet y eos_claves.cfg; renueva la identidad anónima de Epic de este equipo.
-if ($Epic) { Invoke-Step 'epic' '-s tests/epic_play.gd' }
+if ($Epic) { Invoke-Step 'epic' '-s tests/epic_play.gd'; Invoke-Step 'salas epic' '-s tests/epic_lobby.gd' }
 if ($Stress) { Invoke-Step 'estres' '-s tests/stress.gd' }
 Write-Output 'TODO VERDE'

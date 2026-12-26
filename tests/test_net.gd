@@ -195,6 +195,52 @@ func test_epic_invites() -> void:
 	ok(not Net.is_epic([]) and not Net.is_epic(["10.0.0.1:24680", "", ""]), "las de red local no lo son")
 
 
+func test_room_codes() -> void:
+	for _i: int in 50:
+		var code: String = Net.new_code()
+		eq(Net.read_code(code), code, "bien formado")
+		eq(Net.read_code(" " + Net.show_code(code).to_lower() + "\n"), code, "con guion, espacios y minúsculas")
+	ok(Net.new_code() != Net.new_code(), "no se repite")
+	for bad: String in ["", "K7QM", "K7QM-4XW", "K7QM-4XWPP", "K7QM-4XW0", "K7QM-4XWO", "K7QM_4XWP", "K7QM-4XÑP", Net.INVITE + "AAAA"]:
+		eq(Net.read_code(bad), "", "rechaza " + bad)
+
+
+func test_invite_must_be_of_the_room_owner() -> void:
+	var owner_: String = "0a".repeat(16)
+	var text: String = Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify([Net.EPIC + owner_, "b".repeat(32), "c1".repeat(16)]))
+	ok(Net.is_invite_of(text, owner_), "la del dueño")
+	ok(not Net.is_invite_of(text, "0b".repeat(16)), "la de otro")
+	ok(not Net.is_invite_of(text, ""), "sin dueño")
+	ok(not Net.is_invite_of("", owner_), "vacía")
+	ok(not Net.is_invite_of(Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify(["1.2.3.4:5", "b", "c"])), owner_), "la de red local")
+
+
+func test_public_card_rejects_junk() -> void:
+	var good: Dictionary = {"code": "K7QM4XWP", "NAME": 74, "RACE": 0, "MAP": 8, "MINUTES": 40, "MODE": 0, "HUMANS": 2}
+	eq(Net.read_card(good), good, "bien formada")
+	for bad: Array in [["code", "k7qm-4xwp"], ["code", 5], ["NAME", 256], ["NAME", -1], ["NAME", "texto"], ["RACE", 99], ["MAP", 5], ["MAP", 8.0], ["MINUTES", 7], ["MODE", 2], ["HUMANS", 0], ["HUMANS", 7], ["HUMANS", null]]:
+		var card: Dictionary = good.duplicate()
+		card[bad[0]] = bad[1]
+		ok(Net.read_card(card).is_empty(), "rechaza %s = %s" % bad)
+	ok(Net.read_card({}).is_empty(), "vacía")
+	eq(Net.room_name(74), "Pulsar Lejano", "nombre")
+	ok(Net.room_name(9999) != "" and Net.room_name(-3) != "", "número fuera de rango")
+
+
+func test_only_open_public_rooms_are_listed() -> void:
+	var net := Net.new()
+	net.players.append(net._person(1, "Ana", 2, "ficha-secreta"))
+	ok(net.card().is_empty(), "privada")
+	net.is_public = true
+	var card: Dictionary = net.card()
+	ok(not str(card).contains("Ana") and not str(card).contains("ficha"), "sin datos de la persona")
+	card["code"] = "K7QM4XWP"
+	ok(not Net.read_card(card).is_empty(), "lo que publica se puede leer")
+	net.in_match = true
+	ok(net.card().is_empty(), "con la partida empezada desaparece")
+	net.free()
+
+
 func test_everyone_must_be_ready() -> void:
 	var net := Net.new()
 	net.hosting = true

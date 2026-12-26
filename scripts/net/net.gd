@@ -8,10 +8,12 @@ signal lobby_changed
 signal closed(reason: String)
 signal answered(done: bool, sound: StringName)
 signal port_opened(address: String, error: String)
+## Alguien pide entrar a la sala pública.
+signal asked
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 16
+const VERSION: int = 17
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "pathtowar"
 const INVITE: String = "PATHTOWAR:"
@@ -19,6 +21,18 @@ const INVITE_MAX: int = 4096
 ## Marca de una invitación por Epic: en vez de dirección lleva el identificador del anfitrión.
 const EPIC: String = "eos:"
 const UNREACHABLE: String = "No se pudo conectar. Pide una invitación nueva y revisa que la dirección del anfitrión se alcance desde tu red."
+const OTHER_VERSION: String = "Tu versión del juego no coincide con la del anfitrión."
+## Signos del código de sala, sin los que se confunden: 0 y O, 1, I y L, U y V.
+const CODE_SIGNS: String = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
+const CODE_SIZE: int = 8
+## El nombre de una sala viaja como número y se arma con estas palabras: nadie puede escribir otra cosa.
+const NOUNS: PackedStringArray = ["Cometa", "Cúmulo", "Eclipse", "Meteoro", "Pulsar", "Cuásar", "Satélite", "Planeta", "Asteroide", "Horizonte", "Faro", "Portal", "Rayo", "Umbral", "Vórtice", "Núcleo"]
+const TRAITS: PackedStringArray = ["Rojo", "Azul", "Dorado", "Negro", "Blanco", "Perdido", "Errante", "Eterno", "Helado", "Ardiente", "Lejano", "Oculto", "Veloz", "Antiguo", "Solitario", "Salvaje"]
+const MINUTES: PackedInt32Array = [10, 20, 40, 0]
+## Pedidos de entrada a la vez, y cuánto espera cada uno.
+const WAITING_MAX: int = 3
+const WAITING_TIME: float = 60.0
+const NOT_LET_IN: String = "El anfitrión no aceptó la entrada."
 const FAST: float = 0.05
 const SLOW: float = 0.25
 const LOAD_TIME: float = 12.0
@@ -36,6 +50,18 @@ var players: Array[Dictionary] = []
 var options: Dictionary = {"bots": 1, "alliance": false, "difficulty": 1, "minutes": 40, "map": 8}
 ## Puesto propio en `players`, que es también el capitán que se pilota.
 var seat: int = 0
+## Código para entrar a una sala por Epic. Vacío mientras se prepara o si Epic no lo pudo abrir.
+var code: String = ""
+## Código que se está abriendo.
+var coding: String = ""
+## Sala pública: aparece en la lista y el anfitrión acepta a cada persona.
+var is_public: bool = false
+## Número del nombre de la sala.
+var title: int = 0
+## Anfitrión: quienes piden entrar, con los mismos datos que en `players`.
+var asking: Array[Dictionary] = []
+## Cliente: el anfitrión recibió el pedido y todavía no contestó.
+var is_waiting: bool = false
 
 ## Lo conocen solo los invitados.
 var _secret: String = ""
@@ -43,6 +69,13 @@ var _certificate: String = ""
 ## Sala por Epic: identificador propio y nombre del canal, que hace de tercera clave.
 var _epic: String = ""
 var _socket: String = ""
+## Buzón de Epic donde el código lleva a la invitación.
+var _room: HLobby
+## Lo último publicado en la lista, y si se está publicando.
+var _card: Dictionary = {}
+var _publishing: bool = false
+## Identificadores de Epic expulsados o rechazados de esta sala.
+var _banned: PackedStringArray = []
 var _sim: GameSim
 var _events: Array[Array] = []
 var _inputs: Dictionary[int, Dictionary] = {}
@@ -110,6 +143,7 @@ static func host_epic(tree: SceneTree) -> String:
 	var problem: String = await Epic.login(tree, Settings.player_name)
 	if problem != "":
 		return problem
+	Epic.hide_address(false)
 	var peer := EOSGMultiplayerPeer.new()
 	var socket: String = Crypto.new().generate_random_bytes(16).hex_encode()
 	if peer.create_server(socket) != OK:
@@ -120,7 +154,170 @@ static func host_epic(tree: SceneTree) -> String:
 	link._socket = socket
 	link._renew_secret()
 	link.players.append(link._person(1, Settings.player_name, Settings.race, Settings.token))
+	_renew_code(link)
 	return ""
+
+
+## Entra con el código de la sala. Devuelve el problema, o vacío.
+static func join_code(tree: SceneTree, text: String) -> String:
+	var problem: String = await Epic.login(tree, Settings.player_name)
+	if problem != "":
+		return problem
+	var found: PackedStringArray = await Epic.read_room(tree, read_code(text))
+	if found[1] != "":
+		return found[1]
+	# Con la invitación guardada se vuelve a la partida aunque el código ya no exista.
+	Settings.last_invite = found[0]
+	return await join_epic(tree, found[0])
+
+
+## Código al azar. 240 es múltiplo de 30: así todos los signos salen igual de seguido.
+static func new_code() -> String:
+	var out: String = ""
+	while out.length() < CODE_SIZE:
+		for byte: int in Crypto.new().generate_random_bytes(CODE_SIZE - out.length()):
+			if byte < 240:
+				out += CODE_SIGNS[byte % CODE_SIGNS.length()]
+	return out
+
+
+## Código sin guion ni espacios, o vacío si no lo es.
+static func read_code(text: String) -> String:
+	var clean: String = text.to_upper().replace("-", "").replace(" ", "").strip_edges()
+	if clean.length() != CODE_SIZE:
+		return ""
+	for sign_: String in clean:
+		if not sign_ in CODE_SIGNS:
+			return ""
+	return clean
+
+
+static func show_code(text: String) -> String:
+	return text.left(4) + "-" + text.substr(4)
+
+
+## La invitación por Epic tiene que ser del dueño de la sala donde se leyó.
+static func is_invite_of(text: String, owner_: String) -> bool:
+	var invite_: Array = read_invite(text)
+	return is_epic(invite_) and owner_ != "" and invite_[0] == EPIC + owner_
+
+
+## Cierra el buzón anterior y abre otro con código nuevo. Estática: la sala puede cerrarse mientras Epic responde.
+static func _renew_code(net: Net) -> void:
+	if not net.by_epic():
+		return
+	var wanted: String = new_code()
+	var old: HLobby = net._room
+	net._room = null
+	net.code = ""
+	net.coding = wanted
+	Epic.close_room(old)
+	var card: Dictionary = net.card()
+	var room: HLobby = await Epic.open_room(net.get_tree(), wanted, net.invite(""), card)
+	if not is_instance_valid(net) or link != net or net.coding != wanted:
+		Epic.close_room(room)
+		return
+	net.coding = ""
+	if room != null:
+		net._room = room
+		net._card = card
+		net.code = wanted
+		room.left.connect(net._on_room_left.bind(wanted))
+		# Por si la partida cambió mientras tanto.
+		_publish(net)
+	net.lobby_changed.emit()
+
+
+static func room_name(number: int) -> String:
+	var safe: int = clampi(number, 0, NOUNS.size() * TRAITS.size() - 1)
+	return "%s %s" % [NOUNS[safe / TRAITS.size()], TRAITS[safe % TRAITS.size()]]
+
+
+## Lo que se ve en la lista. Vacía si la sala no debe aparecer. Nunca lleva nombres de piloto ni direcciones.
+func card() -> Dictionary:
+	if not is_public or in_match:
+		return {}
+	return {"NAME": title, "RACE": int(players[0]["race"]), "MAP": int(options["map"]), "MINUTES": int(options["minutes"]), "MODE": int(options["alliance"]), "HUMANS": players.size()}
+
+
+## Revisa una ficha llegada de Epic. Vacía si falta algo o está fuera de rango.
+static func read_card(data: Dictionary) -> Dictionary:
+	for key: String in ["NAME", "RACE", "MAP", "MINUTES", "MODE", "HUMANS"]:
+		if not data.get(key) is int:
+			return {}
+	var good: bool = data.get("code") is String and read_code(data["code"]) == data["code"]
+	good = good and data["NAME"] >= 0 and data["NAME"] < NOUNS.size() * TRAITS.size()
+	good = good and data["RACE"] >= 0 and data["RACE"] < Catalog.RACES.size()
+	good = good and data["MAP"] in Rules.MAP_SIZES and data["MINUTES"] in MINUTES
+	good = good and data["MODE"] in [0, 1] and data["HUMANS"] >= 1 and data["HUMANS"] <= Rules.CAPTAINS
+	return data if good else {}
+
+
+## Salas públicas ya revisadas, primero las que tienen lugar. Devuelve `[fichas, problema]`.
+static func find_rooms(tree: SceneTree) -> Array:
+	var problem: String = await Epic.login(tree, Settings.player_name)
+	if problem != "":
+		return [[], problem]
+	var found: Array = await Epic.find_rooms(tree)
+	var cards: Array = found[0].map(read_card).filter(func(entry: Dictionary) -> bool: return not entry.is_empty())
+	cards.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["HUMANS"] % Rules.CAPTAINS > b["HUMANS"] % Rules.CAPTAINS)
+	return [cards, found[1]]
+
+
+## Manda la ficha si cambió, como mucho una vez por segundo: Epic limita los cambios por minuto.
+static func _publish(net: Net) -> void:
+	if net._publishing:
+		return
+	net._publishing = true
+	while is_instance_valid(net) and link == net and net._room != null and net.card() != net._card:
+		net._card = net.card()
+		await Epic.update_room(net._room, net._card)
+		await Engine.get_main_loop().create_timer(1.0).timeout
+	if is_instance_valid(net):
+		net._publishing = false
+
+
+## Pasar de privada a pública, o al revés, cambia código y secreto: el código privado nunca queda a la vista.
+func set_public(on: bool) -> void:
+	if not hosting or not by_epic() or in_match or on == is_public:
+		return
+	is_public = on
+	Epic.hide_address(on)
+	for person: Dictionary in asking.duplicate():
+		answer(person["peer"], false)
+	_renew_secret()
+	_renew_code(self)
+	_share_lobby()
+
+
+## El anfitrión contesta un pedido de entrada.
+func answer(peer: int, yes: bool) -> void:
+	for i: int in asking.size():
+		if asking[i]["peer"] == peer:
+			var person: Dictionary = asking.pop_at(i)
+			if yes and not in_match and players.size() < Rules.CAPTAINS:
+				players.append(person)
+				_share_lobby()
+			else:
+				_reject(peer, NOT_LET_IN)
+				lobby_changed.emit()
+			return
+
+
+func _is_waiting(peer: int) -> bool:
+	return asking.any(func(person: Dictionary) -> bool: return person["peer"] == peer)
+
+
+func _epic_id(peer: int) -> String:
+	return (multiplayer.multiplayer_peer as EOSGMultiplayerPeer).get_peer_user_id(peer) if by_epic() else ""
+
+
+## Epic cerró el buzón: la sala sigue abierta, con la invitación larga.
+func _on_room_left(_why: HLobby.LeaveReason, lost: String) -> void:
+	if link == self and code == lost:
+		code = ""
+		_room = null
+		lobby_changed.emit()
 
 
 static func join_epic(tree: SceneTree, text: String) -> String:
@@ -191,7 +388,10 @@ func kick(who: int) -> void:
 		return
 	var peer: int = players[who]["peer"]
 	players.remove_at(who)
+	if by_epic():
+		_banned.append(_epic_id(peer))
 	_renew_secret()
+	_renew_code(self)
 	_reject(peer, "El anfitrión te sacó de la sala.")
 	_share_lobby()
 
@@ -199,7 +399,7 @@ func kick(who: int) -> void:
 ## El cliente no espera para siempre a un anfitrión que no contesta o no es quien dice.
 func _give_up(margin: float = 1.0) -> void:
 	await get_tree().create_timer(join_time * margin).timeout
-	if link == self and players.is_empty() and not in_match:
+	if link == self and players.is_empty() and not in_match and not is_waiting:
 		_end(UNREACHABLE)
 
 
@@ -218,6 +418,7 @@ static func _open(tree: SceneTree, peer: MultiplayerPeer) -> void:
 		link.leave()
 	Settings.ensure_token()
 	link = Net.new()
+	link.title = randi() % (NOUNS.size() * TRAITS.size())
 	# El nombre fijo hace que los mensajes encuentren el mismo nodo en cada equipo.
 	link.name = "Net"
 	tree.root.add_child(link)
@@ -249,6 +450,7 @@ func _end(reason: String) -> void:
 	if link != self:
 		return
 	link = null
+	Epic.close_room(_room)
 	multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	name = "NetClosed"
@@ -256,8 +458,8 @@ func _end(reason: String) -> void:
 	closed.emit(reason)
 
 
-func _person(peer: int, title: String, race: int, token: String) -> Dictionary:
-	return {"peer": peer, "name": clean_name(title), "race": clampi(race, 0, Catalog.RACES.size() - 1), "token": token.left(64), "online": true, "loaded": false, "ready": false}
+func _person(peer: int, pilot: String, race: int, token: String) -> Dictionary:
+	return {"peer": peer, "name": clean_name(pilot), "race": clampi(race, 0, Catalog.RACES.size() - 1), "token": token.left(64), "online": true, "loaded": false, "ready": false}
 
 
 static func clean_name(text: String) -> String:
@@ -286,12 +488,15 @@ func _on_peer_connected(peer: int) -> void:
 		_drop(peer)
 		return
 	await get_tree().create_timer(HELLO_TIME).timeout
-	if link == self and _seat_of(peer) < 0:
+	if link == self and _seat_of(peer) < 0 and not _is_waiting(peer):
 		_drop(peer)
 
 
 func _on_peer_disconnected(peer: int) -> void:
 	var who: int = _seat_of(peer)
+	if hosting and _is_waiting(peer):
+		asking = asking.filter(func(person: Dictionary) -> bool: return person["peer"] != peer)
+		lobby_changed.emit()
 	if not hosting or who < 0:
 		return
 	players[who]["online"] = false
@@ -325,12 +530,12 @@ func _reject(peer: int, reason: String) -> void:
 
 
 @rpc("any_peer", "reliable")
-func _hello(version: int, secret: String, token: String, title: String, race: int) -> void:
+func _hello(version: int, secret: String, token: String, pilot: String, race: int) -> void:
 	var peer: int = multiplayer.get_remote_sender_id()
-	if not hosting or _seat_of(peer) >= 0:
+	if not hosting or _seat_of(peer) >= 0 or _is_waiting(peer):
 		return
 	if version != VERSION:
-		_reject(peer, "Tu versión del juego no coincide con la del anfitrión.")
+		_reject(peer, OTHER_VERSION)
 		return
 	if in_match:
 		for i: int in range(1, players.size()):
@@ -351,8 +556,27 @@ func _hello(version: int, secret: String, token: String, title: String, race: in
 	if players.size() >= Rules.CAPTAINS:
 		_reject(peer, "La sala está llena.")
 		return
-	players.append(_person(peer, title, race, token))
-	_share_lobby()
+	if not is_public:
+		players.append(_person(peer, pilot, race, token))
+		_share_lobby()
+		return
+	if asking.size() >= WAITING_MAX or _epic_id(peer) in _banned:
+		_reject(peer, NOT_LET_IN)
+		return
+	asking.append(_person(peer, pilot, race, token))
+	_wait.rpc_id(peer)
+	asked.emit()
+	lobby_changed.emit()
+	await get_tree().create_timer(WAITING_TIME).timeout
+	if link == self:
+		answer(peer, false)
+
+
+## El pedido llegó: el cliente deja de contar el tiempo para rendirse.
+@rpc("authority", "reliable")
+func _wait() -> void:
+	is_waiting = true
+	lobby_changed.emit()
 
 
 @rpc("authority", "reliable")
@@ -418,13 +642,17 @@ func _share_lobby() -> void:
 	var list: Array = players.map(func(p: Dictionary) -> Array: return [p["name"], p["race"], p["ready"]])
 	for i: int in range(1, players.size()):
 		if players[i]["online"]:
-			_lobby.rpc_id(players[i]["peer"], list, options, i)
+			_lobby.rpc_id(players[i]["peer"], list, options, i, title, is_public)
+	_publish(self)
 	lobby_changed.emit()
 
 
 @rpc("authority", "reliable")
-func _lobby(list: Array, shared: Dictionary, my_seat: int) -> void:
+func _lobby(list: Array, shared: Dictionary, my_seat: int, number: int, open_to_all: bool) -> void:
 	in_match = false
+	is_waiting = false
+	title = number
+	is_public = open_to_all
 	players.clear()
 	for entry: Array in list:
 		players.append(_person(0, str(entry[0]), int(entry[1]), ""))
@@ -460,6 +688,9 @@ func start() -> void:
 		config.races[i] = spare.pop_back() if not spare.is_empty() else randi() % Catalog.RACES.size()
 		config.styles[i] = randi() % CaptainAI.TRAITS.size()
 	in_match = true
+	for person: Dictionary in asking.duplicate():
+		answer(person["peer"], false)
+	_publish(self)
 	for i: int in range(1, players.size()):
 		players[i]["loaded"] = false
 		_begin.rpc_id(players[i]["peer"], config.pack(), i)

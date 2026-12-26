@@ -1,6 +1,14 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.8.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Código corto:** para jugar por internet pasas un código como `K7QM-4XWP` en vez del texto largo.
+- **Lista de salas:** *Multijugador* muestra las salas abiertas, con mapa, duración y lugares.
+- **Públicas o privadas:** toda sala nace privada. Si la haces pública aparece en la lista, y nadie entra sin que lo aceptes.
+- **Sala renovada:** se ven los seis puestos, con su retrato, quién está listo y cuáles ocupa la IA.
+
 ## 1.7.3
 Todos los jugadores de una sala necesitan esta versión.
 

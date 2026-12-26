@@ -3,20 +3,28 @@ Una persona es el anfitrión: la partida corre en su PC. Entran hasta seis perso
 Todos necesitan la **misma versión** de `path_to_war.exe`.
 
 ## Por internet (Epic)
-1. El anfitrión elige **Multijugador → Crear partida por internet** y pulsa **Copiar invitación**.
-2. Cada amigo la pega en **Unirse a un amigo**. No hay que abrir puertos ni instalar nada.
+1. El anfitrión elige **Multijugador → Crear sala** y pulsa **Copiar código**.
+2. Cada amigo lo pega en **Tengo un código** y pulsa **Unirse**. No hay que abrir puertos ni instalar nada.
 3. Todos necesitan la carpeta completa del juego: el `.exe` y las `.dll` que lo acompañan.
 
 Epic recibe el nombre de piloto y un identificador anónimo del equipo. No hace falta cuenta de Epic.
 
-## Anfitrión
-1. *Multijugador* > escribe tu nombre > *Crear partida en este equipo*.
+### Salas públicas
+- La sala nace **Privada**. Arriba a la derecha, el anfitrión puede pasarla a **Pública**: aparece en *Salas abiertas* y cada persona espera a que la acepte. Un pedido sin respuesta vence al minuto.
+- La lista muestra un nombre armado por el juego, mapa, duración, modo y lugares. Nunca nombres de piloto.
+- Al despegar, la sala sale de la lista; al volver de la partida, aparece otra vez.
+- Todo pasa por los servidores de Epic para que nadie vea la dirección del otro. Puede sumar demora.
+
+Si Epic no da un código, el botón dice **Copiar invitación**: es un texto largo que se pega en el mismo lugar.
+
+## Anfitrión en red local o virtual
+1. *Multijugador* > escribe tu nombre > *Sala en red local o virtual*.
 2. Si Windows pregunta por el firewall, permite **redes privadas**. Las públicas solo si esa es tu red.
 3. Revisa *Dirección para tus amigos* (tabla de abajo) y pulsa *Copiar invitación*. Envíala por un chat privado.
 4. Elige modo, rivales de la IA, dificultad y duración. *Despegar*.
 
 ## Amigos
-*Multijugador* > nombre > *Pegar invitación* > *Unirse*. El nombre es el de tu piloto: se ve en la sala y sobre tu nave. En la sala elijan raza y pulsen *Estoy listo*; el anfitrión despega cuando todos lo marcaron. Si cambia la partida, hay que marcarlo otra vez.
+*Multijugador* > nombre > *Pegar* > *Unirse*. El nombre es el de tu piloto: se ve en la sala y sobre tu nave. En la sala elijan raza y pulsen *Estoy listo*; el anfitrión despega cuando todos lo marcaron. Si cambia la partida, hay que marcarlo otra vez.
 
 ## Cómo llegar al anfitrión
 | Caso | Qué usar |
@@ -39,10 +47,11 @@ Si el proveedor comparte la dirección pública (CGNAT), abrir puertos no sirve:
 Si un túnel o una redirección cambia el puerto, se escribe `dirección:puerto`.
 
 ## Seguridad
-- Solo entra quien tiene la invitación. Lleva un secreto que cambia con cada sala: no la publiques.
-- *Expulsar* saca a alguien de la sala y anula la invitación anterior. Con la partida empezada no entra nadie nuevo.
+- En una sala privada solo entra quien tiene el código o la invitación. Cambian con cada sala: no los publiques.
+- En una pública decide el anfitrión, persona por persona.
+- *Expulsar* saca a alguien de la sala y anula el código o la invitación anterior. Con la partida empezada no entra nadie nuevo.
 - Todo viaja cifrado (DTLS) y el juego de tus amigos comprueba que el anfitrión es quien creó la invitación.
-- Los invitados ven la dirección del anfitrión: es inevitable en una conexión directa.
+- En salas privadas y de red local, los jugadores pueden averiguar la dirección del otro: es inevitable en una conexión directa.
 - Mantén activado el firewall de Windows y permite solo el juego.
 
 ## Durante la partida
@@ -53,4 +62,5 @@ Si un túnel o una redirección cambia el puerto, se escribe `dirección:puerto`
 
 ## Problemas
 - **«No se pudo conectar»:** dirección equivocada, firewall del anfitrión, puerto cerrado o invitación de una sala anterior.
+- **«No hay ninguna sala con ese código»:** la sala cerró o el código cambió. Pide el nuevo.
 - **«Tu versión no coincide»:** pasen todos el mismo `.exe`.
