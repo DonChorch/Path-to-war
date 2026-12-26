@@ -55,7 +55,7 @@ El camino es siempre `desarrollo` → `testing` → `main`. En `testing` solo en
 
 ## Publicar una versión
 Solo el dueño. **Publicar instala la versión en la PC de todos los jugadores la próxima vez que abran el juego.**
-1. Sube `config/version` en `project.godot`, por ejemplo a `1.2.0`, y une `testing` en `main`.
+1. Sube `config/version` en `project.godot`, por ejemplo a `1.3.0`, y une `testing` en `main`.
 2. Crea la etiqueta con ese mismo número:
    ```powershell
    git tag v1.2.0
