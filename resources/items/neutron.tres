@@ -5,7 +5,9 @@
 [resource]
 script = ExtResource("1")
 title = "Bomba de neutrones"
-help = "Arrasa planetas escudados."
+help = "Tecla 5. El arma más potente: vacía planetas, aun con escudos.
+Si mata a todos, el planeta queda arrasado y nadie
+puede habitarlo por 1 segundo cada 2 habitantes."
 price = 100000
 max_carry = 25
 max_stock = 10

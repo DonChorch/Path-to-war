@@ -5,7 +5,9 @@
 [resource]
 script = ExtResource("1")
 title = "Rayo antiplaga"
-help = "Cura la plaga del sector. Se gasta al usarlo."
+help = "Tecla V. Durante 8 segundos cura la plaga de los planetas
+de tu sector y la de tu nave. Curar te gana afinidad.
+Se gasta uno por uso."
 price = 27000
 max_carry = 10
 max_stock = 10

@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 title = "Bomba de plaga"
-help = "Infecta un planeta. No daña naves."
+help = "Tecla 6. Infecta un planeta: su gente muere de a poco y
+la plaga crece hasta que alguien la cure. No daña naves."
 price = 200000
 max_carry = 25
 max_stock = 5

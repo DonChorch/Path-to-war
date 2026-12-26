@@ -44,21 +44,24 @@ func _ready() -> void:
 	Settings.apply()
 	GameScreen.paint_sky(sky)
 	_main = _page()
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_main.add_child(center)
 	var column := VBoxContainer.new()
-	column.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	column.position = Vector2(80.0, -230.0)
-	_main.add_child(column)
+	center.add_child(column)
 	var logo := TextureRect.new()
 	logo.texture = LOGO
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.custom_minimum_size = LOGO.get_size() * 0.6
 	column.add_child(logo)
-	column.add_child(Ui.label("Conquista la galaxia o arruínala", &"LabelHeading"))
+	var motto: Label = Ui.label("Conquista la galaxia o arruínala", &"LabelHeading")
+	motto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(motto)
 	column.add_child(Control.new())
 	var buttons := VBoxContainer.new()
 	buttons.custom_minimum_size.x = 340.0
-	buttons.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
 	buttons.add_child(Ui.button("Nueva partida", _open.bind(1)))
 	buttons.add_child(Ui.button("Multijugador", _open.bind(4)))

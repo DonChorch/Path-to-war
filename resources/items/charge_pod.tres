@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 title = "Módulo de carga"
-help = "Suma 1.000 de carga para armas."
+help = "Suma 1.000 de carga: más disparos seguidos y
+más tiempo de sigilo y disruptor."
 price = 12500
 max_carry = 5
 max_stock = 10
