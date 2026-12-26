@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 title = "Sigilo"
-help = "Invisible, pero sin escudos ni armas."
+help = "Tecla C. Te vuelve invisible para naves y planetas.
+Mientras dura gasta carga y no tienes escudos ni armas."
 price = 53000
 max_carry = 1
 max_stock = 5

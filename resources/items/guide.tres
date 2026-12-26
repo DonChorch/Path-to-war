@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 title = "Guía planetaria"
-help = "Revela el bando de todos los planetas."
+help = "Muestra en el radar de quién es cada planeta,
+aunque no lo hayas visitado."
 price = 25000
 max_carry = 1
 max_stock = 100

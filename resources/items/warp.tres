@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 title = "Motor Trans-Warp"
-help = "Salta a cualquier punto del radar."
+help = "Tecla G y clic en el radar: saltas a ese punto al instante.
+No se gasta; cada salto usa carga."
 price = 1500000
 max_carry = 1
 max_stock = 2

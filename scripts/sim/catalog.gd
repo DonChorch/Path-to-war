@@ -18,6 +18,15 @@ const ITEMS: Array[ItemDef] = [
 	preload("res://resources/items/hull.tres"),
 ]
 const CATEGORIES: PackedStringArray = ["Minería", "Educación", "Puerto espacial", "Fabricación", "Agricultura", "Defensa"]
+## Para qué sirve mejorar cada categoría.
+const CATEGORY_HELP: PackedStringArray = [
+	"El planeta repone mineral por su cuenta y no se agota.",
+	"No tiene efecto propio: solo suma al desarrollo.",
+	"Recarga más energía a las naves de tu facción que orbitan.",
+	"La tienda repone sus artículos más rápido.",
+	"Admite más población: más impuestos y más puntos.",
+	"El planeta levanta más escudos, si tiene capas en su tienda.",
+]
 ## Orden estable: el índice es el que guarda `MatchConfig.races`.
 const RACES: Array[RaceDef] = [
 	preload("res://resources/races/terran.tres"), preload("res://resources/races/krath.tres"),

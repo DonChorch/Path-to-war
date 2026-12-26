@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1")
 title = "Torpedo"
-help = "Proyectil rápido de uso general."
+help = "Tecla 2. Proyectil rápido y barato: el doble de potencia que el láser.
+Estalla al tocar una nave hostil. Sirve también contra planetas."
 price = 110
 max_carry = 1000
 max_stock = 10000

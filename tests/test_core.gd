@@ -41,3 +41,9 @@ func test_number_format() -> void:
 	eq(Ui.number(1234567.0), "1.234.567", "miles")
 	eq(Ui.number(-1500.0), "-1.500", "negativo")
 	eq(Ui.number(0.0), "0", "cero")
+
+
+func test_everything_for_sale_is_explained() -> void:
+	for def: ItemDef in Catalog.ITEMS:
+		ok(def.help.length() > 30, "%s explica para qué sirve" % def.title)
+	eq(Catalog.CATEGORY_HELP.size(), Catalog.CATEGORIES.size(), "una ayuda por mejora")

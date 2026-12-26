@@ -5,7 +5,9 @@
 [resource]
 script = ExtResource("1")
 title = "Capa de escudo"
-help = "Cada capa reduce el daño a la mitad."
+help = "Cada capa reduce a la mitad el daño que recibes.
+Se pierden al recibir mucho castigo. Tecla F: subir o bajar.
+Con escudos arriba el crucero no pasa de 5."
 price = 25000
 max_carry = 5
 max_stock = 100

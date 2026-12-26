@@ -70,6 +70,8 @@ func _build_planet() -> void:
 	_settle = Ui.button("", func() -> void: _act(&"colonize", [ship.colonists], &"dock"))
 	_borrow = Ui.button("Pedir préstamo de 100.000", func() -> void: _act(&"borrow", [], &"coin"))
 	_repay = Ui.button("Devolver 100.000", func() -> void: _act(&"repay", [], &"coin"))
+	_borrow.tooltip_text = "Créditos al instante y sin interés, hasta cubrir lo que ya invertiste.\nMientras debas no puedes mejorar planetas."
+	_repay.tooltip_text = "Al saldar la deuda puedes volver a mejorar planetas."
 	for node: Button in [_mine, _sell, _settle, _borrow, _repay]:
 		box.add_child(node)
 
@@ -78,12 +80,14 @@ func _build_upgrades() -> void:
 	var box: VBoxContainer = _page("Mejoras")
 	for c: int in Catalog.CATEGORIES.size():
 		var head := HBoxContainer.new()
+		head.tooltip_text = Catalog.CATEGORY_HELP[c] + "\nInvertir sube el desarrollo, que habilita artículos,\ny gana afinidad con el planeta."
 		var name_: Label = Ui.label(Catalog.CATEGORIES[c])
 		name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(name_)
 		var buttons: Array[Button] = []
 		for amount: int in [1000, 10000]:
 			var node: Button = Ui.button("+%s" % Ui.number(amount), func() -> void: _act(&"invest", [c, amount], &"coin"))
+			node.tooltip_text = head.tooltip_text
 			head.add_child(node)
 			buttons.append(node)
 		box.add_child(head)
@@ -103,6 +107,7 @@ func _build_trade() -> void:
 	for i: int in 6:
 		var offer: Button = Ui.button("", func() -> void: _act(&"open_route", [_offers[i].get_meta(&"planet")], &"coin"))
 		offer.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		offer.tooltip_text = "Un carguero viaja solo entre los dos planetas y te paga en cada entrega.\nCuanto más lejos y desarrollados, más paga. Los rivales pueden destruirlo."
 		box.add_child(offer)
 		_offers.append(offer)
 	box.add_child(Ui.label("Tus rutas", &"LabelHeading"))
