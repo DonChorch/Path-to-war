@@ -13,7 +13,7 @@ signal asked
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 17
+const VERSION: int = 18
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "pathtowar"
 const INVITE: String = "PATHTOWAR:"
@@ -47,7 +47,7 @@ var hosting: bool = false
 var in_match: bool = false
 ## Una entrada por persona; la primera es el anfitrión: peer, name, race, token, online, loaded, ready.
 var players: Array[Dictionary] = []
-var options: Dictionary = {"bots": 1, "alliance": false, "difficulty": 1, "minutes": 40, "map": 8}
+var options: Dictionary = {"bots": 1, "alliance": false, "difficulty": 1, "minutes": 40, "map": 8, "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
 ## Puesto propio en `players`, que es también el capitán que se pilota.
 var seat: int = 0
 ## Código para entrar a una sala por Epic. Vacío mientras se prepara o si Epic no lo pudo abrir.
@@ -667,17 +667,24 @@ func can_start() -> bool:
 	return hosting and all_ready() and players.size() + int(options["bots"]) >= 2 and players.size() + int(options["bots"]) <= Rules.CAPTAINS and (int(options["bots"]) > 0 or not options["alliance"])
 
 
-func start() -> void:
-	if not can_start():
-		return
+## La partida que describen las opciones de la sala, sin semilla ni capitanes.
+func plan() -> MatchConfig:
 	var config := MatchConfig.new()
-	config.seed_value = randi()
 	config.humans = players.size()
 	config.rivals = players.size() + int(options["bots"]) - 1
 	config.alliance = options["alliance"]
 	config.difficulty = options["difficulty"]
 	config.minutes = options["minutes"]
 	config.map_size = options["map"]
+	config.goals = MatchConfig.clean_goals(options.get("goals"))
+	return config
+
+
+func start() -> void:
+	if not can_start():
+		return
+	var config: MatchConfig = plan()
+	config.seed_value = randi()
 	var spare: Array = range(Catalog.RACES.size())
 	for i: int in players.size():
 		config.names.append(players[i]["name"])

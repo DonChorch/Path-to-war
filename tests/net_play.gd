@@ -156,6 +156,7 @@ func _host() -> bool:
 			if net.players.size() == 3 and _kicked and range(2, 5).all(func(i: int) -> bool: return not OS.is_process_running(_pids[i])):
 				net.set_option("bots", 2)
 				net.set_option("map", 4)
+				net.set_option("goals", PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 5, 0]))
 				net.set_ready(true)
 				net.start()
 				_check(not net.in_match, "no arranca si falta alguien")
@@ -227,6 +228,7 @@ func _client() -> bool:
 		0:
 			if game != null and game.sim.time > 0.5 and game.player.alive and (_role != "lag" or game.sim.planets[game.player.home].stock[Rules.Item.TORPEDO] == 50.0):
 				_check(game.sim.me == Net.link.seat and game.player.id > 0, "pilota su puesto")
+				_check(game.sim.config.goals[Rules.Quest.ROUTES] == 5, "le llegan las metas del anfitrión")
 				if _role == "back1":
 					# Corte sin despedida.
 					quit(0)

@@ -5,6 +5,7 @@
 Se suman dos formas de ganar. Las de hoy siguen igual: último en pie y puntuación al acabar el tiempo.
 
 ## 1. Misiones secretas
+Desde la 1.9.0 estas cantidades son las recomendadas, en mapa mediano; los márgenes están en `RULEBOOK.md` §7b.
 - Al empezar, cada jugador recibe 2 al azar y elige 1; la otra se descarta. Si no elige en 30 s, queda la primera. La IA también elige.
 - En alianza, una por bando: elige el capitán que lo encabeza.
 - Las 2 de un jugador son distintas, pero pueden repetirse entre jugadores: son 9 y harían falta 12 para 6.
@@ -18,9 +19,9 @@ Se suman dos formas de ganar. Las de hoy siguen igual: último en pie y puntuaci
 |---|---|---|---|---|---|
 | Dominio | Controlar esta parte de los planetas habitados durante 3 min | según mapa | según mapa | según mapa | Quitando uno |
 | Cazador | Destruir naves capitanas, de cualquier rival | 3 | 5 | 6 | Esquivando |
-| Magnate | Retener créditos durante 2 min | 600.000 | 1 millón | 1,5 millones | Destruyendo su nave: pierde un cuarto de los créditos |
+| Magnate | Retener créditos durante 2 min | 600.000 | 1 millón | 2,5 millones | Destruyendo su nave: pierde un cuarto de los créditos |
 | Némesis | Destruir naves de 2 rivales marcados (mínimo a cada uno) | 3 (1) | 4 (1) | 5 (2) | Esquivando |
-| Imperio | Sumar habitantes entre sus planetas | 15.000 | 25.000 | 30.000 | Bombardeando |
+| Imperio | Sumar habitantes entre sus planetas | 15.000 | 25.000 | 60.000 | Bombardeando |
 | Almirante | Vaciar planetas enemigos con flotas | 1 | 2 | 2 | Derribando los cruceros |
 | Barón del mineral | Vender o traer con mineras estas toneladas | 75.000 | 100.000 | 150.000 | Atacando mineras y disputando asteroides |
 | Rey de las rutas | Ganar créditos con rutas | 500.000 | 1.200.000 | 2.500.000 | Destruyendo cargueros |

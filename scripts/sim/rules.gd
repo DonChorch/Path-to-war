@@ -214,13 +214,27 @@ const INFLUENCE_EDGE: float = 0.3
 const MISSION_PAY: PackedInt32Array = [2000, 3000, 5000, 5000, 15000, 5000, 25000, 60000, 20000]
 
 # Misiones secretas (RULEBOOK §7b).
-## Cantidad de cada `Quest` en partidas de 10, 20 y 40 minutos o sin límite. La de Dominio depende del mapa.
+## Mínimo, valor recomendado y máximo de cada `Quest` en partidas de 10, 20 y 40 minutos o sin límite.
+## El de Dominio es el % de los planetas habitados; su valor recomendado depende del mapa.
 const QUEST_GOALS: Array[Array] = [
-	[0, 0, 0], [3, 5, 6], [600000, 1000000, 1500000], [3, 4, 5], [15000, 25000, 30000],
-	[1, 2, 2], [75000, 100000, 150000], [500000, 1200000, 2500000], [2000, 3000, 5000],
+	[Vector3i(25, 0, 75), Vector3i(25, 0, 75), Vector3i(25, 0, 75)],
+	[Vector3i(2, 3, 6), Vector3i(2, 5, 10), Vector3i(3, 6, 15)],
+	[Vector3i(200000, 600000, 1000000), Vector3i(400000, 1000000, 2500000), Vector3i(1000000, 2500000, 8000000)],
+	[Vector3i(2, 3, 5), Vector3i(2, 4, 6), Vector3i(2, 5, 6)],
+	[Vector3i(8000, 15000, 25000), Vector3i(12000, 25000, 60000), Vector3i(30000, 60000, 200000)],
+	[Vector3i(1, 1, 2), Vector3i(1, 2, 4), Vector3i(1, 2, 5)],
+	[Vector3i(40000, 75000, 150000), Vector3i(60000, 100000, 250000), Vector3i(100000, 150000, 400000)],
+	[Vector3i(200000, 500000, 750000), Vector3i(500000, 1200000, 2000000), Vector3i(1000000, 2500000, 4000000)],
+	[Vector3i(1000, 2000, 5000), Vector3i(1500, 3000, 10000), Vector3i(2000, 5000, 15000)],
 ]
-## Parte de los planetas habitados, por tamaño de mapa.
-const DOMINION_SHARE: PackedFloat32Array = [0.5, 0.35, 0.25]
+## Pasos que hay del valor recomendado a cada extremo.
+const QUEST_STEPS: int = 5
+## Magnate, Imperio y Barón según el tamaño del mapa.
+const QUEST_MAP: PackedFloat32Array = [0.6, 1.0, 1.25]
+## Imperio nunca pide menos: con el doble de la población inicial o menos, no se reparte.
+const EMPIRE_FLOOR: int = 6500
+## % de los planetas habitados, por tamaño de mapa.
+const DOMINION_SHARE: PackedInt32Array = [50, 35, 25]
 const DOMINION_HOLD: float = 180.0
 const MAGNATE_HOLD: float = 120.0
 ## Parte de los créditos que pierde al morir quien tiene la misión Magnate.

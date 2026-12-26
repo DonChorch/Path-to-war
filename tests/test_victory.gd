@@ -50,13 +50,52 @@ func test_deals_are_two_different_and_feasible() -> void:
 
 
 func test_alliance_multiplies_what_a_team_adds_up() -> void:
-	var config: MatchConfig = _sim(20, 5).config
+	var config: MatchConfig = _sim(20, 5, 1, 6).config
 	config.alliance = true
 	var sim := GameSim.new(config)
 	eq(Secrets.goal(sim, 0, Rules.Quest.SCOURGE), 3000.0, "un capitán solo, la tabla")
 	eq(Secrets.goal(sim, 1, Rules.Quest.SCOURGE), 15000.0, "cinco, cinco veces")
 	eq(Secrets.goal(sim, 1, Rules.Quest.MAGNATE), 1000000.0, "el más rico no suma con otros")
 	ok(not Secrets.feasible(sim, 1, Rules.Quest.HUNTER), "no hay tantas naves que destruir")
+
+
+func test_goals_stay_inside_their_limits() -> void:
+	var config := MatchConfig.new()
+	for minutes: int in [10, 20, 40, 0]:
+		for map_size: int in Rules.MAP_SIZES:
+			for rivals: int in range(1, Rules.CAPTAINS):
+				config.minutes = minutes
+				config.map_size = map_size
+				config.rivals = rivals
+				for quest: int in Secrets.LIST.size():
+					var limit: Vector3i = Secrets.bounds(config, quest)
+					ok(limit.x > 0 and limit.x <= limit.y and limit.y <= limit.z, "%s: márgenes en orden" % Secrets.LIST[quest]["title"])
+					var last: int = 0
+					for step: int in range(-Rules.QUEST_STEPS, Rules.QUEST_STEPS + 1):
+						config.goals[quest] = step
+						ok(Secrets.amount(config, quest) >= last, "más pasos nunca piden menos")
+						last = Secrets.amount(config, quest)
+						if step == -Rules.QUEST_STEPS:
+							eq(last, limit.x, "el primero es el mínimo")
+					eq(last, limit.z, "el último es el máximo")
+					config.goals[quest] = 0
+					eq(Secrets.amount(config, quest), limit.y, "sin tocar, la recomendada")
+	config.rivals = 1
+	eq(Secrets.bounds(config, Rules.Quest.HUNTER).z, 3, "contra uno solo, la mitad de sus naves")
+
+
+func test_host_goals_change_the_match() -> void:
+	var config: MatchConfig = _sim(20, 2, 1, 6).config
+	config.goals[Rules.Quest.ROUTES] = Rules.QUEST_STEPS
+	config.goals[Rules.Quest.DOMINION] = Rules.QUEST_STEPS
+	config.goals[Rules.Quest.NEMESIS] = -Rules.QUEST_STEPS
+	var sim := GameSim.new(MatchConfig.unpack(config.pack()))
+	eq(Secrets.goal(sim, 0, Rules.Quest.ROUTES), 2000000.0, "la meta elegida llega a la partida")
+	eq(Secrets.goal(sim, 0, Rules.Quest.DOMINION), 14.0, "75 % de los 18 habitados")
+	eq(Secrets.mark_minimum(sim), 1, "el mínimo por marcado cabe en la meta")
+	eq(MatchConfig.clean_goals(PackedInt32Array([99, -99, 0, 0, 0, 0, 0, 0, 0])).slice(0, 2), PackedInt32Array([5, -5]), "fuera de margen se recorta")
+	for bad: Variant in [null, "x", [1], PackedInt32Array([1])]:
+		eq(MatchConfig.clean_goals(bad).count(0), 9, "lo que no se entiende son las recomendadas")
 
 
 func test_choice_is_final_and_defaults_to_first() -> void:
@@ -99,7 +138,7 @@ func test_nemesis_needs_both_and_replaces_the_gone() -> void:
 
 
 func test_magnate_holds_and_loses_a_quarter() -> void:
-	var sim: GameSim = _sim()
+	var sim: GameSim = _sim(20, 2, 1, 6)
 	var seen: Array = _ends(sim)
 	_give(sim, 0, Rules.Quest.MAGNATE)
 	_give(sim, 1, Rules.Quest.HUNTER)

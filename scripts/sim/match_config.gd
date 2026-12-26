@@ -20,19 +20,23 @@ var humans: int = 1
 var names: PackedStringArray = []
 ## Sectores por lado del mapa (`Rules.MAP_SIZES`).
 var map_size: int = 8
+## Ajuste de la meta de cada `Rules.Quest`, en pasos: 0 es la recomendada (`Secrets.amount`).
+var goals: PackedInt32Array = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 
 func pack() -> Array:
-	return [seed_value, rivals, difficulty, minutes, styles, races, alliance, humans, names, map_size]
+	return [seed_value, rivals, difficulty, minutes, styles, races, alliance, humans, names, map_size, goals]
 
 
 ## `null` si los datos no tienen la forma esperada.
 static func unpack(data: Array) -> MatchConfig:
 	var c := MatchConfig.new()
 	var shape: Array = c.pack()
-	# Las partidas guardadas antes de elegir el tamaño son del mapa grande.
-	if data.size() == shape.size() - 1:
+	# Las partidas guardadas antes de elegir el tamaño son del mapa grande, y las de antes de ajustar metas usan las recomendadas.
+	if data.size() == shape.size() - 2:
 		data = data + [8]
+	if data.size() == shape.size() - 1:
+		data = data + [c.goals]
 	if data.size() != shape.size():
 		return null
 	for i: int in shape.size():
@@ -50,4 +54,15 @@ static func unpack(data: Array) -> MatchConfig:
 		return null
 	c.styles = data[4]
 	c.races = data[5]
+	c.goals = clean_goals(data[10])
 	return c
+
+
+## Ajustes de metas dentro de los márgenes; los recomendados si no se entienden.
+static func clean_goals(data: Variant) -> PackedInt32Array:
+	var clean: PackedInt32Array = []
+	clean.resize(Rules.Quest.size())
+	if data is PackedInt32Array and data.size() == clean.size():
+		for i: int in clean.size():
+			clean[i] = clampi(data[i], -Rules.QUEST_STEPS, Rules.QUEST_STEPS)
+	return clean

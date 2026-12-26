@@ -59,7 +59,7 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 - Turno planetario cada 10 s y tributo cada 60 s: ver especificación §7.
 - Mejorar un planeta = invertir. 1 crédito = 1 punto, tope 30.000 por categoría.
 - Precio del mineral por 100 t: `max(1, (32767 − recursos)/10)`.
-- Préstamos: pasos de 100.000, sin interés, garantía = lo invertido. Con deuda no se invierte.
+- Préstamos: pasos de 100.000, sin interés, garantía = lo invertido. Con deuda no se invierte. Presta un planeta habitado que no sea enemigo; se devuelve en cualquiera.
 
 ## 6. Conquista (F, ADR-02)
 Hay dos caminos, y ninguno es automático:
@@ -94,10 +94,27 @@ Cada par de bandos tiene un trato. Se empieza en guerra.
 ## 7b. Misiones secretas (M, ADR-37)
 Diseño y mediciones en `VICTORIA.md`; cantidades en `rules.gd` (`QUEST_*`).
 - Dos al azar por bando, distintas y posibles; elige el capitán que lo encabeza. A los 30 s queda la primera.
-- Dominio: 50, 35 o 25 % de los planetas habitados según el mapa, durante 3 min. Magnate: créditos de un solo capitán, durante 2 min; al morir pierde un cuarto, solo quien tiene esa misión.
+- Dominio: 50, 35 o 25 % de los planetas habitados según el mapa (recomendado), durante 3 min. Magnate: créditos de un solo capitán, durante 2 min; al morir pierde un cuarto, solo quien tiene esa misión.
 - Las demás se cumplen al llegar a la cantidad. En alianza, esas cantidades se multiplican por los capitanes del bando.
 - Némesis pide un mínimo a cada marcado. Un marcado eliminado lo da por cumplido; si caen los dos, toca otro rival.
 - Al 75 %, un aviso sin nombre para todos, una vez por bando.
+- Quien arma la partida ajusta cada meta (M, ADR-42) entre un mínimo y un máximo, en 5 pasos hacia cada lado. El ajuste se guarda en pasos: si cambian mapa, duración o rivales, la cantidad se acomoda sola.
+- Mínimo / recomendada / máximo por capitán, en mapa medio:
+
+| Misión | 10 min | 20 min | 40 min o sin límite |
+|---|---|---|---|
+| Dominio (% de habitados) | 25 / según mapa / 75 | igual | igual |
+| Cazador | 2 / 3 / 6 | 2 / 5 / 10 | 3 / 6 / 15 |
+| Magnate | 200.000 / 600.000 / 1.000.000 | 400.000 / 1.000.000 / 2.500.000 | 1.000.000 / 2.500.000 / 8.000.000 |
+| Némesis | 2 / 3 / 5 | 2 / 4 / 6 | 2 / 5 / 6 |
+| Imperio | 8.000 / 15.000 / 25.000 | 12.000 / 25.000 / 60.000 | 30.000 / 60.000 / 200.000 |
+| Almirante | 1 / 1 / 2 | 1 / 2 / 4 | 1 / 2 / 5 |
+| Barón del mineral | 40.000 / 75.000 / 150.000 | 60.000 / 100.000 / 250.000 | 100.000 / 150.000 / 400.000 |
+| Rey de las rutas | 200.000 / 500.000 / 750.000 | 500.000 / 1.200.000 / 2.000.000 | 1.000.000 / 2.500.000 / 4.000.000 |
+| Azote | 1.000 / 2.000 / 5.000 | 1.500 / 3.000 / 10.000 | 2.000 / 5.000 / 15.000 |
+
+- Magnate, Imperio y Barón: ×0,6 en el mapa chico y ×1,25 en el grande. Imperio nunca baja de 6.500.
+- Cazador nunca pasa de la mitad de las naves con que empiezan los rivales.
 
 ## 7c. Esfera de Dyson (M, ADR-38)
 - Solo en partidas de 20 min, 40 min o sin límite. Soles: 1, 2 o 4 según el mapa. Una esfera por bando y una por sol.
@@ -248,3 +265,4 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-38 (2026-12-26) Esfera de Dyson.** A pedido. Un objetivo a la vista de todos para cerrar la partida. El tope por golpe evita que caiga por unas pocas bombas de neutrones. A pedido, la constructora siente la mitad del daño, porque es cara, y cada llegada durante la obra la acorta; el ahorro se duplica en 40 min, igual que la construcción. Entra en `Net.VERSION` 13.
 - **ADR-39 (2026-12-26) Más carga.** A pedido. La carga máxima sube un 15 % para disparar y usar el impulso más tiempo; la recarga por segundo y los gastos no cambian, así que llenarla del todo tarda un 15 % más. Entra en `Net.VERSION` 15.
 - **ADR-40 (2026-12-26) Mejoras por niveles.** A pedido: el porcentaje no decía qué se ganaba. Son 20 niveles de 5 % porque así todos los topes de los mundos caen en un nivel entero. La inversión sigue siendo punto a punto. Para atacar alcanza con el 50 % justo; antes había que pasarlo. Educación no hacía nada propio: ahora sube el tributo (`EDUCATION_TAX`).
+- **ADR-42 (2026-12-26) Metas ajustables.** A pedido. Márgenes estimados con 90 partidas entre bots de la 1.7.3 (79 llegaron a 10 min, 56 a 20 y 18 a 40) y puestos por encima de lo típico, porque una persona rinde más. A 40 min los datos son pocos y solo de los que sobrevivieron. El mapa cambia el mineral, los créditos y la población; en las rutas no se vio efecto, ni un efecto claro de la cantidad de rivales en el dinero. Magnate e Imperio suben a 40 min: la mitad de los bots en pie ya los cumplía. Entra en `Net.VERSION` 18.

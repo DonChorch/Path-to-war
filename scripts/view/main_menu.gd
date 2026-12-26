@@ -16,7 +16,7 @@ const HELP: Array[Array] = [
 ]
 const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T comunicaciones · Esc pausa y guardar\nclic en el radar: piloto automático"
 
-static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5]}
+static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5], "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
 
 var _main: Control
 var _setup: Control
@@ -25,6 +25,8 @@ var _options: OptionsPanel
 var _lobby: LobbyScreen
 var _saves: SavesPanel
 var _seed: LineEdit
+var _goals: Button
+var _goals_panel: GoalsPanel
 var _rival_rows: Array[Control] = []
 var _time: float = 0.0
 var _stage: SubViewport
@@ -178,8 +180,12 @@ func _build_setup() -> void:
 	_seed.placeholder_text = "al azar"
 	_seed.max_length = 12
 	column.add_child(Ui.row("Semilla del mapa", _seed))
+	_goals = Ui.button(GoalsPanel.title(_last["goals"]), func() -> void: _goals_panel.open(_config(), _set_goals, _goals))
+	column.add_child(_goals)
 	outer.add_child(Ui.button("Despegar", start))
 	outer.add_child(Ui.button("Volver", _open.bind(0)))
+	_goals_panel = GoalsPanel.new()
+	_setup.add_child(_goals_panel)
 	_show_rivals()
 
 
@@ -295,17 +301,29 @@ static func practice() -> MatchConfig:
 	return config
 
 
+func _set_goals(goals: PackedInt32Array) -> void:
+	_last["goals"] = goals
+	_goals.text = GoalsPanel.title(goals)
+
+
 func start() -> void:
-	var config := MatchConfig.new()
+	var config: MatchConfig = _config()
 	# Una semilla de texto también vale: se usa su hash.
 	var typed: String = _seed.text.strip_edges()
 	config.seed_value = randi() if typed == "" else (typed.to_int() if typed.is_valid_int() else typed.hash())
+	GameScreen.next_config = config
+	GameScreen.next_guided = false
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+
+## Lo elegido en «Nueva partida», sin la semilla.
+static func _config() -> MatchConfig:
+	var config := MatchConfig.new()
 	config.rivals = _last["rivals"] + 1
 	config.difficulty = _last["difficulty"]
 	config.minutes = [10, 20, 40, 0][_last["minutes"]]
 	config.styles = PackedInt32Array([CaptainAI.Style.SETTLER] + _last["styles"])
 	config.races = PackedInt32Array(_last["races"])
 	config.alliance = _last["alliance"] == 1
-	GameScreen.next_config = config
-	GameScreen.next_guided = false
-	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	config.goals = _last["goals"]
+	return config

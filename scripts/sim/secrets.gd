@@ -75,15 +75,49 @@ static func feasible(sim: GameSim, side: int, quest: int) -> bool:
 	return measure(sim, side, quest) * 2.0 < goal(sim, side, quest)
 
 
+## Mínimo, valor recomendado y máximo de una misión en esta partida, por capitán. El de Dominio, en %.
+static func bounds(config: MatchConfig, quest: int) -> Vector3i:
+	var found: Vector3i = Rules.QUEST_GOALS[quest][Rules.length_tier(config.minutes)]
+	var map: int = Rules.MAP_SIZES.find(config.map_size)
+	match quest:
+		Rules.Quest.DOMINION:
+			found.y = Rules.DOMINION_SHARE[map]
+		Rules.Quest.HUNTER:
+			# Nunca más de la mitad de las naves con que empiezan los rivales.
+			var foes: int = config.rivals + 1 - (config.humans if config.alliance else 1)
+			found = found.min(Vector3i.ONE * maxi(foes * (Rules.START_HULLS + 1) / 2, 1))
+		Rules.Quest.MAGNATE, Rules.Quest.EMPIRE, Rules.Quest.ORE_BARON:
+			for i: int in 3:
+				found[i] = _round(found[i] * Rules.QUEST_MAP[map])
+			if quest == Rules.Quest.EMPIRE:
+				found.x = maxi(found.x, Rules.EMPIRE_FLOOR)
+	return found
+
+
+## La meta elegida para esta partida, por capitán.
+static func amount(config: MatchConfig, quest: int) -> int:
+	var limit: Vector3i = bounds(config, quest)
+	var step: float = config.goals[quest] / float(Rules.QUEST_STEPS)
+	return _round(lerpf(limit.y, limit.z if step > 0.0 else limit.x, absf(step)))
+
+
+## Dos cifras y media: 1.250.000 y no 1.273.418.
+static func _round(value: float) -> int:
+	var step: int = 1
+	while value >= step * 100.0:
+		step *= 10
+	return roundi(value) if step == 1 else roundi(value * 2.0 / step) * step / 2
+
+
 ## En alianza, lo que suman entre todos se multiplica por los capitanes del bando.
 static func goal(sim: GameSim, side: int, quest: int) -> float:
 	if quest == Rules.Quest.DOMINION:
 		var lived: int = sim.planets.reduce(func(sum: int, p: PlanetState) -> int: return sum + int(p.empire > 0), 0)
-		return maxf(ceilf(lived * Rules.DOMINION_SHARE[Rules.MAP_SIZES.find(sim.config.map_size)]), 1.0)
+		return maxf(ceilf(lived * amount(sim.config, quest) / 100.0), 1.0)
 	var crew: int = 0
 	for i: int in sim.captains:
 		crew += int(sim.ships[i].side == side)
-	return Rules.QUEST_GOALS[quest][Rules.length_tier(sim.config.minutes)] * (1 if quest == Rules.Quest.MAGNATE else crew)
+	return amount(sim.config, quest) * (1 if quest == Rules.Quest.MAGNATE else crew)
 
 
 ## Segundos que hay que conservar lo logrado; 0 si basta con llegar.
@@ -93,7 +127,7 @@ static func hold_time(quest: int) -> float:
 
 ## Naves que hay que quitarle, como mínimo, a cada marcado.
 static func mark_minimum(sim: GameSim) -> int:
-	return Rules.NEMESIS_EACH[Rules.length_tier(sim.config.minutes)]
+	return mini(Rules.NEMESIS_EACH[Rules.length_tier(sim.config.minutes)], amount(sim.config, Rules.Quest.NEMESIS) / 2)
 
 
 ## Cuánto lleva un bando de una misión.

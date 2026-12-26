@@ -479,7 +479,7 @@ func _refresh(p: PlanetState) -> void:
 	if p.ruin_t > 0.0:
 		_settle.text = "Inhabitable: faltan %s" % Ui.clock(p.ruin_t)
 	_settle.disabled = ship.colonists < Rules.MIN_COLONY or p.ruin_t > 0.0
-	_borrow.visible = ship.loan + Rules.LOAN_STEP <= ship.invested
+	_borrow.visible = sim.can_borrow(ship)
 	_repay.visible = ship.loan > 0
 	_repay.disabled = ship.credits < Rules.LOAN_STEP
 	_refresh_trade(p)

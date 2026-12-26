@@ -46,6 +46,8 @@ var _ready_button: Button
 var _note: Label
 var _where: Label
 var _open_port: Button
+var _goals: Button
+var _goals_panel: GoalsPanel
 
 
 func _ready() -> void:
@@ -53,6 +55,8 @@ func _ready() -> void:
 	hide()
 	_build_entry()
 	_build_room()
+	_goals_panel = GoalsPanel.new()
+	add_child(_goals_panel)
 
 
 func open() -> void:
@@ -278,6 +282,8 @@ func _build_room() -> void:
 		option.add_child(Ui.picture([&"ally", &"enemy", &"target", &"clock", &"planet"][i], 20.0, &"text_dim"))
 		option.move_child(option.get_child(-1), 0)
 		right.add_child(option)
+	_goals = Ui.button("", func() -> void: _goals_panel.open(Net.link.plan(), _set_goals if Net.link.hosting else Callable(), _goals))
+	right.add_child(_goals)
 	right.add_child(HSeparator.new())
 	_requests = VBoxContainer.new()
 	right.add_child(_requests)
@@ -548,6 +554,7 @@ func _suggest_address() -> void:
 func _show_entry(text: String) -> void:
 	_entry.show()
 	_room.hide()
+	_goals_panel.hide()
 	_status.text = text
 	_lock_entry(false)
 	_host.grab_focus()
@@ -584,6 +591,9 @@ func _show_room() -> void:
 	_controls[4].select(maxi(Rules.MAP_SIZES.find(net.options["map"]), 0))
 	for control: OptionButton in _controls:
 		control.disabled = not net.hosting
+	var plan: MatchConfig = net.plan()
+	_goals.text = GoalsPanel.title(plan.goals)
+	_goals_panel.show_config(plan)
 	for control: Control in _sharing:
 		control.visible = net.hosting and (not net.by_epic() or control in [_where, _copy])
 	# Con la sala pública el código no alcanza para entrar: se ve la lista.
@@ -601,6 +611,10 @@ func _show_room() -> void:
 		_start.text = "Faltan marcar listo: %d de %d" % [net.players.filter(func(p: Dictionary) -> bool: return not p["ready"]).size(), net.players.size()]
 	else:
 		_start.text = "Despegar" if net.hosting else "Esperando a que el anfitrión empiece…"
+
+
+func _set_goals(goals: PackedInt32Array) -> void:
+	Net.link.set_option("goals", goals)
 
 
 func _on_kick(who: int) -> void:

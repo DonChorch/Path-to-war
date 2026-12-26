@@ -1,6 +1,15 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.9.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Metas a tu gusto:** en *Nueva partida* y en la sala, *Metas de las misiones* deja subir o bajar lo que pide cada misión secreta. Cada una tiene un mínimo y un máximo según los rivales, el mapa y la duración. En la sala las cambia el anfitrión y todos las ven.
+- **Metas según el mapa:** Magnate, Imperio y Barón del mineral piden menos en el mapa chico y más en el grande.
+- **Partidas largas:** en las de 40 minutos o sin límite, Magnate e Imperio piden más, porque se cumplían demasiado pronto.
+- **Préstamos:** un planeta sin habitantes, o enemigo, ya no presta créditos. La deuda se devuelve en cualquiera, como siempre.
+- **Cazador:** contra pocos rivales pide como mucho la mitad de las naves con que empiezan.
+
 ## 1.8.0
 Todos los jugadores de una sala necesitan esta versión.
 

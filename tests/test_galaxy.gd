@@ -219,6 +219,11 @@ func test_loans_need_collateral() -> void:
 	var ship: ShipState = sim.ships[0]
 	ok(not sim.borrow(ship), "sin inversión no hay préstamo")
 	ship.invested = 150000
+	var bank: PlanetState = sim.planets[ship.orbit]
+	var owner: int = bank.empire
+	bank.empire = 0
+	ok(not sim.borrow(ship), "un planeta sin habitantes no presta")
+	bank.empire = owner
 	ok(sim.borrow(ship), "un tramo")
 	ok(not sim.borrow(ship), "no cubre el segundo")
 	eq(ship.credits, 120000, "abona")
@@ -257,6 +262,8 @@ func test_map_sizes() -> void:
 					closest = minf(closest, Rules.delta(sim.planets[i].pos, sim.planets[k].pos).length())
 		print("SIM mapa %d: bases a %d como mínimo" % [map_size, closest])
 	var old: Array = MatchConfig.new().pack()
+	old.pop_back()
+	eq(MatchConfig.unpack(old).goals.count(0), 9, "partida guardada antes: metas recomendadas")
 	old.pop_back()
 	eq(MatchConfig.unpack(old).map_size, 8, "partida guardada antes: mapa grande")
 	eq(MatchConfig.unpack(old + [5]), null, "tamaño inválido")

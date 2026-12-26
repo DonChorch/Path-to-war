@@ -570,8 +570,14 @@ func colonize(ship: ShipState, amount: int) -> bool:
 	return true
 
 
+## Presta un planeta habitado que comercie con la nave.
+func can_borrow(ship: ShipState) -> bool:
+	var p: PlanetState = docked_planet(ship)
+	return p != null and trades_with(ship, p) and ship.loan + Rules.LOAN_STEP <= ship.invested
+
+
 func borrow(ship: ShipState) -> bool:
-	if docked_planet(ship) == null or ship.loan + Rules.LOAN_STEP > ship.invested:
+	if not can_borrow(ship):
 		return false
 	ship.loan += Rules.LOAN_STEP
 	pay(ship, Rules.LOAN_STEP)
