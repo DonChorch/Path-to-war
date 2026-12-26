@@ -1,6 +1,6 @@
 # Guía de estilo: neo-táctico espacial 2D
 
-Todo el arte es vectorial o procedural y propio. Los valores están en `resources/theme/main_theme.tres`, tipo `Palette`; en código, `Palette.color(&"nombre")`.
+Todo el arte es propio: vectorial o procedural, salvo los retratos. Los valores están en `resources/theme/main_theme.tres`, tipo `Palette`; en código, `Palette.color(&"nombre")`.
 
 ## Paleta
 | Nombre | Valor | Uso |
@@ -34,6 +34,11 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Sacudida de cámara regulable de 0 a 100 %.
 - Resplandor por halos aditivos suaves, no por posproceso.
 - Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, tres capas de estrellas y nebulosa.
+
+## Retratos
+- `resources/portraits/*.webp`, 512 × 512, enlazados desde `RaceDef.portrait`. Se muestran con `Ui.portrait(lado)`.
+- Estilo: foto de estudio de un personaje con maquillaje de cine. Busto en tres cuartos, puente de nave desenfocado, contraluz cian a la izquierda y luz ámbar a la derecha.
+- Hechos con el generador de imágenes de ChatGPT (2026-12-26), sin imitar franquicias ni personas reales.
 
 ## Naves y planetas
 - Naves: `ShipForge`, una silueta por raza, casco gris con franjas del color de la facción. Proa en +X, 1 unidad = 1 píxel.

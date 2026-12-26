@@ -33,6 +33,7 @@ var _rival_rows: Array[Control] = []
 var _time: float = 0.0
 var _stage: SubViewport
 var _model: MeshInstance3D
+var _race_face: TextureRect
 var _race_title: Label
 var _race_text: Label
 
@@ -169,11 +170,19 @@ func _build_hangar(titles: PackedStringArray) -> VBoxContainer:
 	camera.rotation.x = -PI / 2.0
 	_stage.add_child(camera)
 	_race_title = Ui.label("", &"LabelHeading")
-	column.add_child(_race_title)
+	var about := HBoxContainer.new()
+	about.add_theme_constant_override(&"separation", 14)
+	column.add_child(about)
+	_race_face = Ui.portrait(150.0)
+	about.add_child(_race_face)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	about.add_child(words)
+	words.add_child(_race_title)
 	_race_text = Ui.label("")
 	_race_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_race_text.custom_minimum_size.y = 96.0
-	column.add_child(_race_text)
+	_race_text.custom_minimum_size.y = 118.0
+	words.add_child(_race_text)
 	_show_race()
 	return column
 
@@ -184,6 +193,7 @@ func _show_race() -> void:
 		_model.queue_free()
 	_model = ShipForge.build(index, Palette.captain(0))
 	_stage.add_child(_model)
+	_race_face.texture = Catalog.RACES[index].portrait
 	_race_title.text = Catalog.RACES[index].title
 	_race_text.text = Catalog.RACES[index].summary + "\n" + "\n".join(perks(Catalog.RACES[index]))
 

@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="RaceDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/sim/race_def.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/portraits/terran.webp" id="2"]
 
 [resource]
 script = ExtResource("1")
 title = "Terranos"
 summary = "Exploradores y comerciantes de la vieja Tierra."
+portrait = ExtResource("2")
 trade = 1.25

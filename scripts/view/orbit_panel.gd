@@ -13,6 +13,7 @@ var _planet_id: int = Rules.NONE
 var _due: float = 0.0
 var _title: Label
 var _facts: Label
+var _face: TextureRect
 var _mine: Button
 var _sell: Button
 var _settle: Button
@@ -64,7 +65,14 @@ func _page(name_: String) -> VBoxContainer:
 func _build_planet() -> void:
 	var box: VBoxContainer = _page("Planeta")
 	_facts = Ui.label("")
-	box.add_child(_facts)
+	_facts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override(&"separation", 12)
+	box.add_child(top)
+	_face = Ui.portrait(96.0)
+	top.add_child(_face)
+	top.add_child(_facts)
 	_mine = Ui.button("", func() -> void: _act(&"mining", [], &"click"))
 	_sell = Ui.button("", func() -> void: _act(&"sell", [], &"coin"))
 	_settle = Ui.button("", func() -> void: _act(&"colonize", [ship.colonists], &"dock"))
@@ -215,6 +223,9 @@ func _refresh(p: PlanetState) -> void:
 		lines.append("Población: %s de %s" % [Ui.number(p.population), Ui.number(maxf(p.max_population(), p.population))])
 		lines.append("Desarrollo: %d %%   Escudos: %d   Plaga: %d %%" % [p.development() * 100.0 / Rules.SCALE, p.shields, p.plague * 100.0 / Rules.SCALE])
 	_facts.text = "\n".join(lines)
+	_face.visible = p.empire > 0
+	if p.empire > 0:
+		_face.texture = sim.race_of(p).portrait
 	_mine.visible = p.empire == 0
 	_mine.text = "Detener minería" if ship.mining else "Minar (escudos abajo)"
 	_mine.disabled = not ship.mining and (p.resources < 1.0 or ship.cargo >= ship.max_cargo())

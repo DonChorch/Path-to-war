@@ -10,6 +10,17 @@ static func label(text: String, variation: StringName = &"") -> Label:
 	return node
 
 
+## Retrato de una raza, cuadrado.
+static func portrait(side: float) -> TextureRect:
+	var node := TextureRect.new()
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.custom_minimum_size = Vector2(side, side)
+	node.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return node
+
+
 static func button(text: String, action: Callable) -> Button:
 	var node := Button.new()
 	node.text = text
