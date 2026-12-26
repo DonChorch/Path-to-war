@@ -1,17 +1,295 @@
 class_name CaptainAI
 extends RefCounted
-## Capitán automático. Se completa en la fase 5.
+## Capitán automático. Misma máquina de estados para todos; `TRAITS` los diferencia.
+## Usa las mismas órdenes públicas que el jugador: no hace trampas.
 
 enum Style { CORSAIR, MERCHANT, SETTLER }
+enum State { IDLE, TRAVEL, MINE, FIGHT, BOMB }
+enum Goal { MINE, SELL, SHOP, REFUEL, INVEST, COLONIZE, BOMB, HUNT }
+
+## fight: daño acumulado que tolera antes de responder. hunt/bomb: probabilidad de buscar pelea.
+## invest: fracción de créditos que invierte por visita. rest: segundos entre decisiones.
+const TRAITS: Array[Dictionary] = [
+	{"title": "Corsario", "fight": 50, "hunt": 0.25, "bomb": 0.25, "invest": 0.05, "colony": 600, "rest": 1.0},
+	{"title": "Mercader", "fight": 2000, "hunt": 0.0, "bomb": 0.0, "invest": 0.4, "colony": 900, "rest": 2.5},
+	{"title": "Colono", "fight": 500, "hunt": 0.05, "bomb": 0.12, "invest": 0.2, "colony": 200, "rest": 2.0},
+]
+## Prioridad de inversión del original.
+const INVEST_ORDER: PackedInt32Array = [Rules.Cat.PORT, Rules.Cat.DEFENSE, Rules.Cat.EDUCATION, Rules.Cat.MANUFACTURING, Rules.Cat.MINING, Rules.Cat.FARMING]
+## Equipo que compra, por orden, y hasta cuánto.
+const SHOPPING: Array[Vector2i] = [
+	Vector2i(Rules.Item.TORPEDO, 60), Vector2i(Rules.Item.SHIELD, 2), Vector2i(Rules.Item.ENERGY_POD, 2), Vector2i(Rules.Item.CARGO_POD, 1),
+	Vector2i(Rules.Item.CHARGE_POD, 2), Vector2i(Rules.Item.MINE, 20), Vector2i(Rules.Item.SHIELD, 4), Vector2i(Rules.Item.ENERGY_POD, 5),
+	Vector2i(Rules.Item.PLASMA, 60), Vector2i(Rules.Item.CARGO_POD, 5), Vector2i(Rules.Item.NEUTRON, 4), Vector2i(Rules.Item.SHIELD, 5), Vector2i(Rules.Item.CHARGE_POD, 5),
+]
+## Segundos sin atacar por iniciativa propia, según la dificultad.
+const PEACE: PackedFloat32Array = [360.0, 180.0, 60.0]
+const HOPELESS: float = 1e18
+const FIGHT_TIME: float = 60.0
+const STANDOFF: float = 2200.0
 
 var ship: ShipState
 var style: int
+var state: State = State.IDLE
+var goal: Goal = Goal.MINE
+var target: int = Rules.NONE
+var _wait: float = 0.0
+var _clock: float = 0.0
 
 
 func _init(captain: ShipState, captain_style: int) -> void:
 	ship = captain
-	style = captain_style
+	style = clampi(captain_style, 0, TRAITS.size() - 1)
 
 
-func think(_sim: GameSim, _dt: float) -> void:
-	pass
+func think(sim: GameSim, dt: float) -> void:
+	if not ship.alive:
+		_rest(sim)
+		return
+	_clock -= dt
+	_react(sim)
+	match state:
+		State.IDLE:
+			_wait -= dt
+			if _wait <= 0.0:
+				_choose(sim)
+		State.TRAVEL:
+			_travel(sim)
+		State.MINE:
+			if not ship.mining:
+				_rest(sim)
+		State.FIGHT:
+			_fight(sim, dt)
+		State.BOMB:
+			_bomb(sim)
+
+
+func low_energy() -> bool:
+	return ship.energy < float(maxi(666, ship.max_energy() / 3) >> (ship.layers() / 2))
+
+
+## Interrupciones: huir con poca energía o contestar a quien le dispara.
+func _react(sim: GameSim) -> void:
+	if low_energy():
+		if goal != Goal.REFUEL and ship.orbit < 0:
+			_go(sim, Goal.REFUEL)
+	elif ship.grudge > int(TRAITS[style]["fight"]) and ship.grudge_id != Rules.NONE:
+		ship.grudge = 0
+		if sim.ships[ship.grudge_id].alive and not sim.barrier_kills(ship):
+			_hunt(ship.grudge_id)
+
+
+func _choose(sim: GameSim) -> void:
+	var traits: Dictionary = TRAITS[style]
+	if low_energy():
+		_go(sim, Goal.REFUEL)
+	elif _ready_for_war(sim) and sim.rng.randf() < float(traits["hunt"]):
+		_go(sim, Goal.HUNT)
+	elif _ready_for_war(sim) and sim.rng.randf() < float(traits["bomb"]):
+		_go(sim, Goal.BOMB)
+	elif _wish(sim) != Rules.NONE and _go(sim, Goal.SHOP):
+		return
+	elif ship.colonists >= int(traits["colony"]) and _go(sim, Goal.COLONIZE):
+		return
+	elif ship.credits >= 60000 and _go(sim, Goal.INVEST):
+		return
+	elif ship.cargo >= ship.max_cargo() * 0.9:
+		_go(sim, Goal.SELL)
+	else:
+		_go(sim, Goal.MINE)
+
+
+## Armado y pasado el margen inicial de paz.
+func _ready_for_war(sim: GameSim) -> bool:
+	return sim.time >= PEACE[sim.config.difficulty] and ship.inv[Rules.Item.TORPEDO] >= 10 and ship.inv[Rules.Item.SHIELD] >= 2
+
+
+## Fija meta y destino. Devuelve `false` si no hay dónde cumplirla.
+func _go(sim: GameSim, new_goal: Goal) -> bool:
+	goal = new_goal
+	if goal == Goal.HUNT:
+		var prey: int = _nearest_foe(sim)
+		if prey == Rules.NONE:
+			_rest(sim)
+			return false
+		_hunt(prey)
+		return true
+	target = Rules.NONE
+	var best: float = HOPELESS
+	for p: PlanetState in sim.planets:
+		var cost: float = _cost(sim, p)
+		if cost < best:
+			best = cost
+			target = p.id
+	if target == Rules.NONE:
+		_rest(sim)
+		return false
+	state = State.BOMB if goal == Goal.BOMB else State.TRAVEL
+	_clock = FIGHT_TIME
+	return true
+
+
+## Coste de cumplir la meta en `p`: distancia más penalización. `HOPELESS` si no sirve.
+func _cost(sim: GameSim, p: PlanetState) -> float:
+	if sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(p.pos):
+		return HOPELESS
+	var distance: float = Rules.delta(ship.pos, p.pos).length()
+	match goal:
+		Goal.MINE:
+			return distance - minf(p.resources, 4000.0) if p.empire == 0 and p.resources >= 500.0 else HOPELESS
+		Goal.SELL:
+			var useful: bool = sim.trades_with(ship, p) and sim.treasury[p.empire] > 2000.0
+			return distance + p.resources * 0.3 if useful else HOPELESS
+		Goal.SHOP:
+			var item: int = _wish(sim)
+			return distance if item != Rules.NONE and sim.trades_with(ship, p) and p.stock[item] >= 1.0 else HOPELESS
+		Goal.REFUEL:
+			return distance if sim.side_of(p) == ship.side and p.fuel() > ship.max_energy() * 0.5 else HOPELESS
+		Goal.INVEST:
+			# Prefiere ganar planetas indecisos a mejorar los propios.
+			var bias: float = 0.0 if sim.side_of(p) == Rules.NONE else 9000.0
+			return distance + bias if sim.trades_with(ship, p) and p.development() < 29000.0 else HOPELESS
+		Goal.COLONIZE:
+			return distance if p.empire == 0 else HOPELESS
+		Goal.BOMB:
+			return distance + p.shields * 6000.0 + p.population if sim.hostile_to(ship, p) else HOPELESS
+	return HOPELESS
+
+
+## Primer ítem de la lista que falta, se puede pagar y alguien vende.
+func _wish(sim: GameSim) -> int:
+	for want: Vector2i in SHOPPING:
+		if ship.inv[want.x] * 2 < want.y or (want.y <= 5 and ship.inv[want.x] < want.y):
+			if ship.credits < Catalog.ITEMS[want.x].price * maxi(1, want.y / 4):
+				continue
+			for p: PlanetState in sim.planets:
+				if p.stock[want.x] >= 1.0 and sim.trades_with(ship, p):
+					return want.x
+	return Rules.NONE
+
+
+func _travel(sim: GameSim) -> void:
+	var p: PlanetState = sim.planets[target]
+	if ship.orbit == p.id:
+		_arrive(sim, p)
+	elif Rules.in_box(ship.pos, p.pos, p.reach() * 0.9):
+		ship.thrust = Vector2.ZERO
+		if ship.orbit >= 0:
+			sim.leave_orbit(ship)
+		sim.enter_orbit(ship)
+	elif _clock <= 0.0:
+		_rest(sim)
+	else:
+		_steer(p.pos, 0.0)
+
+
+func _arrive(sim: GameSim, p: PlanetState) -> void:
+	match goal:
+		Goal.MINE:
+			if sim.set_mining(ship, true):
+				state = State.MINE
+				return
+		Goal.SHOP:
+			_shop(sim, p)
+		Goal.INVEST:
+			_improve(sim, p)
+		Goal.COLONIZE:
+			sim.colonize(ship, ship.colonists)
+	# En cualquier parada aprovecha para vender.
+	sim.sell_ore(ship)
+	_rest(sim)
+
+
+func _shop(sim: GameSim, p: PlanetState) -> void:
+	for want: Vector2i in SHOPPING:
+		var item: int = want.x
+		var amount: int = mini(want.y - ship.inv[item], int(p.stock[item]))
+		sim.buy(ship, item, mini(amount, ship.credits / Catalog.ITEMS[item].price))
+
+
+func _improve(sim: GameSim, p: PlanetState) -> void:
+	var budget: int = int(ship.credits * float(TRAITS[style]["invest"])) + 5000
+	for category: int in INVEST_ORDER:
+		budget -= sim.invest(ship, category, budget)
+		if budget <= 0:
+			return
+
+
+func _hunt(prey: int) -> void:
+	target = prey
+	goal = Goal.HUNT
+	state = State.FIGHT
+	_clock = FIGHT_TIME
+
+
+func _nearest_foe(sim: GameSim) -> int:
+	var best: float = HOPELESS
+	var found: int = Rules.NONE
+	for i: int in sim.captains:
+		var foe: ShipState = sim.ships[i]
+		var distance: float = Rules.delta(ship.pos, foe.pos).length()
+		if foe.side == ship.side or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
+			continue
+		if foe.alive and not foe.hidden() and distance < best:
+			best = distance
+			found = i
+	return found
+
+
+func _fight(sim: GameSim, dt: float) -> void:
+	var prey: ShipState = sim.ships[target]
+	if _clock <= 0.0 or not prey.alive or prey.hidden():
+		_rest(sim)
+		return
+	_steer(prey.pos, STANDOFF)
+	if Rules.sector(prey.pos) != Rules.sector(ship.pos) or Rules.delta(ship.pos, prey.pos).length() > Rules.AIM_RANGE:
+		return
+	# Ritmos del original por segundo: láser 6, torpedo 3 y mina 1 de cada 64 pasos.
+	var roll: float = sim.rng.randf() / dt
+	if roll < 1.1:
+		_shoot_at(sim, prey, Rules.Weapon.LASER)
+	elif roll < 1.7:
+		_shoot_at(sim, prey, Rules.Weapon.TORPEDO)
+	elif roll < 1.9:
+		_shoot_at(sim, prey, Rules.Weapon.MINE)
+	elif roll < 2.1:
+		_shoot_at(sim, prey, Rules.Weapon.PLASMA)
+
+
+## Dispara con adelanto y un error que baja con la dificultad.
+func _shoot_at(sim: GameSim, prey: ShipState, weapon: int) -> void:
+	var spread: float = [700.0, 380.0, 160.0][sim.config.difficulty]
+	var miss := Vector2(sim.rng.randf_range(-spread, spread), sim.rng.randf_range(-spread, spread))
+	sim.fire(ship, weapon, Rules.wrap_pos(sim.lead(ship.pos, prey, weapon) + miss))
+
+
+func _bomb(sim: GameSim) -> void:
+	var p: PlanetState = sim.planets[target]
+	if _clock <= 0.0 or not sim.hostile_to(ship, p) or ship.inv[Rules.Item.TORPEDO] < 3:
+		_rest(sim)
+		return
+	_steer(p.pos, STANDOFF)
+	if Rules.delta(ship.pos, p.pos).length() < Rules.AIM_RANGE * 0.6:
+		for weapon: int in [Rules.Weapon.NEUTRON, Rules.Weapon.PLASMA, Rules.Weapon.TORPEDO]:
+			if ship.inv[Catalog.WEAPONS[weapon].ammo] > 0:
+				sim.fire(ship, weapon, p.pos)
+				return
+
+
+## Empuja hacia `pos` y frena para quedar a `stand` unidades.
+func _steer(pos: Vector2, stand: float) -> void:
+	var way: Vector2 = Rules.delta(ship.pos, pos)
+	var gap: float = way.length() - stand
+	var wanted: Vector2 = way.normalized() * clampf(gap * 2.0, -600.0, ship.cruise() * Rules.SPEED_UNIT)
+	if stand > 0.0 and absf(gap) < 600.0:
+		# Rodea al blanco en vez de quedarse quieto.
+		wanted = way.normalized().orthogonal() * ship.cruise() * Rules.SPEED_UNIT * 0.8
+	ship.thrust = ((wanted - ship.vel) / 400.0).limit_length(1.0)
+	ship.heading = way.angle() if stand > 0.0 else ship.vel.angle()
+
+
+func _rest(sim: GameSim) -> void:
+	state = State.IDLE
+	ship.thrust = Vector2.ZERO
+	var pace: float = [2.0, 1.0, 0.0][sim.config.difficulty]
+	_wait = float(TRAITS[style]["rest"]) * pace * sim.rng.randf_range(0.6, 1.4) + 0.2

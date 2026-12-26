@@ -163,3 +163,84 @@ func test_hostile_planet_fights_back() -> void:
 	ok(shots[0] > 5, "responde")
 	ok(sim.ships.size() > 2, "y lanza drones")
 	ok(sim.ships.size() <= 32, "con tope de naves")
+
+
+func test_plague_and_cure() -> void:
+	var sim: GameSim = Game.game()
+	var ship: ShipState = sim.ships[0]
+	var town: PlanetState = sim.planets[10]
+	sim._launch(0, 0, Rules.Weapon.PLAGUE, 3000, town.pos, town.pos)
+	var people: float = town.population
+	sim.tick(0.001)
+	near(town.plague, 3000.0, "infecta un 10 %")
+	near(town.population, people, "sin matar al impactar")
+	ok(town.affinity < 0.0, "y ofende")
+	sim.leave_orbit(ship)
+	ship.pos = town.pos
+	ok(not sim.use_antiplague(ship), "sin rayo no cura")
+	ship.inv[Rules.Item.ANTIPLAGUE] = 1
+	var liking: float = town.affinity
+	ok(sim.use_antiplague(ship), "activa el rayo")
+	sim.tick(1.0)
+	near(town.plague, 1500.0, "divide por 2 cada segundo")
+	near(town.affinity, liking + 500.0, "y suma afinidad")
+	eq(ship.inv[Rules.Item.ANTIPLAGUE], 0, "se gasta")
+
+
+func test_warp_costs_and_limits() -> void:
+	var sim: GameSim = Game.game()
+	var ship: ShipState = sim.ships[0]
+	ok(not sim.warp(ship, Vector2.ZERO), "sin motor")
+	ship.inv[Rules.Item.WARP] = 1
+	ok(not sim.warp(ship, Vector2(INF, 0.0)), "destino inválido")
+	ok(sim.warp(ship, Vector2(70000.0, 5.0)), "salta")
+	eq(ship.pos, Vector2(4464.0, 5.0), "dentro del mundo")
+	near(ship.charge, 456.0, "gasta 543")
+	ok(not sim.warp(ship, Vector2.ZERO), "sin carga")
+
+
+func test_drone_life() -> void:
+	var sim: GameSim = _duel()
+	var ship: ShipState = sim.ships[0]
+	sim.planets[1].pos = Vector2(3000.0, 3000.0)
+	ok(sim._launch_drone(sim.planets[1], ship), "lanza")
+	var drone: ShipState = sim.ships[2]
+	near(drone.energy, 2000.0, "energía = desarrollo con tope 2000")
+	eq(drone.side, Rules.Side.RED, "del bando contrario a su presa")
+	var fired: Array[int] = [0]
+	sim.fired.connect(func(id: int, _w: int) -> void: fired[0] += int(id == 2))
+	for i: int in 1200:
+		ship.energy = 999.0
+		ship.inv[Rules.Item.SHIELD] = 5
+		sim.tick(0.05)
+	ok(fired[0] > 3, "dispara")
+	var before: int = ship.credits
+	sim.damage_ship(drone, 5000, 0)
+	ok(drone.eliminated, "destruido no reaparece")
+	eq(ship.credits - before, 19500, "7000 + 25000/2")
+
+
+func test_losing_pod_trims_reserves() -> void:
+	var sim: GameSim = _duel()
+	var ship: ShipState = sim.ships[0]
+	ship.shields_up = false
+	for i: int in 200:
+		ship.inv[Rules.Item.ENERGY_POD] = 5
+		ship.inv[Rules.Item.CHARGE_POD] = 5
+		ship.energy = 5999.0
+		ship.charge = 5999.0
+		sim.damage_ship(ship, 501, 1)
+		ok(ship.energy <= ship.max_energy() and ship.charge <= ship.max_charge(), "reservas dentro del máximo")
+
+
+func test_barrier_only_hurts_player_on_hard() -> void:
+	for level: int in [Rules.Difficulty.NORMAL, Rules.Difficulty.HARD]:
+		var sim: GameSim = _duel()
+		sim.config.difficulty = level
+		for ship: ShipState in sim.ships:
+			ship.pos = Vector2(32700.0, 100.0)
+			ship.thrust = Vector2.RIGHT
+		for i: int in 60:
+			sim.tick(1.0 / 60.0)
+		eq(sim.ships[0].alive, level != Rules.Difficulty.HARD, "jugador")
+		ok(sim.ships[1].alive, "rival intacto")

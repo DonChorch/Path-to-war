@@ -8,6 +8,7 @@ Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tre
 - F: 65.536 × 65.536 unidades, toroidal; 8 × 8 sectores; 4 cuadrantes; 64 planetas (16 por cuadrante).
 - F: 4 bases, 28 planetas habitados neutrales y 32 deshabitados. La semilla es explícita y reproduce la galaxia.
 - F: la barrera entre cuadrantes daña 8.001 solo en difícil y solo al jugador.
+- M: exactamente un planeta por sector, para que no se solapen.
 - Vista: 10 unidades = 1 píxel con zoom 1.
 
 ## 2. Vuelo (M, ADR-01)
@@ -53,14 +54,22 @@ Hay dos caminos, y ninguno es automático:
 - Puntuación = Σ población + Σ desarrollo/4 + 2.000 por planeta afín.
 
 ## 8. IA (M, ADR-04)
-Estados: PAUSA → ELEGIR → VIAJAR → LLEGAR → MINAR | COMERCIAR → … ; COMBATIR interrumpe.
-Metas: minar, vender, comprar, reabastecer, invertir, colonizar, bombardear, pelear.
+Los rivales usan las mismas órdenes, costes y límites que el jugador.
+Estados: REPOSO → VIAJE → MINADO | COMBATE | BOMBARDEO → REPOSO.
+Metas: minar, vender, comprar, reabastecer, invertir, colonizar, bombardear, cazar.
+Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); contesta a quien le causa daño por encima de su tolerancia.
 
-| Personalidad | Pelea | Bombardea | Invierte | Pausa |
+| Personalidad | Tolerancia | Caza | Bombardea | Invierte | Coloniza con | Pausa |
+|---|---|---|---|---|---|---|
+| Corsario | 50 | 25 % | 25 % | 5 % | 600 | 1,0 s |
+| Mercader | 2.000 | 0 | 0 | 40 % | 900 | 2,5 s |
+| Colono | 500 | 5 % | 12 % | 20 % | 200 | 2,0 s |
+
+| Dificultad | Pausa | Error de puntería | Paz inicial | Barrera |
 |---|---|---|---|---|
-| Corsario | alta | sí | poco | corta |
-| Mercader | solo si lo atacan | no | mucho | media |
-| Colono | media | a veces | medio | media |
+| Fácil | ×2 | 700 | 6 min | no |
+| Normal | ×1 | 380 | 3 min | no |
+| Difícil | 0 (F) | 160 | 1 min | daña al jugador (F) |
 
 ## 9. Contrato de señales de `GameSim`
 | Señal | Cuándo |
