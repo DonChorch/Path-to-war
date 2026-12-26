@@ -176,6 +176,8 @@ func test_bombard_then_capture() -> void:
 		sim.tick(1.0 / 60.0)
 	eq(target.empire, 0, "población 0: deshabitado")
 	near(target.development(), 0.0, "sin desarrollo")
+	ok(target.ruin_t > 0.0, "arrasado por la bomba")
+	target.ruin_t = 0.0
 	near(target.resources, 32767.0, "los recursos absorben el desarrollo")
 	ship.colonists = 400
 	ship.thrust = Vector2.ZERO

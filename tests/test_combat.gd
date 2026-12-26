@@ -259,3 +259,31 @@ func test_radar_hears_the_blow_that_takes_the_planet() -> void:
 	eq(home.empire, 0, "queda vacío de un golpe")
 	eq(sides[0], Rules.Side.GREEN, "la señal llega cuando aún era tuyo")
 	sim.planet_hit.disconnect(sim.planet_hit.get_connections()[0]["callable"])
+
+
+func test_nuked_planet_needs_time() -> void:
+	for weapon: int in [Rules.Weapon.NEUTRON, Rules.Weapon.PLASMA]:
+		var nuke: bool = weapon == Rules.Weapon.NEUTRON
+		var sim: GameSim = Game.game(1)
+		var p: PlanetState = sim.planets[40]
+		Galaxy.settle_home(p, 2, 1)
+		p.population = 100.0
+		p.shields = 0
+		var shot := ShotState.new()
+		shot.weapon = weapon
+		shot.owner = 0
+		sim._strike_planet(p, Catalog.WEAPONS[weapon].power, shot)
+		eq(p.empire, 0, "queda vacío")
+		eq(p.ruin_t, 50.0 if nuke else 0.0, "segundos de ruina")
+		var ship: ShipState = sim.ships[0]
+		ship.orbit = 40
+		ship.pos = p.pos
+		ship.colonists = 500
+		eq(sim.colonize(ship, 200), not nuke, "colonizar enseguida")
+		if nuke:
+			eq(ship.colonists, 500, "no pierde colonos")
+			for _i: int in 49:
+				sim._every_second()
+			ok(not sim.colonize(ship, 200), "a los 49 s todavía no")
+			sim._every_second()
+			ok(sim.colonize(ship, 200), "a los 50 s sí")

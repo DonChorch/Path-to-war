@@ -64,6 +64,8 @@ const MINE_RATE: float = 999.0
 
 const MAX_RESOURCES: float = 32767.0
 const MAX_POPULATION: float = 100000.0
+## Habitantes que equivalen a un segundo de ruina cuando los borra una bomba de neutrones.
+const RUIN_PEOPLE_PER_SECOND: float = 2.0
 const MAX_AFFINITY: float = 20000.0
 const ALIGNED: float = 5000.0
 const PLANET_LAYER_HEAT: float = 20000.0

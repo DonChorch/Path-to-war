@@ -151,7 +151,7 @@ func _cost(sim: GameSim, p: PlanetState) -> float:
 			var bias: float = 0.0 if sim.side_of(p) == Rules.NONE else 9000.0
 			return distance + bias if sim.trades_with(ship, p) and p.development() < 29000.0 else HOPELESS
 		Goal.COLONIZE:
-			return distance if p.empire == 0 else HOPELESS
+			return distance if p.empire == 0 and p.ruin_t <= 0.0 else HOPELESS
 		Goal.BOMB:
 			return distance + p.shields * 6000.0 + p.population if sim.hostile_to(ship, p) else HOPELESS
 	return HOPELESS

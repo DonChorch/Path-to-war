@@ -8,6 +8,7 @@ const HELP: String = """Elige una raza y compite con hasta cinco facciones. Una 
 GANAR PLANETAS
 · Invierte en uno indeciso hasta que se una a ti.
 · Coloniza uno vacío: hacen falta 200 colonos, que suben solos al orbitar planetas afines.
+· Si lo vacías con una bomba de neutrones queda arrasado: nadie lo habita por un segundo cada 2 habitantes.
 · Bombardea uno hostil hasta despoblarlo y colonízalo.
 
 GANAR DINERO
@@ -51,7 +52,7 @@ func _ready() -> void:
 	logo.texture = LOGO
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = LOGO.get_size() * 0.52
+	logo.custom_minimum_size = LOGO.get_size() * 0.6
 	column.add_child(logo)
 	column.add_child(Ui.label("Conquista la galaxia o arruínala", &"LabelHeading"))
 	column.add_child(Control.new())

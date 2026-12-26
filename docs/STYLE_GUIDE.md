@@ -42,6 +42,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.
 
 ## Marca
-- Emblema: un planeta y una trayectoria que lo rodea y sale como punta de lanza. Rojo a cian; vectores propios en `resources/brand/`.
+- Emblema: una lanza parte un planeta; una mitad queda entera y la otra en esquirlas («conquista o arruina»). Vectores propios en `resources/brand/`.
+- Isologotipo: el emblema es la «O» de «TO»; no separarlo del texto. Para usarlo solo está el icono.
 - `logo.svg` para el menú, `icon.svg` para la ventana, `icon.ico` (16 a 256 px) para el `.exe`, `docs/logo.png` para compartir.
 - Lema: «Conquista la galaxia o arruínala».

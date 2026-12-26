@@ -19,6 +19,8 @@ var shields: int = 0
 var shield_heat: float = 0.0
 var plague: float = 0.0
 var distress: bool = false
+## Segundos que faltan para que se pueda volver a habitar tras un ataque nuclear.
+var ruin_t: float = 0.0
 ## Máscara de capitanes que ya lo orbitaron.
 var visited: int = 0
 var react_every: float = Rules.REACT_MAX
