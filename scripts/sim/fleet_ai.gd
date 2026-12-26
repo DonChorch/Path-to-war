@@ -1,6 +1,7 @@
 class_name FleetAI
 extends RefCounted
-## Vuelo y combate de una nave de flota. Cada nave decide sola; juntas rodean al blanco.
+## Vuelo y combate de una flota: el crucero guía, las escoltas viajan en cuña y juntos rodean al blanco.
+## Si cae el crucero, las escoltas se retiran.
 
 
 static func tick(sim: GameSim, ship: ShipState, dt: float) -> void:
@@ -11,7 +12,7 @@ static func tick(sim: GameSim, ship: ShipState, dt: float) -> void:
 	ship.regenerate(dt)
 	ship.think_t = maxf(ship.think_t - dt, 0.0)
 	ship.fuel_t -= dt
-	if ship.mission != Rules.Mission.RETURN and (ship.salvo <= 0 or ship.fuel_t <= 0.0 or not _has_target(sim, ship)):
+	if ship.mission != Rules.Mission.RETURN and (ship.salvo <= 0 or ship.fuel_t <= 0.0 or not _guided(sim, ship) or not _has_target(sim, ship)):
 		ship.mission = Rules.Mission.RETURN
 	match ship.mission:
 		Rules.Mission.RETURN:
@@ -22,6 +23,11 @@ static func tick(sim: GameSim, ship: ShipState, dt: float) -> void:
 		_:
 			var prey: ShipState = sim.ships[ship.prey]
 			_engage(sim, ship, prey.pos, sim.lead(ship.pos, prey, Rules.Weapon.TORPEDO), dt)
+
+
+static func _guided(sim: GameSim, ship: ShipState) -> bool:
+	var guide: ShipState = sim.ships[ship.flagship]
+	return guide.alive and guide.flagship == guide.id and guide.side == ship.side
 
 
 static func _has_target(sim: GameSim, ship: ShipState) -> bool:
@@ -52,20 +58,26 @@ static func _valid(sim: GameSim, ship: ShipState, foe: ShipState, current: bool)
 
 
 static func _engage(sim: GameSim, ship: ShipState, center: Vector2, aim: Vector2, dt: float) -> void:
-	_fly(ship, Rules.wrap_pos(center + Vector2.from_angle(ship.id * 2.4 + sim.time * 0.4) * Rules.FLEET_STANDOFF), dt)
+	var guide: ShipState = sim.ships[ship.flagship]
+	if ship.wing > 0 and Rules.delta(guide.pos, center).length() > Rules.FLEET_STANDOFF * 2.0:
+		var flank: float = 750.0 if ship.wing % 2 == 0 else -750.0
+		var slot := Vector2(400.0 - 850.0 * ((ship.wing - 1) / 2), flank)
+		_fly(ship, Rules.wrap_pos(guide.pos + slot.rotated(guide.heading)), dt)
+		return
+	_fly(ship, Rules.wrap_pos(center + Vector2.from_angle(ship.wing * TAU / (Rules.FLEET_ESCORTS + 1) + sim.time * 0.4) * Rules.FLEET_STANDOFF), dt)
 	var way: Vector2 = Rules.delta(ship.pos, center)
 	if way.length() > Rules.FLEET_STANDOFF * 1.5:
 		return
 	ship.heading = way.angle()
 	if ship.think_t <= 0.0 and sim.fire(ship, Rules.Weapon.TORPEDO, aim):
 		ship.salvo -= 1
-		ship.think_t = Rules.FLEET_RELOAD * sim.rng.randf_range(0.8, 1.2)
+		ship.think_t = (Rules.CRUISER_RELOAD if ship.wing == 0 else Rules.FLEET_RELOAD) * sim.rng.randf_range(0.8, 1.2)
 
 
 ## Avanza hacia `to`. Devuelve si llegó.
 static func _fly(ship: ShipState, to: Vector2, dt: float) -> bool:
 	var way: Vector2 = Rules.delta(ship.pos, to)
-	var step: float = Rules.FLEET_NOTCH * ship.race.speed * Rules.SPEED_UNIT * dt
+	var step: float = Rules.FLEET_NOTCH * ship.race.speed * Rules.SPEED_UNIT * dt * (Rules.ESCORT_PACE if ship.wing > 0 else 1.0)
 	ship.vel = way.limit_length(step) / dt
 	ship.pos = Rules.wrap_pos(ship.pos + way.limit_length(step))
 	if way.length() > 1.0:

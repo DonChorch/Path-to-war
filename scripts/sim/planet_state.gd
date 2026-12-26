@@ -7,6 +7,8 @@ var title: String
 var pos: Vector2
 var radius: int
 var look_seed: int
+## Tipo de mundo: índice de `Catalog.WORLDS`.
+var kind: int = 0
 var resources: float
 var population: float = 0.0
 var empire: int = 0
@@ -45,6 +47,10 @@ func development() -> float:
 	for level: float in levels:
 		sum += level
 	return sum / levels.size()
+
+
+func world() -> WorldDef:
+	return Catalog.WORLDS[kind]
 
 
 func percent(category: int) -> float:

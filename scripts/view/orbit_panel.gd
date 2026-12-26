@@ -109,7 +109,7 @@ func _build_upgrades() -> void:
 		bar.show_percentage = false
 		bar.custom_minimum_size.y = 6.0
 		box.add_child(bar)
-		_upgrades.append({"bar": bar, "buttons": buttons})
+		_upgrades.append({"name": name_, "bar": bar, "buttons": buttons})
 
 
 func _build_trade() -> void:
@@ -224,7 +224,11 @@ func _attack_gaps(p: PlanetState) -> PackedStringArray:
 
 func _refresh_fleets(p: PlanetState) -> void:
 	var mine: bool = p.empire > 0 and sim.side_of(p) == ship.side
-	var ready: int = sim.fleet_ready(ship)
+	var ready: bool = sim.fleet_ready(ship)
+	var blocked: PackedStringArray = []
+	for c: int in Catalog.CATEGORIES.size():
+		if p.world().cap(c) <= Rules.FLEET_MIN_LEVEL:
+			blocked.append(Catalog.CATEGORIES[c])
 	_fleet_art.visible = p.empire > 0
 	if p.empire > 0:
 		_fleet_art.texture = sim.race_of(p).fleet_art
@@ -232,14 +236,16 @@ func _refresh_fleets(p: PlanetState) -> void:
 		_fleet_note.text = "Un planeta deshabitado no tiene flota."
 	elif not mine:
 		_fleet_note.text = "Solo mandas las flotas de los planetas de tu facción."
+	elif not blocked.is_empty():
+		_fleet_note.text = "Solo se defiende: si lo atacan salen un crucero y %d escoltas. Un mundo %s nunca pasa del 50 %% en %s, así que no puede atacar." % [sim.fleet_size(p), p.world().title.to_lower(), " ni ".join(blocked)]
 	elif not sim.can_attack(p):
-		_fleet_note.text = "Solo se defiende: si lo atacan salen %d naves. Para atacar necesita todas las mejoras sobre 50 %% y %s habitantes. Le falta: %s." % [sim.fleet_size(p), Ui.number(Rules.FLEET_MIN_POPULATION), ", ".join(_attack_gaps(p))]
+		_fleet_note.text = "Solo se defiende: si lo atacan salen un crucero y %d escoltas. Para atacar necesita todas las mejoras sobre 50 %% y %s habitantes. Le falta: %s." % [sim.fleet_size(p), Ui.number(Rules.FLEET_MIN_POPULATION), ", ".join(_attack_gaps(p))]
 	elif p.fleet_t > 0.0:
 		_fleet_note.text = "Hangar vacío: otra flota en %s. Hasta entonces el planeta tampoco se defiende." % Ui.clock(p.fleet_t)
-	elif ready > 0:
-		_fleet_note.text = "Flota de %d naves lista: %s créditos. Mientras está fuera, el planeta queda sin defensa." % [ready, Ui.number(ready * Rules.FLEET_SHIP_COST)]
+	elif ready:
+		_fleet_note.text = "Lista: un crucero de batalla y %d escoltas por %s créditos. Mientras está fuera, el planeta queda sin defensa." % [sim.fleet_size(p), Ui.number(sim.fleet_cost(p))]
 	else:
-		_fleet_note.text = "No alcanza: cada nave cuesta %s créditos y puedes tener hasta %d fuera." % [Ui.number(Rules.FLEET_SHIP_COST), Rules.FLEET_LIMIT]
+		_fleet_note.text = "No puede salir: la flota cuesta %s créditos y puedes tener %d fuera a la vez." % [Ui.number(sim.fleet_cost(p)), Rules.FLEET_LIMIT]
 	var able: bool = mine and sim.can_attack(p)
 	var foes: Array[PlanetState] = []
 	if able:
@@ -252,12 +258,12 @@ func _refresh_fleets(p: PlanetState) -> void:
 			_targets[i].set_meta(&"id", foes[i].id)
 			_targets[i].text = "Atacar %s   %s hab., %d escudos" % [foes[i].title, Ui.number(foes[i].population), foes[i].shields]
 			_targets[i].modulate = Palette.captain(sim.head_of(sim.side_of(foes[i]))).lightened(0.35)
-			_targets[i].disabled = ready == 0
+			_targets[i].disabled = not ready
 	for side: int in _raids.size():
 		_raids[side].visible = able and side < sim.sides and side != ship.side and sim.has_traders(side)
 		if _raids[side].visible:
 			_raids[side].text = "Cortar las rutas de %s" % Hud.captain_name(sim, sim.head_of(side))
-			_raids[side].disabled = ready == 0
+			_raids[side].disabled = not ready
 	if able and foes.is_empty():
 		_fleet_note.text += " Visita planetas rivales o compra la guía para elegir blancos."
 
@@ -289,7 +295,7 @@ func _process(dt: float) -> void:
 func _refresh(p: PlanetState) -> void:
 	var trades: bool = sim.trades_with(ship, p)
 	_title.text = p.title
-	var lines: PackedStringArray = [Hud.side_name(sim, p), "Recursos: %s t" % Ui.number(p.resources)]
+	var lines: PackedStringArray = [Hud.side_name(sim, p), "Mundo %s" % p.world().title.to_lower(), "Recursos: %s t" % Ui.number(p.resources)]
 	if p.empire > 0:
 		var top: float = -INF
 		for side: int in sim.sides:
@@ -300,6 +306,7 @@ func _refresh(p: PlanetState) -> void:
 		lines.append("Población: %s de %s" % [Ui.number(p.population), Ui.number(maxf(p.max_population(), p.population))])
 		lines.append("Desarrollo: %d %%   Escudos: %d   Plaga: %d %%" % [p.development() * 100.0 / Rules.SCALE, p.shields, p.plague * 100.0 / Rules.SCALE])
 	_facts.text = "\n".join(lines)
+	_facts.tooltip_text = "%s\nCada mejora llega hasta donde el mundo lo permite." % p.world().summary
 	_face.visible = p.empire > 0
 	if p.empire > 0:
 		_face.texture = sim.race_of(p).portrait
@@ -320,9 +327,11 @@ func _refresh(p: PlanetState) -> void:
 	_refresh_trade(p)
 	_refresh_fleets(p)
 	for c: int in _upgrades.size():
+		var limit: float = p.world().limits[c]
+		(_upgrades[c]["name"] as Label).text = Catalog.CATEGORIES[c] + ("" if limit >= 100.0 else "  máx. %d %%" % limit)
 		(_upgrades[c]["bar"] as ProgressBar).value = p.levels[c]
 		for node: Button in _upgrades[c]["buttons"]:
-			node.disabled = not trades or ship.loan > 0 or ship.credits <= 0 or p.levels[c] >= Rules.SCALE
+			node.disabled = not trades or ship.loan > 0 or ship.credits <= 0 or p.levels[c] >= p.world().cap(c)
 	for i: int in _shop.size():
 		var def: ItemDef = Catalog.ITEMS[i]
 		var owned: int = ship.hulls if i == Rules.Item.HULL else ship.inv[i]

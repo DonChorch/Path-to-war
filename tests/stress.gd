@@ -77,8 +77,8 @@ static func broken_rule(sim: GameSim) -> String:
 				return "afinidad de %s" % p.title
 		if p.plague > Rules.SCALE or (p.empire == 0) != (p.population == 0.0):
 			return "sociedad de %s" % p.title
-		for level: float in p.levels:
-			if level < 0.0 or level > Rules.SCALE:
+		for c: int in p.levels.size():
+			if p.levels[c] < 0.0 or p.levels[c] > p.world().cap(c):
 				return "inversión de %s" % p.title
 	for value: float in sim.treasury:
 		if value < 0.0:

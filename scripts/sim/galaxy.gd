@@ -34,11 +34,13 @@ static func generate(rng: RandomNumberGenerator, captains: int) -> Array[PlanetS
 		var swapped: Vector2 = planets[i].pos
 		planets[i].pos = planets[far].pos
 		planets[far].pos = swapped
+	for i: int in range(captains, Rules.PLANETS):
+		planets[i].kind = _kind(rng)
 	for i: int in range(captains, 32):
 		planets[i].empire = rng.randi_range(captains + 1, Rules.EMPIRES)
 		planets[i].population = rng.randi_range(1000, 2999)
 		for c: int in planets[i].levels.size():
-			planets[i].levels[c] = rng.randi_range(0, 7499)
+			planets[i].levels[c] = minf(rng.randi_range(0, 7499), planets[i].world().cap(c))
 	return planets
 
 
@@ -52,10 +54,23 @@ static func _room(planets: Array[PlanetState], id: int, homes: int) -> float:
 
 static func settle_home(p: PlanetState, empire: int, side: int) -> void:
 	p.empire = empire
+	p.kind = 0
 	p.resources = 10000.0
 	p.population = 3000.0
 	p.standing[side] = Rules.MAX_AFFINITY
 	p.levels.fill(Rules.SCALE)
+
+
+static func _kind(rng: RandomNumberGenerator) -> int:
+	var total: int = 0
+	for def: WorldDef in Catalog.WORLDS:
+		total += def.weight
+	var roll: int = rng.randi_range(0, total - 1)
+	var kind: int = 0
+	while roll >= Catalog.WORLDS[kind].weight:
+		roll -= Catalog.WORLDS[kind].weight
+		kind += 1
+	return kind
 
 
 static func _title(rng: RandomNumberGenerator, titles: Dictionary[String, bool]) -> String:

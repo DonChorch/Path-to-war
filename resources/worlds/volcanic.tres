@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WorldDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/world_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Volcánico"
+summary = "Ríos de lava: minas y fundiciones sin rival, y ni una planta."
+weight = 12
+limits = PackedFloat32Array(100, 45, 60, 100, 10, 85)
+water = 0.0
+frost = 0.0
+molten = 1.0
+hue = 0.02
+tint = 0.3

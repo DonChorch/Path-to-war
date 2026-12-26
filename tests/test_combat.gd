@@ -157,6 +157,7 @@ func test_hostile_planet_fights_back() -> void:
 	eq(shots[0], 0, "no ataca a quien nunca lo orbitó")
 	foe.visited |= 1
 	for i: int in 200:
+		ship.hulls = 5
 		ship.energy = 999.0
 		ship.alive = true
 		sim.tick(1.0)

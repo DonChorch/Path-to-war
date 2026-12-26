@@ -7,6 +7,8 @@ const TRADER: int = 100
 const DRONE: int = 101
 ## Caza de flota de la raza `ESCORT + índice`: rasgos de su nave nodriza en un casco pequeño.
 const ESCORT: int = 200
+## Crucero de batalla que guía la flota de la raza `CRUISER + índice`.
+const CRUISER: int = 300
 ## Material de cada pieza: franja, luz, oscuro.
 const HULL := Vector3.ZERO
 const STRIPE := Vector3.RIGHT
@@ -31,6 +33,12 @@ static var ENGINES: Dictionary[int, PackedVector3Array] = {
 	ESCORT + 3: PackedVector3Array([Vector3(-13, -7, 2.8), Vector3(-13, 7, 2.8)]),
 	ESCORT + 4: PackedVector3Array([Vector3(-10, 0, 2.6)]),
 	ESCORT + 5: PackedVector3Array([Vector3(-9, 0, 3)]),
+	CRUISER: PackedVector3Array([Vector3(-43, -7, 4), Vector3(-43, 7, 4), Vector3(-36, -17, 3), Vector3(-36, 17, 3)]),
+	CRUISER + 1: PackedVector3Array([Vector3(-41, 0, 5), Vector3(-33, -9, 3.5), Vector3(-33, 9, 3.5)]),
+	CRUISER + 2: PackedVector3Array([Vector3(-36, 0, 6), Vector3(-26, -13, 3), Vector3(-26, 13, 3)]),
+	CRUISER + 3: PackedVector3Array([Vector3(-42, -18, 5), Vector3(-42, -6, 5), Vector3(-42, 6, 5), Vector3(-42, 18, 5)]),
+	CRUISER + 4: PackedVector3Array([Vector3(-32, 0, 5), Vector3(-30, -12, 3), Vector3(-30, 12, 3)]),
+	CRUISER + 5: PackedVector3Array([Vector3(-26, -12, 4.5), Vector3(-26, 0, 4), Vector3(-26, 12, 4.5)]),
 }
 static var _made: Dictionary[int, ArrayMesh] = {}
 
@@ -39,7 +47,7 @@ var _normals: PackedVector3Array = []
 var _colors: PackedColorArray = []
 
 
-## Nave lista para usar. `design`: índice de raza, `ESCORT` + raza, `TRADER` o `DRONE`.
+## Nave lista para usar. `design`: índice de raza, `ESCORT` o `CRUISER` + raza, `TRADER` o `DRONE`.
 static func build(design: int, accent: Color) -> MeshInstance3D:
 	if not _made.has(design):
 		_made[design] = ShipForge.new()._forge(design)
@@ -87,6 +95,12 @@ func _forge(design: int) -> ArrayMesh:
 		ESCORT + 3: _dromar_escort()
 		ESCORT + 4: _syndar_escort()
 		ESCORT + 5: _oolu_escort()
+		CRUISER: _terran_cruiser()
+		CRUISER + 1: _krath_cruiser()
+		CRUISER + 2: _veyl_cruiser()
+		CRUISER + 3: _dromar_cruiser()
+		CRUISER + 4: _syndar_cruiser()
+		CRUISER + 5: _oolu_cruiser()
 		TRADER: _trader()
 		_: _drone()
 	var arrays: Array = []
@@ -268,6 +282,121 @@ func _oolu_escort() -> void:
 		_plate([Vector2(0, 11.6), Vector2(-5, 15.6), Vector2(-11, 14.4), Vector2(-6, 11.6)], m, 0.9, 0.6, STRIPE)
 		_loft([[8.4, 0.2, 0.2, 1.4], [6.8, 0.8, 0.6, 2], [5, 0.2, 0.2, 2.4]], LIGHT, 2.8 * m, 8)
 	_loft([[-7.6, 1.7, 1.2, -0.6], [-9.2, 1.2, 0.8, -0.6]], LIGHT, 0.0, 10)
+
+
+## Torreta con dos cañones hacia proa.
+func _turret(x: float, y: float, z: float, size: float) -> void:
+	_loft([[x + size * 1.3, size * 0.6, size * 0.4, y], [x + size * 0.6, size, size * 0.8, y], [x - size, size, size * 0.8, y]], DARK, z, 8)
+	for side: float in [-0.45, 0.45]:
+		_loft([[x + size * 3.4, 0.45, 0.45, y + 0.4], [x, 0.6, 0.6, y + 0.4]], STRIPE, z + side * size, 6)
+
+
+## Acorazado: casco largo escalonado, puente alto y torretas en línea.
+func _terran_cruiser() -> void:
+	_loft([[46, 1, 1, 0], [34, 5, 4, 0], [14, 7.5, 6, 0], [8, 10, 6.5, 0], [-22, 11.5, 7.5, 0], [-36, 10, 6.5, 0], [-40, 8, 5, 0]], HULL, 0.0, 8)
+	_loft([[-3, 4, 2.5, 7], [-8, 5.5, 4.5, 9], [-20, 5, 4, 9], [-26, 3, 2, 7]], HULL, 0.0, 6)
+	_loft([[-6, 2, 1, 12.4], [-9, 3.6, 1.8, 12.8], [-15, 2.4, 1.2, 12.6]], LIGHT, 0.0, 6)
+	_turret(25, 5, 0, 2.6)
+	_turret(11, 7, 0, 3.2)
+	for m: float in [-1.0, 1.0]:
+		_plate([Vector2(30, 4.5), Vector2(24, 12), Vector2(17, 12), Vector2(16, 6)], m, 0, 1.2, STRIPE)
+		_plate([Vector2(2, 9), Vector2(-12, 23), Vector2(-34, 24), Vector2(-34, 9)], m, 0, 2.2, HULL)
+		_plate([Vector2(-8, 19), Vector2(-12.5, 23.6), Vector2(-34.6, 24.6), Vector2(-34.6, 19)], m, 0.5, 2.6, STRIPE)
+		_turret(-14, 4, 15 * m, 2.4)
+		_loft([[-20, 3, 3, 0], [-36, 3.2, 3, 0]], DARK, 17.0 * m, 8)
+		_loft([[-35.8, 2.4, 2.2, 0], [-37, 1.8, 1.6, 0]], LIGHT, 17.0 * m, 8)
+		_loft([[-38, 4, 3.8, 0], [-42, 3.4, 3.2, 0]], DARK, 7.0 * m, 10)
+		_loft([[-41.8, 2.8, 2.6, 0], [-43.4, 2, 1.8, 0]], LIGHT, 7.0 * m, 10)
+
+
+## Reina del enjambre: abdomen enorme, cuatro guadañas y espolones en el lomo.
+func _krath_cruiser() -> void:
+	_loft([[30, 2, 1.6, 0], [23, 7, 5, 0.5], [14, 8, 6, 1], [10, 5, 4, 1]], HULL, 0.0, 8)
+	_loft([[12, 6, 5, 1], [4, 11, 7.5, 1.5], [-5, 9, 6.5, 1.5], [-9, 6, 5, 1]], HULL, 0.0, 8)
+	for x: float in [-7.0, -17.0, -27.0]:
+		var girth: float = 1.0 + (x + 7.0) * 0.016
+		_loft([[x, 7 * girth, 5 * girth, 1], [x - 6, 12 * girth, 8 * girth, 1], [x - 12, 6 * girth, 4 * girth, 0.6]], HULL, 0.0, 8)
+		_loft([[x - 1, 0.6, 0.6, 7 * girth], [x - 6, 2.6, 2.6, 9 * girth], [x - 14, 0.3, 0.3, 14 * girth]], STRIPE, 0.0, 6)
+	for m: float in [-1.0, 1.0]:
+		_plate([Vector2(26, 4), Vector2(38, 13), Vector2(48, 6), Vector2(36, 7)], m, 0, 1.8, STRIPE)
+		_plate([Vector2(9, 8), Vector2(13, 24), Vector2(3, 28), Vector2(-3, 9)], m, 1, 2, HULL)
+		_plate([Vector2(13, 23), Vector2(38, 31), Vector2(15, 34), Vector2(2, 27)], m, 0.6, 1.6, DARK)
+		_plate([Vector2(-10, 9), Vector2(-9, 24), Vector2(-19, 30), Vector2(-21, 10)], m, 0.6, 1.8, HULL)
+		_plate([Vector2(-10, 23), Vector2(4, 33), Vector2(-14, 35), Vector2(-20, 29)], m, 0.4, 1.4, STRIPE)
+		_loft([[27, 0.8, 0.8, 3.4], [23.5, 2.2, 1.9, 4.6], [18, 0.8, 0.8, 5.6]], LIGHT, 4.6 * m, 6)
+		_loft([[-22, 3.4, 3, 0], [-32, 3.4, 3, 0]], DARK, 9.0 * m, 8)
+		_loft([[-31.8, 2.6, 2.4, 0], [-33.4, 2, 1.8, 0]], LIGHT, 9.0 * m, 8)
+	_loft([[-37, 3.4, 3, 0], [-41, 2.4, 2.2, 0]], LIGHT, 0.0, 8)
+
+
+## Catedral de cristal: una aguja mayor coronada por un abanico de esquirlas.
+func _veyl_cruiser() -> void:
+	_loft([[50, 0.2, 0.2, 0], [14, 8, 6.5, 1], [-18, 7, 6, 1], [-36, 1, 1, 0]], HULL, 0.0, 6)
+	_loft([[24, 0.5, 0.5, 6.5], [8, 3.8, 3.6, 7.6], [-14, 0.5, 0.5, 6.5]], LIGHT, 0.0, 4)
+	_loft([[2, 0.3, 0.3, 11], [-12, 2.4, 3.6, 11], [-30, 0.3, 0.3, 13]], STRIPE, 0.0, 4)
+	for m: float in [-1.0, 1.0]:
+		_shard(Vector3(34, 0, 11), Vector3(-26, 0, 14), 4.4, m, STRIPE)
+		_shard(Vector3(20, 1, 21), Vector3(-26, 0, 24), 3.6, m, HULL)
+		_shard(Vector3(5, 0, 31), Vector3(-24, 0, 34), 2.6, m, STRIPE)
+		_plate([Vector2(9, 5), Vector2(0, 33), Vector2(-5, 33), Vector2(-9, 5)], m, 0, 1, DARK)
+		_plate([Vector2(-14, 5), Vector2(-17, 24), Vector2(-20, 24), Vector2(-22, 4)], m, 0, 1, DARK)
+		_shard(Vector3(2, 2.6, 17), Vector3(-8, 2.6, 18.5), 2, m, LIGHT)
+
+
+## Fortaleza: proa de ariete, cubierta blindada y baterías pesadas.
+func _dromar_cruiser() -> void:
+	_box(Vector3(-4, 0, 0), Vector3(66, 13, 18), HULL)
+	_loft([[46, 11, 2, -1], [38, 16, 5, -1], [28, 14, 6, -1]], STRIPE, 0.0, 4)
+	_box(Vector3(-14, 9, 0), Vector3(22, 6, 12), HULL)
+	_box(Vector3(-10, 14, 0), Vector3(9, 5, 9), DARK)
+	_box(Vector3(-5.8, 14.6, 0), Vector3(1.4, 1.8, 7.4), LIGHT)
+	_turret(20, 8, 0, 4.2)
+	_turret(6, 9, 0, 4.2)
+	for m: float in [-1.0, 1.0]:
+		_box(Vector3(-8, 0, 17 * m), Vector3(48, 11, 13), HULL)
+		_box(Vector3(18, 0, 17 * m), Vector3(6, 7, 9), DARK)
+		for x: float in [8.0, -8.0, -24.0]:
+			_box(Vector3(x, 6, 17 * m), Vector3(10, 1.2, 8), STRIPE)
+		_turret(0, 7.4, 17 * m, 2.8)
+		_box(Vector3(-10, 0, 24.5 * m), Vector3(30, 7, 3), DARK)
+		for e: float in [6.0, 18.0]:
+			_loft([[-32, 5.2, 5.2, 0], [-41, 4.6, 4.6, 0]], DARK, e * m, 8)
+			_loft([[-40.8, 3.8, 3.8, 0], [-42.4, 3, 3, 0]], LIGHT, e * m, 8)
+
+
+## Tridente: tres púas largas unidas por un aro de cuchillas.
+func _syndar_cruiser() -> void:
+	_loft([[50, 0.4, 0.4, 0], [20, 3.4, 2.6, 0], [-4, 6, 4.4, 0], [-24, 5, 3.6, 0], [-31, 3, 2.4, 0]], HULL, 0.0, 6)
+	_loft([[8, 1, 0.8, 4], [0, 4.4, 3, 5], [-8, 1, 0.8, 4]], LIGHT, 0.0, 12)
+	_loft([[-30, 3.6, 3, 0], [-32.4, 2.6, 2.2, 0]], LIGHT, 0.0, 6)
+	for m: float in [-1.0, 1.0]:
+		_plate([Vector2(42, 11), Vector2(10, 18), Vector2(-24, 18), Vector2(-28, 10), Vector2(4, 9)], m, 0, 2.4, HULL)
+		_plate([Vector2(34, 12.4), Vector2(10, 16), Vector2(-18, 16), Vector2(-18, 13)], m, 2.2, 0.8, STRIPE)
+		_plate([Vector2(6, 5), Vector2(3, 10), Vector2(-6, 10), Vector2(-4, 5)], m, 0, 1.6, DARK)
+		_plate([Vector2(-14, 4), Vector2(-17, 10), Vector2(-24, 10), Vector2(-22, 4)], m, 0, 1.6, DARK)
+		_plate([Vector2(8, 18), Vector2(-6, 36), Vector2(-20, 38), Vector2(-9, 18)], m, 0, 1.2, HULL)
+		_plate([Vector2(-10, 18), Vector2(-26, 32), Vector2(-42, 33), Vector2(-24, 17)], m, 0, 1.2, STRIPE)
+		_loft([[-20, 2.8, 2.6, 0], [-29, 2.8, 2.6, 0]], DARK, 12.0 * m, 6)
+		_loft([[-28.8, 2.2, 2, 0], [-30.6, 1.6, 1.4, 0]], LIGHT, 12.0 * m, 6)
+		_loft([[39, 0.5, 0.5, 1], [30, 1, 0.9, 2.2], [22, 0.4, 0.4, 2.2]], LIGHT, 12.4 * m, 4)
+
+
+## Leviatán: cuerpo de ballena, dos pares de aletas y cola partida.
+func _oolu_cruiser() -> void:
+	_loft([[40, 4, 2.4, 0], [34, 10, 5, 0], [20, 14, 8, 0.8], [0, 14.5, 9, 1], [-16, 10, 6.6, 0.8], [-30, 5, 3.6, 0.4], [-46, 1.4, 1.2, 0]], HULL, 0.0, 16)
+	_loft([[24, 1, 1, 8], [12, 4.4, 3, 9.4], [-8, 3.6, 2.8, 9], [-22, 0.6, 0.6, 6]], STRIPE, 0.0, 10)
+	for m: float in [-1.0, 1.0]:
+		_plate([Vector2(24, 11), Vector2(17, 28), Vector2(4, 36), Vector2(-6, 34), Vector2(2, 12)], m, 0.4, 2.4, HULL)
+		_plate([Vector2(10, 31), Vector2(-1, 41), Vector2(-14, 40), Vector2(-3, 32)], m, 1, 1.4, STRIPE)
+		_plate([Vector2(-8, 10), Vector2(-16, 24), Vector2(-28, 27), Vector2(-22, 8)], m, 0.4, 1.8, HULL)
+		_plate([Vector2(-17, 22), Vector2(-24, 30), Vector2(-34, 29), Vector2(-27, 22)], m, 0.8, 1.2, STRIPE)
+		_plate([Vector2(-38, 1), Vector2(-46, 12), Vector2(-56, 14), Vector2(-46, 1)], m, 0, 1.2, STRIPE)
+		_plate([Vector2(35, 7), Vector2(48, 12), Vector2(46, 16), Vector2(31, 11)], m, 0, 1.4, STRIPE)
+		_loft([[33, 0.5, 0.5, 3.6], [29, 2, 1.4, 5.4], [24, 0.5, 0.5, 7]], LIGHT, 7.0 * m, 8)
+		for x: float in [14.0, 8.0, 2.0, -4.0]:
+			_loft([[x + 1.8, 0.4, 0.4, 5], [x, 1.5, 1, 5.4], [x - 1.8, 0.4, 0.4, 5]], LIGHT, 12.0 * m, 6)
+		_loft([[-14, 4.2, 3.4, -0.6], [-25, 3.4, 2.8, -0.6]], DARK, 12.0 * m, 10)
+		_loft([[-24.8, 2.8, 2.2, -0.6], [-26.6, 2, 1.6, -0.6]], LIGHT, 12.0 * m, 10)
 
 
 func _trader() -> void:

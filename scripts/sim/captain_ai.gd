@@ -200,7 +200,7 @@ func _arrive(sim: GameSim, p: PlanetState) -> void:
 	sim.sell_ore(ship)
 	if ship.credits >= Rules.ROUTE_COST * 3 and sim.side_of(p) == ship.side and sim.routes_of(ship.id).size() < int(TRAITS[style]["routes"]):
 		_open_route(sim, p)
-	if sim.time >= PEACE[sim.config.difficulty] and ship.credits >= Rules.FLEET_SHIP_COST * Rules.FLEET_MAX * 2 and sim.fleet_ready(ship) > 1 and sim.rng.randf() < float(TRAITS[style]["fleet"]):
+	if sim.time >= PEACE[sim.config.difficulty] and sim.fleet_ready(ship) and ship.credits >= sim.fleet_cost(p) * 1.5 and sim.rng.randf() < float(TRAITS[style]["fleet"]):
 		_send_fleet(sim)
 	_rest(sim)
 

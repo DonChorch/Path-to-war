@@ -27,6 +27,12 @@ const CATEGORY_HELP: PackedStringArray = [
 	"Admite más población: más impuestos y más puntos.",
 	"El planeta levanta más escudos, si tiene capas en su tienda.",
 ]
+## Orden estable: el índice es `PlanetState.kind`. El 0 es el de todas las bases.
+const WORLDS: Array[WorldDef] = [
+	preload("res://resources/worlds/temperate.tres"), preload("res://resources/worlds/ocean.tres"),
+	preload("res://resources/worlds/desert.tres"), preload("res://resources/worlds/frozen.tres"),
+	preload("res://resources/worlds/volcanic.tres"), preload("res://resources/worlds/giant.tres"),
+]
 ## Orden estable: el índice es el que guarda `MatchConfig.races`.
 const RACES: Array[RaceDef] = [
 	preload("res://resources/races/terran.tres"), preload("res://resources/races/krath.tres"),
