@@ -11,7 +11,12 @@ signal port_opened(address: String, error: String)
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 1
+const VERSION: int = 2
+## Nombre del certificado; no es una dirección.
+const HOST_NAME: String = "warpath"
+const INVITE: String = "WARPATH:"
+const INVITE_MAX: int = 4096
+const UNREACHABLE: String = "No se pudo conectar. Pide una invitación nueva y revisa que la dirección del anfitrión se alcance desde tu red."
 const FAST: float = 0.05
 const SLOW: float = 0.25
 const LOAD_TIME: float = 12.0
@@ -20,6 +25,7 @@ const ORDERS_PER_SECOND: int = 40
 
 ## Conexión en curso, o `null`.
 static var link: Net
+static var join_time: float = 15.0
 
 var hosting: bool = false
 var in_match: bool = false
@@ -29,7 +35,9 @@ var options: Dictionary = {"bots": 1, "alliance": false, "difficulty": 1, "minut
 ## Puesto propio en `players`, que es también el capitán que se pilota.
 var seat: int = 0
 
-var _password: String = ""
+## Lo conocen solo los invitados.
+var _secret: String = ""
+var _certificate: String = ""
 var _sim: GameSim
 var _events: Array[Array] = []
 var _inputs: Dictionary[int, Dictionary] = {}
@@ -44,28 +52,108 @@ var _router: UPNP
 
 # --- Conexión ------------------------------------------------------------------
 
-## `bind`: dirección donde escuchar; "*" acepta de cualquier red.
-static func host(tree: SceneTree, password: String, port: int = PORT, bind: String = "*") -> Error:
+## Abre una sala cifrada, con certificado y secreto nuevos. `bind`: dirección donde escuchar; "*" es cualquiera.
+static func host(tree: SceneTree, port: int = PORT, bind: String = "*") -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	peer.set_bind_ip(bind)
 	var error: Error = peer.create_server(port, Rules.CAPTAINS + 2)
 	if error != OK:
 		return error
+	var crypto := Crypto.new()
+	var key: CryptoKey = crypto.generate_rsa(2048)
+	var certificate: X509Certificate = crypto.generate_self_signed_certificate(key, "CN=%s,O=Warpath,C=AR" % HOST_NAME)
+	error = peer.host.dtls_server_setup(TLSOptions.server(key, certificate))
+	if error != OK:
+		peer.close()
+		return error
 	_open(tree, peer)
 	link.hosting = true
-	link._password = password
+	# Godot 4.7 deja un byte nulo tras el texto del certificado.
+	link._certificate = certificate.save_to_string().get_slice("-----END", 0) + "-----END CERTIFICATE-----\n"
+	link._renew_secret()
 	link.players.append(link._person(1, Settings.player_name, Settings.race, Settings.token))
 	return OK
 
 
-static func join(tree: SceneTree, address: String, password: String, port: int = PORT) -> Error:
+## Se une con una invitación. Solo acepta al anfitrión dueño del certificado que viene en ella.
+static func join(tree: SceneTree, text: String) -> Error:
+	var invite_: Array = read_invite(text)
+	if invite_.is_empty():
+		return ERR_INVALID_DATA
+	var certificate := X509Certificate.new()
+	if certificate.load_from_string(invite_[2]) != OK:
+		return ERR_INVALID_DATA
+	var target: Array = split_address(invite_[0])
 	var peer := ENetMultiplayerPeer.new()
-	var error: Error = peer.create_client(address, port)
+	var error: Error = peer.create_client(target[0], target[1])
+	if error == OK:
+		error = peer.host.dtls_client_setup(HOST_NAME, TLSOptions.client(certificate, HOST_NAME))
 	if error != OK:
+		peer.close()
 		return error
 	_open(tree, peer)
-	link._password = password
+	link._secret = invite_[1]
+	link._give_up()
 	return OK
+
+
+## Texto que el anfitrión pasa a sus amigos: dirección, secreto de la sala y certificado.
+func invite(address: String) -> String:
+	return INVITE + Marshalls.utf8_to_base64(JSON.stringify([address.strip_edges(), _secret, _certificate]))
+
+
+## `[dirección, secreto, certificado]`, o vacío si el texto no es una invitación.
+static func read_invite(text: String) -> Array:
+	var clean: String = "".join(text.split(" ", false)).replace("\n", "").replace("\r", "").replace("\t", "")
+	if not clean.begins_with(INVITE) or clean.length() > INVITE_MAX:
+		return []
+	var code: String = clean.trim_prefix(INVITE)
+	if code.length() % 4 != 0 or RegEx.create_from_string("^[A-Za-z0-9+/]+={0,2}$").search(code) == null:
+		return []
+	var bytes: PackedByteArray = Marshalls.base64_to_raw(code)
+	for byte: int in bytes:
+		if byte < 32 or byte > 126:
+			return []
+	var json := JSON.new()
+	if json.parse(bytes.get_string_from_ascii()) != OK or not json.data is Array:
+		return []
+	var data: Array = json.data
+	if data.size() != 3 or not data.all(func(part: Variant) -> bool: return part is String):
+		return []
+	return data if split_address(data[0])[1] > 0 and split_address(data[0])[0] != "" else []
+
+
+## Las invitaciones anteriores dejan de servir.
+func _renew_secret() -> void:
+	_secret = Crypto.new().generate_random_bytes(16).hex_encode()
+
+
+## Saca a alguien de la sala y anula la invitación con la que entró.
+func kick(who: int) -> void:
+	if not hosting or in_match or who < 1 or who >= players.size():
+		return
+	var peer: int = players[who]["peer"]
+	players.remove_at(who)
+	_renew_secret()
+	_reject(peer, "El anfitrión te sacó de la sala.")
+	_share_lobby()
+
+
+## El cliente no espera para siempre a un anfitrión que no contesta o no es quien dice.
+func _give_up() -> void:
+	await get_tree().create_timer(join_time).timeout
+	if link == self and players.is_empty() and not in_match:
+		_end(UNREACHABLE)
+
+
+## Separa «dirección:puerto»; sin puerto usa el del juego. Puerto 0 si no es válido.
+static func split_address(text: String) -> Array:
+	var clean: String = text.strip_edges()
+	if clean.count(":") != 1:
+		return [clean, PORT]
+	var port: String = clean.get_slice(":", 1)
+	var good: bool = port.is_valid_int() and port.to_int() > 0 and port.to_int() < 65536 and not clean.begins_with(":")
+	return [clean.get_slice(":", 0), port.to_int() if good else 0]
 
 
 static func _open(tree: SceneTree, peer: ENetMultiplayerPeer) -> void:
@@ -76,11 +164,13 @@ static func _open(tree: SceneTree, peer: ENetMultiplayerPeer) -> void:
 	# El nombre fijo hace que los mensajes encuentren el mismo nodo en cada equipo.
 	link.name = "Net"
 	tree.root.add_child(link)
+	# Los clientes solo hablan con el anfitrión, no entre sí.
+	(link.multiplayer as SceneMultiplayer).server_relay = false
 	link.multiplayer.multiplayer_peer = peer
 	link.multiplayer.peer_connected.connect(link._on_peer_connected)
 	link.multiplayer.peer_disconnected.connect(link._on_peer_disconnected)
 	link.multiplayer.connected_to_server.connect(link._on_connected)
-	link.multiplayer.connection_failed.connect(link._end.bind("No se pudo conectar. Revisa la dirección y que el anfitrión tenga el puerto abierto."))
+	link.multiplayer.connection_failed.connect(link._end.bind(UNREACHABLE))
 	link.multiplayer.server_disconnected.connect(link._end.bind("Se cortó la conexión con el anfitrión."))
 
 
@@ -128,7 +218,7 @@ func _seat_of(peer: int) -> int:
 
 
 func _on_connected() -> void:
-	_hello.rpc_id(1, VERSION, _password, Settings.token, Settings.player_name, Settings.race)
+	_hello.rpc_id(1, VERSION, _secret, Settings.token, Settings.player_name, Settings.race)
 
 
 func _on_peer_connected(peer: int) -> void:
@@ -174,15 +264,12 @@ func _reject(peer: int, reason: String) -> void:
 
 
 @rpc("any_peer", "reliable")
-func _hello(version: int, password: String, token: String, title: String, race: int) -> void:
+func _hello(version: int, secret: String, token: String, title: String, race: int) -> void:
 	var peer: int = multiplayer.get_remote_sender_id()
 	if not hosting or _seat_of(peer) >= 0:
 		return
 	if version != VERSION:
 		_reject(peer, "Tu versión del juego no coincide con la del anfitrión.")
-		return
-	if password != _password:
-		_reject(peer, "Clave incorrecta.")
 		return
 	if in_match:
 		for i: int in range(1, players.size()):
@@ -196,6 +283,9 @@ func _hello(version: int, password: String, token: String, title: String, race: 
 				_begin.rpc_id(peer, GameScreen.next_config.pack(), i)
 				return
 		_reject(peer, "La partida ya empezó.")
+		return
+	if secret != _secret:
+		_reject(peer, "Esa invitación ya no sirve. Pide una nueva.")
 		return
 	if players.size() >= Rules.CAPTAINS:
 		_reject(peer, "La sala está llena.")
@@ -322,7 +412,7 @@ static func open_port() -> void:
 	WorkerThreadPool.add_task(func() -> void:
 		var router := UPNP.new()
 		if router.discover() != UPNP.UPNP_RESULT_SUCCESS or router.get_gateway() == null or not router.get_gateway().is_valid_gateway():
-			_port_result.call_deferred(null, "", "El router no responde a UPnP. Abre el puerto UDP %d a mano o usen una red virtual." % PORT)
+			_port_result.call_deferred(null, "", "El router no puede abrir el puerto. Pasa si UPnP está apagado o si hay dos routers en cadena. Usen una red virtual o abre el UDP %d a mano." % PORT)
 			return
 		if router.add_port_mapping(PORT, PORT, "Warpath Modern", "UDP") != UPNP.UPNP_RESULT_SUCCESS:
 			_port_result.call_deferred(null, "", "El router rechazó abrir el puerto UDP %d." % PORT)
@@ -337,7 +427,7 @@ static func _port_result(router: UPNP, address: String, error: String) -> void:
 		return
 	link._router = router
 	if error == "" and (address == "" or is_private(address)):
-		error = "El puerto quedó abierto, pero tu proveedor comparte la dirección pública (%s): usen una red virtual." % address
+		error = "El puerto quedó abierto, pero la dirección del router (%s) no es pública: hay otro router detrás o tu proveedor la comparte. Usen una red virtual." % address
 	link.port_opened.emit(address, error)
 
 

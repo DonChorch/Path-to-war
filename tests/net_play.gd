@@ -1,6 +1,7 @@
 extends SceneTree
-## Partida en red de verdad: este proceso es el anfitrión y lanza tres clientes por 127.0.0.1.
-## Uno pasa por un relé con retraso y pérdida, otro se corta y vuelve, el tercero trae mala clave.
+## Partida en red de verdad: este proceso es el anfitrión y lanza sus clientes por 127.0.0.1.
+## Uno pasa por un relé con retraso y pérdida, otro se corta y vuelve,
+## uno es expulsado, uno trae un secreto viejo y otro cree que el anfitrión es quien no es.
 
 const PORT: int = 24791
 const RELAY: int = 24792
@@ -20,6 +21,8 @@ var _shields: bool
 var _front := PacketPeerUDP.new()
 var _back := PacketPeerUDP.new()
 var _mail: Array[Array] = []
+var _relayed: int = 0
+var _kicked: bool = false
 
 
 ## En `_initialize` la raíz todavía no está en el árbol.
@@ -31,20 +34,31 @@ func _begin() -> void:
 	Settings.token = "ficha-de-prueba-" + _role.left(4)
 	Settings.player_name = _role
 	Settings.volume = 0.0
+	Net.join_time = 5.0
 	if _role == "host":
-		_check(Net.host(self, "clave", PORT, "127.0.0.1") == OK, "crear")
+		_check(Net.host(self, PORT, "127.0.0.1") == OK, "crear")
 		_front.bind(RELAY, "127.0.0.1")
 		_back.connect_to_host("127.0.0.1", PORT)
-		for role: String in ["lag", "back1", "wrong"]:
+		for role: String in ["lag", "back1", "wrong", "fake", "out"]:
 			_launch(role)
 	else:
-		_check(Net.join(self, "127.0.0.1", "otra" if _role == "wrong" else "clave", RELAY if _role == "lag" else PORT) == OK, "unirse")
+		_check(Net.join(self, OS.get_cmdline_user_args()[1]) == OK, "unirse")
 		Net.link.closed.connect(func(reason: String) -> void: _reason = reason)
 
 
 func _launch(role: String) -> void:
 	var log_file: String = ProjectSettings.globalize_path("user://net_%s.log" % role)
-	_pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--log-file", log_file, "-s", "tests/net_play.gd", "--", role]))
+	_pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--log-file", log_file, "-s", "tests/net_play.gd", "--", role, _invite_for(role)]))
+
+
+func _invite_for(role: String) -> String:
+	var parts: Array = Net.read_invite(Net.link.invite("127.0.0.1:%d" % (RELAY if role == "lag" else PORT)))
+	if role == "wrong":
+		parts[1] = "0".repeat(32)
+	elif role == "fake":
+		var crypto := Crypto.new()
+		parts[2] = crypto.generate_self_signed_certificate(crypto.generate_rsa(2048), "CN=warpath,O=Warpath,C=AR").save_to_string().get_slice("-----END", 0) + "-----END CERTIFICATE-----\n"
+	return Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify(parts))
 
 
 func _check(good: bool, text: String) -> void:
@@ -72,7 +86,18 @@ func _process(dt: float) -> bool:
 			return _host()
 		"wrong":
 			if _reason != "":
-				_check(_reason.contains("Clave"), "motivo: " + _reason)
+				_check(_reason.contains("ya no sirve"), "motivo: " + _reason)
+				return _finish()
+			return false
+		"fake":
+			if _reason != "":
+				_check(_reason == Net.UNREACHABLE and Net.link == null, "motivo: " + _reason)
+				return _finish()
+			_check(Net.link.players.is_empty(), "entró con un anfitrión falso")
+			return false
+		"out":
+			if _reason != "":
+				_check(_reason.contains("te sacó"), "motivo: " + _reason)
 				return _finish()
 			return false
 	return _client()
@@ -83,7 +108,7 @@ func _finish() -> bool:
 		if OS.is_process_running(pid):
 			OS.kill(pid)
 	if _role == "host" and _errors.is_empty():
-		print("RED bien: 4 procesos, corte, regreso y segunda partida en %.0f s" % _time)
+		print("RED bien: 7 procesos, intrusos fuera, corte, regreso y segunda partida en %.0f s" % _time)
 	quit(0 if _errors.is_empty() else 1)
 	return false
 
@@ -94,8 +119,12 @@ func _relay() -> void:
 		var data: PackedByteArray = _front.get_packet()
 		_front.set_dest_address(_front.get_packet_ip(), _front.get_packet_port())
 		_mail.append([Time.get_ticks_msec() + DELAY, _back, data])
+		_relayed += 1
+		if "ficha-de".to_ascii_buffer().hex_encode() in data.hex_encode():
+			_check(false, "la ficha viajó sin cifrar")
 	while _back.get_available_packet_count() > 0:
-		_mail.append([Time.get_ticks_msec() + DELAY, _front, _back.get_packet()])
+		var reply: PackedByteArray = _back.get_packet()
+		_mail.append([Time.get_ticks_msec() + DELAY, _front, reply])
 	while not _mail.is_empty() and _mail[0][0] <= Time.get_ticks_msec():
 		var letter: Array = _mail.pop_front()
 		if randf() > LOSS:
@@ -116,8 +145,15 @@ func _host() -> bool:
 			back = i
 	match _step:
 		0:
-			if net.players.size() == 3 and not OS.is_process_running(_pids[2]):
-				_check(OS.get_process_exit_code(_pids[2]) == 0, "mala clave rechazada")
+			if net.players.size() == 4 and not _kicked:
+				_kicked = true
+				var before: String = net.invite("x")
+				for i: int in range(1, 4):
+					if net.players[i]["name"] == "out":
+						net.kick(i)
+						break
+				_check(net.invite("x") != before, "expulsar anula la invitación")
+			if net.players.size() == 3 and _kicked and range(2, 5).all(func(i: int) -> bool: return not OS.is_process_running(_pids[i])):
 				net.set_option("bots", 2)
 				net.start()
 				_next()
@@ -144,6 +180,7 @@ func _host() -> bool:
 				_next()
 		5:
 			if _since > 3.0:
+				_check(_relayed > 100, "el relé vio tráfico")
 				game.sim.config.minutes = 1
 				game.sim.time = 60.0
 				_next()

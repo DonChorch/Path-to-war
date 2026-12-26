@@ -149,3 +149,21 @@ func test_names_and_addresses() -> void:
 		ok(Net.is_private(address), address + " es privada")
 	for address: String in ["8.8.8.8", "172.40.1.1", "100.200.1.1"]:
 		ok(not Net.is_private(address), address + " es pública")
+
+
+func test_address_with_port() -> void:
+	eq(Net.split_address(" 26.1.2.3 "), ["26.1.2.3", Net.PORT], "sin puerto")
+	eq(Net.split_address("juego.ejemplo:5000"), ["juego.ejemplo", 5000], "con puerto")
+	eq(Net.split_address("::1"), ["::1", Net.PORT], "IPv6")
+	for bad: String in ["a:0", "a:x", "a:70000", "a:", ":5000", "a:-4"]:
+		eq(Net.split_address(bad)[1], 0, "rechaza " + bad)
+
+
+func test_invites_reject_junk() -> void:
+	var good: String = Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify(["1.2.3.4:5", "secreto", "certificado"]))
+	eq(Net.read_invite(good), ["1.2.3.4:5", "secreto", "certificado"], "llega igual")
+	eq(Net.read_invite("  " + good.insert(20, "\n").insert(30, " ") + " \n"), ["1.2.3.4:5", "secreto", "certificado"], "aunque el chat la parta")
+	for bad: Variant in [[], ["a", "b"], ["a", 1, "c"], ["a:0", "b", "c"], ["", "b", "c"], "texto", 7]:
+		eq(Net.read_invite(Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify(bad))), [], "rechaza %s" % [bad])
+	for bad: String in ["", "hola", "192.168.1.5", Net.INVITE, Net.INVITE + "%%%%", good.left(40), good.left(41), Net.INVITE + "A".repeat(9000)]:
+		eq(Net.read_invite(bad), [], "rechaza texto " + bad.left(20))
