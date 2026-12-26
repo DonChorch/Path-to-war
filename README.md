@@ -1,3 +1,5 @@
+![Path to War](docs/logo.png)
+
 # Path to War
 Remake en Godot 4.7 de un clásico de 1994: comercia, coloniza y combate por 64 planetas contra hasta cinco facciones, con seis razas y rutas comerciales.
 Usa las reglas del original; el código, el arte y el sonido son propios.

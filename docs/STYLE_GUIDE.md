@@ -40,3 +40,8 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Planetas: `planet.gdshader` pasa de mundo natural a ciudad planetaria según `urban` (desarrollo). Luces en `city`.
 - Emblemas: rombo, triángulo, cuadrado, hexágono, pentágono y triángulo invertido.
 - Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.
+
+## Marca
+- Emblema: un planeta y una trayectoria que lo rodea y sale como punta de lanza. Rojo a cian; vectores propios en `resources/brand/`.
+- `logo.svg` para el menú, `icon.svg` para la ventana, `icon.ico` (16 a 256 px) para el `.exe`, `docs/logo.png` para compartir.
+- Lema: «Conquista la galaxia o arruínala».
