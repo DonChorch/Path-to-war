@@ -225,6 +225,7 @@ func _attack_gaps(p: PlanetState) -> PackedStringArray:
 func _refresh_fleets(p: PlanetState) -> void:
 	var mine: bool = p.empire > 0 and sim.side_of(p) == ship.side
 	var ready: bool = sim.fleet_ready(ship)
+	var escorts: String = "1 escolta" if sim.fleet_size(p) == 1 else "%d escoltas" % sim.fleet_size(p)
 	var blocked: PackedStringArray = []
 	for c: int in Catalog.CATEGORIES.size():
 		if p.world().cap(c) <= Rules.FLEET_MIN_LEVEL:
@@ -237,13 +238,13 @@ func _refresh_fleets(p: PlanetState) -> void:
 	elif not mine:
 		_fleet_note.text = "Solo mandas las flotas de los planetas de tu facción."
 	elif not blocked.is_empty():
-		_fleet_note.text = "Solo se defiende: si lo atacan salen un crucero y %d escoltas. Un mundo %s nunca pasa del 50 %% en %s, así que no puede atacar." % [sim.fleet_size(p), p.world().title.to_lower(), " ni ".join(blocked)]
+		_fleet_note.text = "Solo se defiende: si lo atacan salen un crucero y %s. Un mundo %s nunca pasa del 50 %% en %s, así que no puede atacar." % [escorts, p.world().title.to_lower(), " ni ".join(blocked)]
 	elif not sim.can_attack(p):
-		_fleet_note.text = "Solo se defiende: si lo atacan salen un crucero y %d escoltas. Para atacar necesita todas las mejoras sobre 50 %% y %s habitantes. Le falta: %s." % [sim.fleet_size(p), Ui.number(Rules.FLEET_MIN_POPULATION), ", ".join(_attack_gaps(p))]
+		_fleet_note.text = "Solo se defiende: si lo atacan salen un crucero y %s. Para atacar necesita todas las mejoras sobre 50 %% y %s habitantes. Le falta: %s." % [escorts, Ui.number(Rules.FLEET_MIN_POPULATION), ", ".join(_attack_gaps(p))]
 	elif p.fleet_t > 0.0:
 		_fleet_note.text = "Hangar vacío: otra flota en %s. Hasta entonces el planeta tampoco se defiende." % Ui.clock(p.fleet_t)
 	elif ready:
-		_fleet_note.text = "Lista: un crucero de batalla y %d escoltas por %s créditos. Mientras está fuera, el planeta queda sin defensa." % [sim.fleet_size(p), Ui.number(sim.fleet_cost(p))]
+		_fleet_note.text = "Lista: un crucero de batalla y %s por %s créditos. Mientras está fuera, el planeta queda sin defensa." % [escorts, Ui.number(sim.fleet_cost(p))]
 	else:
 		_fleet_note.text = "No puede salir: la flota cuesta %s créditos y puedes tener %d fuera a la vez." % [Ui.number(sim.fleet_cost(p)), Rules.FLEET_LIMIT]
 	var able: bool = mine and sim.can_attack(p)

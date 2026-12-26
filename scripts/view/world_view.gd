@@ -60,7 +60,7 @@ func paint_planet(id: int) -> void:
 	top.s = world.tint
 	base.h = fposmod(top.h + 0.08, 1.0)
 	if world.water > 0.6:
-		base = Palette.color(&"shield").darkened(0.62)
+		base = Palette.color(&"shield").darkened(0.3)
 	material_.set_shader_parameter(&"water", world.water)
 	material_.set_shader_parameter(&"frost", world.frost)
 	material_.set_shader_parameter(&"molten", world.molten)
