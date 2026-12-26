@@ -63,8 +63,12 @@ func _process(_dt: float) -> bool:
 			_check(game.player.orbit == 40, "el piloto automático llega y orbita")
 			game.sim.planets[40].resources = 20000.0
 			_press("Minar (escudos abajo)")
+			root.size = Vector2i(2560, 1440)
 		330:
 			_check(game.player.cargo > 900.0, "mina")
+			_check(game.world.get_viewport_transform().get_scale().x > game.camera.zoom.x * 1.9, "la ventana grande escala")
+			_check(game.world.view_reach() * game.camera.zoom.x > root.get_visible_rect().size.length() / 2.0, "en una ventana grande se dibuja hasta el borde")
+			root.size = Vector2i(1280, 720)
 			game.player.colonists = 400
 			game.hud.orbit._due = 0.0
 		335:
