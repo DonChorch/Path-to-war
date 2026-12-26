@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Casco de reserva"
+help = "Una nave más."
+price = 3000000
+max_carry = 99
+max_stock = 2
+min_development = 15000
+restock_rate = 71

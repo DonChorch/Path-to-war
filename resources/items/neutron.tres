@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Bomba de neutrones"
+help = "Arrasa planetas escudados."
+price = 100000
+max_carry = 25
+max_stock = 10
+min_development = 29000
+restock_rate = 497

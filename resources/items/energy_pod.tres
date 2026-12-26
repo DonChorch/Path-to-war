@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Módulo de energía"
+help = "Suma 1.000 de energía y un punto de crucero."
+price = 37500
+max_carry = 5
+max_stock = 10
+min_development = 600
+restock_rate = 2133
