@@ -11,7 +11,7 @@ const HELP: Array[Array] = [
 	[&"colonists", "Coloniza", "Junta 200 colonos orbitando un planeta tuyo y déjalos en uno vacío."],
 	[&"routes", "Comercia", "Una ruta entre dos planetas tuyos paga sola. Pueden asaltarla."],
 	[&"station", "Protégete", "Tu estación dispara y refuerza tus escudos en órbita."],
-	[&"fleets", "Ataca", "Con sus mejoras en nivel 10 y 2.000 habitantes, un planeta lanza flotas."],
+	[&"fleets", "Ataca", "Con sus mejoras en nivel 3 y 2.000 habitantes, un planeta lanza flotas."],
 	[&"mine", "Cuidado", "Un remolino es una mina camuflada: te frena. Dispárale de lejos."],
 ]
 const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T comunicaciones · Esc pausa y guardar\nclic en el radar: piloto automático"

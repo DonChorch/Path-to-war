@@ -28,7 +28,7 @@ const PLANET_ARMS: PackedInt32Array = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3,
 ## Órdenes que acepta `order` y los tipos exactos de sus datos.
 const ORDERS: Dictionary[StringName, Array] = {
 	&"enter_orbit": [], &"leave_orbit": [], &"shields": [], &"stealth": [], &"scream": [], &"antiplague": [],
-	&"warp": [TYPE_VECTOR2], &"mining": [], &"sell": [], &"buy": [TYPE_INT, TYPE_INT], &"invest": [TYPE_INT, TYPE_INT],
+	&"warp": [TYPE_VECTOR2], &"mining": [], &"sell": [], &"buy": [TYPE_INT, TYPE_INT], &"invest": [TYPE_INT],
 	&"colonize": [TYPE_INT], &"borrow": [], &"repay": [], &"open_route": [TYPE_INT], &"close_route": [TYPE_INT],
 	&"attack_planet": [TYPE_INT], &"raid_routes": [TYPE_INT], &"skip_missions": [],
 	&"propose": [TYPE_INT], &"break_pact": [TYPE_INT], &"gift": [TYPE_INT], &"gift_faction": [TYPE_INT],
@@ -386,7 +386,7 @@ func _obey(ship: ShipState, name: StringName, args: Array) -> bool:
 		&"buy":
 			return buy(ship, args[0], args[1])
 		&"invest":
-			return invest(ship, args[0], args[1]) > 0
+			return improve(ship, args[0])
 		&"colonize":
 			return colonize(ship, args[0])
 		&"borrow":
@@ -539,14 +539,29 @@ func buy(ship: ShipState, item: int, amount: int = 1) -> bool:
 
 
 ## Mejora una categoría del planeta. Devuelve lo realmente invertido.
+## Compra de una vez el próximo nivel de una mejora.
+func improve(ship: ShipState, category: int) -> bool:
+	var p: PlanetState = docked_planet(ship)
+	if p == null or category < 0 or category >= p.levels.size() or ship.credits < p.price(category):
+		return false
+	return invest(ship, category, p.price(category)) > 0
+
+
+## Gasta hasta `amount` en una mejora, nivel por nivel. Devuelve lo gastado.
 func invest(ship: ShipState, category: int, amount: int) -> int:
 	var p: PlanetState = docked_planet(ship)
 	if p == null or not can_invest(ship, p) or ship.loan > 0 or category < 0 or category >= p.levels.size():
 		return 0
-	var spent: int = mini(mini(amount, ship.credits), int(p.world().cap(category) - p.levels[category]))
-	if spent <= 0:
+	var budget: int = mini(amount, ship.credits)
+	var spent: int = 0
+	while spent < budget and p.price(category) > 0:
+		var next: int = p.next_level(category)
+		var price: int = p.price(category)
+		var paid: int = mini(price, budget - spent)
+		p.levels[category] = next * Rules.LEVEL if paid == price else p.levels[category] + paid * Rules.LEVEL / Rules.LEVEL_COST[next - 1]
+		spent += paid
+	if spent == 0:
 		return 0
-	p.levels[category] += spent
 	treasury[p.empire] += spent * 0.9
 	ship.credits -= spent
 	ship.invested += spent
@@ -627,7 +642,7 @@ func warp(ship: ShipState, target: Vector2) -> bool:
 
 ## Escoltas que acompañan al crucero, según la defensa del planeta.
 func fleet_size(p: PlanetState) -> int:
-	return PlanetState.escorts(p.levels[Rules.Cat.DEFENSE])
+	return p.escorts()
 
 
 func fleet_cost(p: PlanetState) -> int:
@@ -636,8 +651,8 @@ func fleet_cost(p: PlanetState) -> int:
 
 ## Solo un planeta desarrollado y poblado ataca; los demás solo se defienden.
 func can_attack(p: PlanetState) -> bool:
-	for level: float in p.levels:
-		if level < Rules.FLEET_MIN_LEVEL:
+	for c: int in p.levels.size():
+		if p.level(c) < Rules.FLEET_MIN_LEVEL:
 			return false
 	return p.population >= Rules.FLEET_MIN_POPULATION
 
@@ -1386,7 +1401,7 @@ func _planet_turn(p: PlanetState) -> void:
 	var liked: Vector2 = favourite(p)
 	if p.distress and liked.x >= 0.0:
 		sway(p, int(liked.x), -50.0)
-	if p.shields < PlanetState.shield_slots(p.levels[Rules.Cat.DEFENSE]) and p.stock[Rules.Item.SHIELD] >= 10.0:
+	if p.shields < p.level(Rules.Cat.DEFENSE) and p.stock[Rules.Item.SHIELD] >= 10.0:
 		p.shields += 1
 		p.stock[Rules.Item.SHIELD] -= 10.0
 	var use: float = maxf(floorf((p.population - development / 4.0) / 1024.0), 0.0)
@@ -1398,7 +1413,7 @@ func _planet_turn(p: PlanetState) -> void:
 		_grow(p, minf(p.population / 128.0 * (race_of(p).growth if p.empire > 0 else 1.0), p.max_population() - p.population))
 	if p.empire == 0:
 		return
-	p.resources = minf(p.resources + PlanetState.ore_gain(p.levels[Rules.Cat.MINING]), Rules.MAX_RESOURCES)
+	p.resources = minf(p.resources + p.level(Rules.Cat.MINING), Rules.MAX_RESOURCES)
 	if liked.x >= 0.0 and p.colonist_side != int(liked.x):
 		p.colonist_side = int(liked.x)
 		p.colonists = 0.0
@@ -1423,7 +1438,7 @@ func _restock(p: PlanetState, development: float) -> void:
 		var def: ItemDef = Catalog.ITEMS[i]
 		if development >= def.min_development and p.stock[i] < def.max_stock:
 			var made: float = def.restock_rate * (development + p.resources / 4.0) / 100.0
-			made *= p.percent(Rules.Cat.MANUFACTURING) / Rules.SCALE / 256.0
+			made *= p.level(Rules.Cat.MANUFACTURING) * 100.0 * Rules.LEVEL / Rules.SCALE / Rules.SCALE / 256.0
 			p.stock[i] = minf(p.stock[i] + made, def.max_stock)
 
 
@@ -1432,7 +1447,7 @@ func tribute(p: PlanetState) -> float:
 	var payees: int = 0
 	for i: int in captains:
 		payees += int(ships[i].side == side_of(p) and not ships[i].eliminated)
-	var taught: float = 1.0 + Rules.EDUCATION_TAX * p.levels[Rules.Cat.EDUCATION] / Rules.SCALE
+	var taught: float = 1.0 + Rules.EDUCATION_TAX * p.level(Rules.Cat.EDUCATION)
 	return (p.population + p.development() / 4.0) * taught / payees if payees > 0 else 0.0
 
 

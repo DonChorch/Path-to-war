@@ -64,12 +64,9 @@ func world() -> WorldDef:
 	return Catalog.WORLDS[kind]
 
 
-func percent(category: int) -> float:
-	return levels[category] * 100.0 / Rules.SCALE
-
-
+## Un nivel a medio romper se conserva: ver `Rules.LEVEL_SLACK`.
 func level(category: int) -> int:
-	return int(levels[category] / Rules.LEVEL + 0.0001)
+	return int(levels[category] / Rules.LEVEL + Rules.LEVEL_SLACK)
 
 
 ## Hasta qué nivel deja llegar este mundo.
@@ -77,28 +74,29 @@ func top_level(category: int) -> int:
 	return roundi(world().cap(category) / Rules.LEVEL)
 
 
-## Toneladas que repone solo en cada turno, con estos puntos de Minería.
-static func ore_gain(points: float) -> int:
-	return int(points / 8192.0)
+## Al que lleva la próxima compra: el siguiente, o el mismo si está dañado.
+func next_level(category: int) -> int:
+	return mini(int(levels[category] / Rules.LEVEL + 0.0001) + 1, top_level(category))
 
 
-## Escudos que puede levantar con estos puntos de Defensa.
-static func shield_slots(points: float) -> int:
-	return int(points * 5.0 / Rules.SCALE)
+## Créditos que faltan para completar `next_level`; 0 si no queda nada por comprar.
+func price(category: int) -> int:
+	var next: int = next_level(category)
+	return ceili(maxf(next - levels[category] / Rules.LEVEL, 0.0) * Rules.LEVEL_COST[next - 1] - 0.01) if next > 0 else 0
 
 
-## Escoltas de su flota con estos puntos de Defensa.
-static func escorts(points: float) -> int:
-	return clampi(ceili(points * Rules.FLEET_ESCORTS / Rules.SCALE), 1, Rules.FLEET_ESCORTS)
+## Escoltas de su flota.
+func escorts() -> int:
+	return clampi(level(Rules.Cat.DEFENSE), 1, Rules.FLEET_ESCORTS)
 
 
 func max_population() -> float:
-	return percent(Rules.Cat.FARMING) * Rules.MAX_POPULATION / 100.0
+	return level(Rules.Cat.FARMING) * Rules.LEVEL / Rules.SCALE * Rules.MAX_POPULATION
 
 
 ## Energía que da el puerto a una nave amiga.
 func fuel() -> float:
-	return levels[Rules.Cat.PORT] * 5999.0 / Rules.SCALE
+	return level(Rules.Cat.PORT) * Rules.PORT_ENERGY
 
 
 func clear_society() -> void:

@@ -42,18 +42,20 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 
 ## 5. Planetas y economía (F)
 - Categorías 0–30.000: minería, educación, puerto, fabricación, agricultura, defensa. Desarrollo = media.
-- Se muestran en niveles de 1.500 puntos (M, ADR-40): 20 en total, o hasta donde deje el mundo (§8e).
+- Van en 5 niveles de 6.000 puntos (M, ADR-43), o hasta donde deje el mundo (§8e). El efecto cambia solo al completar un nivel.
+- Cuestan 2.000, 4.000, 6.000, 8.000 y 10.000 créditos: 30.000 en total. Una persona compra niveles enteros; la IA puede pagar una parte.
+- El daño baja puntos. Un nivel se pierde cuando le falta más de un cuarto; antes de eso se repara pagando la parte que falta.
 
-| Mejora | Qué da | Por nivel |
+| Mejora | Qué da por nivel | Al máximo |
 |---|---|---|
-| Minería | Mineral propio cada 10 s | 1, 2 y 3 t en los niveles 6, 11 y 17 |
-| Educación | Tributo del planeta | 5 %, hasta el doble |
-| Puerto | Energía que recarga al orbitar | 300 |
-| Fabricación | Velocidad con que repone la tienda | 5 % |
-| Agricultura | Tope de población | 5.000 |
-| Defensa | Escudos y escoltas de la flota | 1 escudo cada 4 niveles; 1 escolta cada 5 |
+| Minería | 1 t de mineral propio cada 10 s | 5 t |
+| Educación | 20 % más de tributo | El doble |
+| Puerto | 1.200 de energía al orbitar | 6.000 |
+| Fabricación | 20 % de la velocidad con que repone la tienda | 100 % |
+| Agricultura | 20.000 habitantes de tope | 100.000 |
+| Defensa | 1 escudo y 1 escolta (de 1 a 4) | 5 escudos, 4 escoltas |
 
-- Con Minería, Puerto y Fabricación en nivel 5 manda una nave minera (§8f). Con todo en nivel 10, flotas de ataque (§8d).
+- Con Minería, Puerto y Fabricación en nivel 2 manda una nave minera (§8f). Con todo en nivel 3, flotas de ataque (§8d).
 - M (ADR-11): cada planeta tiene una afinidad por facción: propia + imperio/4, entre ±20.000. Es de la facción que aventaja a la segunda en ≥ 5.000. Lo que pasa del máximo se resta a las demás. Con dos bandos equivale al original.
 - Un planeta es hostil si es de un bando enemigo, si su afinidad contigo es ≤ −5.000 o si su potencia es enemiga (§6b).
 - Turno planetario cada 10 s y tributo cada 60 s: ver especificación §7.
@@ -169,25 +171,25 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 
 ## 8d. Flotas de los planetas (M, ADR-20)
 - **Defensa:** todo planeta con facción lanza solo su flota contra la nave enemiga que lo daña. Es gratis.
-- **Ataque:** lo ordena un capitán en órbita de un planeta suyo con **todas las mejoras en nivel 10 (50 %)** o más y **2.000 habitantes** o más. Cuesta 20.000 por el crucero más 8.000 por escolta.
+- **Ataque:** lo ordena un capitán en órbita de un planeta suyo con **todas las mejoras en nivel 3** o más y **2.000 habitantes** o más. Cuesta 20.000 por el crucero más 8.000 por escolta.
   - Bombardear un planeta de otra facción o indeciso. Los daños y la afinidad perdida cuentan como si disparara el capitán.
   - Cortar rutas: persigue los cargueros de un bando. Cada uno hundido paga 12.000.
-- Composición: siempre un **crucero de batalla** y de 1 a 4 escoltas, una por cada 25 % de Defensa. Viajan en cuña; **si cae el crucero, las escoltas se retiran**. El hangar tarda 60 s en rearmarse, también para defenderse.
+- Composición: siempre un **crucero de batalla** y de 1 a 4 escoltas, una por nivel de Defensa. Viajan en cuña; **si cae el crucero, las escoltas se retiran**. El hangar tarda 60 s en rearmarse, también para defenderse.
 - Crucero: energía 5.000, 12 torpedos (uno cada 1,4 s), recompensa 25.000. Escolta: energía 1.500, 5 torpedos (uno cada 2,5 s). Sin escudos, 5 puntos de velocidad por raza, 120 s de autonomía. Al agotarse o quedarse sin blanco vuelve a su planeta.
 - Hasta 2 flotas de ataque por bando fuera a la vez.
 - IA: en cada visita a un planeta apto, pasada la paz inicial y con vez y media lo que cuesta la flota: Corsario 50 %, Colono 25 %, Mercader 10 %. La mitad de las veces corta rutas, si las hay.
 
 ## 8e. Tipos de exoplaneta (M, ADR-21)
-Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
+Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel.
 
 | Mundo | Cada 100 | Minería | Educación | Puerto | Fabricación | Agricultura | Defensa |
 |---|---|---|---|---|---|---|---|
-| Templado (y toda base) | 26 | 100 | 100 | 100 | 100 | 100 | 100 |
-| Oceánico | 18 | 35 | 100 | 80 | 25 | 100 | 60 |
-| Desértico | 18 | 100 | 80 | 100 | 80 | 30 | 100 |
-| Helado | 14 | 70 | 100 | 75 | 60 | 15 | 90 |
-| Volcánico | 12 | 100 | 45 | 60 | 100 | 10 | 85 |
-| Supertierra | 12 | 100 | 80 | 55 | 100 | 70 | 100 |
+| Templado (y toda base) | 26 | 5 | 5 | 5 | 5 | 5 | 5 |
+| Oceánico | 18 | 2 | 5 | 4 | 2 | 5 | 3 |
+| Desértico | 18 | 5 | 4 | 5 | 4 | 2 | 5 |
+| Helado | 14 | 4 | 5 | 4 | 3 | 1 | 5 |
+| Volcánico | 12 | 5 | 2 | 3 | 5 | 1 | 4 |
+| Supertierra | 12 | 5 | 4 | 3 | 5 | 4 | 5 |
 
 - Estación orbital: nivel 1, 2 y 3 al 33, 66 y 99 % de desarrollo, de la raza que habita el planeta. Todos los mundos llegan al nivel 2; al 3, solo los templados y las bases.
   - Refugio: a una nave de su bando que orbita con escudos activos, el daño le llega dividido por 1,5 × nivel (1,5, 3 o 4,5), tanto al casco como a la capa.
@@ -198,7 +200,7 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 ## 8f. Asteroides y naves mineras (M, ADR-25)
 - Un campo de 5 rocas cada 4 sectores, lejos de los planetas. Cada roca guarda 600 a 2.000 t y recupera 20 t cada 10 s.
 - Una nave capitana mina quieta a menos de 500 unidades: 250 t/s, escudos abajo, sin disparar. Moverse lo interrumpe.
-- Un planeta con minería, puerto y fabricación al 25 % o más manda sola una nave (una por planeta, 5 por bando). Carga 500 t a 50 t/s, alcanza 16.000 unidades y deja el mineral en los recursos del planeta.
+- Un planeta con minería, puerto y fabricación en nivel 2 o más manda sola una nave (una por planeta, 5 por bando). Carga 500 t a 50 t/s, alcanza 16.000 unidades y deja el mineral en los recursos del planeta.
 - Con todas las mejoras en el tope de su mundo, también mina planetas deshabitados dentro de la zona de su bando. Respeta 2.000 t. Elige el destino más cercano.
 - Si el planeta cambia de bando, la nave se retira. Destruirla avisa a su bando.
 - Zona de influencia: cada planeta suma `exp(-d²/r²)`, con `r = 4.200 + 3.600 · desarrollo`. Un punto es del bando que más suma, si pasa de 0,3. Es la mancha del radar.
@@ -266,3 +268,4 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-39 (2026-12-26) Más carga.** A pedido. La carga máxima sube un 15 % para disparar y usar el impulso más tiempo; la recarga por segundo y los gastos no cambian, así que llenarla del todo tarda un 15 % más. Entra en `Net.VERSION` 15.
 - **ADR-40 (2026-12-26) Mejoras por niveles.** A pedido: el porcentaje no decía qué se ganaba. Son 20 niveles de 5 % porque así todos los topes de los mundos caen en un nivel entero. La inversión sigue siendo punto a punto. Para atacar alcanza con el 50 % justo; antes había que pasarlo. Educación no hacía nada propio: ahora sube el tributo (`EDUCATION_TAX`).
 - **ADR-42 (2026-12-26) Metas ajustables.** A pedido. Márgenes estimados con 90 partidas entre bots de la 1.7.3 (79 llegaron a 10 min, 56 a 20 y 18 a 40) y puestos por encima de lo típico, porque una persona rinde más. A 40 min los datos son pocos y solo de los que sobrevivieron. El mapa cambia el mineral, los créditos y la población; en las rutas no se vio efecto, ni un efecto claro de la cantidad de rivales en el dinero. Magnate e Imperio suben a 40 min: la mitad de los bots en pie ya los cumplía. Entra en `Net.VERSION` 18.
+- **ADR-43 (2026-12-26) Mejoras de 5 niveles.** A pedido: 20 niveles daban poco cada uno y no se notaban. Reemplaza el reparto de ADR-40. El costo sube por nivel pero suma lo mismo (30.000). Los topes de los mundos se redondean a niveles enteros. Un indeciso nace con nivel 0 o 1 en cada mejora (6 de cada 10 veces, 1). El margen de un cuarto evita que un rasguño apague un nivel. Dos tandas de 40 partidas entre bots de hasta 40 min, contra la 1.9.0: duran más (mediana de 18,7 min contra 13,9) y los Mercaderes siguen ganando la mitad (20 y 20); Corsarios 10 contra 14, Colonos 10 contra 6. Son pocas partidas para afirmar más que eso. Entra en `Net.VERSION` 19.

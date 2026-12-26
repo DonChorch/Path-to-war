@@ -27,7 +27,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Base 1280 × 720, `canvas_items` + `expand`; el HUD se ancla a las esquinas y admite ultrapanorámico.
 - Margen exterior 16 px, separación 8 px, radio 6 px en paneles y 4 px en controles.
 - HUD en arcos compactos: energía, carga y escudo. Armas 1–6 abajo al centro. Radar abajo a la derecha.
-- El panel orbital ocupa un lateral y no tapa el centro del combate. Cada mejora muestra «nivel X de Y» y, debajo, lo que da ahora; el siguiente cambio va en la ayuda.
+- El panel orbital ocupa un lateral y no tapa el centro del combate. Cada mejora muestra «X de Y», lo que da ahora y una casilla por nivel, dorada al máximo; el siguiente cambio va en la ayuda. Cada una tiene su color (`Fx.TINTS`), el mismo en el destello y en su marca sobre el planeta.
 - Íconos: `resources/icons/*.svg`, trazo blanco de 1,9 en cuadrícula de 24, con el color puesto por `Palette`. Un ítem, arma o categoría usa el ícono de su mismo nombre. Se importan con mipmaps.
 - Primero ícono y número; la explicación va al pasar el ratón. Las órdenes conservan una o dos palabras.
 - Trato entre bandos: aliado, escudo verde; neutral, círculo gris; enemigo, espadas rojas. Siempre ícono y color juntos.

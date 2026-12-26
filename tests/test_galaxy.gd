@@ -124,7 +124,7 @@ func test_upgrade_limits() -> void:
 	var town: PlanetState = dock(sim, 10)
 	ship.credits = 100000
 	town.kind = 0
-	town.levels[Rules.Cat.PORT] = 29000.0
+	town.levels[Rules.Cat.PORT] = Rules.LEVEL * 4.9
 	eq(sim.invest(ship, Rules.Cat.PORT, 50000), 1000, "tope 30000 por categoría")
 	eq(sim.invest(ship, Rules.Cat.PORT, 1), 0, "ya completa")
 	eq(sim.invest(ship, 6, 100), 0, "categoría inexistente")
@@ -292,8 +292,34 @@ func test_levels_are_whole_for_every_world() -> void:
 			p.levels[c] = p.world().cap(c)
 			eq(p.level(c), p.top_level(c), "lleno es el último nivel")
 	p.levels[0] = Rules.LEVEL - 1.0
-	eq(p.level(0), 0, "un nivel a medias no cuenta")
-	eq(PlanetState.shield_slots(Rules.SCALE), 5, "cinco escudos al máximo")
+	eq(p.level(0), 1, "un nivel apenas dañado se conserva")
+	eq(p.next_level(0), 1, "y se repara antes de seguir")
+	ok(p.price(0) > 0 and p.price(0) < 10, "por muy poco")
+	p.levels[0] = Rules.LEVEL * 0.7
+	eq(p.level(0), 0, "muy dañado se pierde")
+
+
+func test_each_level_costs_more_and_is_bought_whole() -> void:
+	var sim: GameSim = game()
+	var ship: ShipState = sim.ships[0]
+	var town: PlanetState = dock(sim, 10)
+	town.kind = 0
+	town.levels.fill(0.0)
+	ship.credits = 30000
+	var paid: Array = []
+	for level: int in range(1, 6):
+		var before: int = ship.credits
+		ok(sim.order(0, &"invest", [Rules.Cat.FARMING]), "sube al %d" % level)
+		eq(town.level(Rules.Cat.FARMING), level, "un nivel por compra")
+		paid.append(before - ship.credits)
+	eq(paid, Array(Rules.LEVEL_COST), "cada uno cuesta más; 30.000 en total")
+	ship.credits = 1999
+	ok(not sim.order(0, &"invest", [Rules.Cat.FARMING]), "completa: no se compra")
+	ok(not sim.order(0, &"invest", [Rules.Cat.PORT]), "sin fondos para el nivel, nada")
+	eq(ship.credits, 1999, "y no cobra")
+	eq(sim.invest(ship, Rules.Cat.PORT, 1000), 1000, "la IA puede pagar una parte")
+	near(town.levels[Rules.Cat.PORT], Rules.LEVEL / 2.0, "medio nivel")
+	eq(town.price(Rules.Cat.PORT), 1000, "falta la otra mitad")
 
 
 func test_education_raises_tribute() -> void:

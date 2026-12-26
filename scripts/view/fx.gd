@@ -5,6 +5,8 @@ extends Node2D
 ## Un planeta fue arrasado: `game.gd` pone cámara y sonido.
 signal razed(pos: Vector2)
 signal hold_filled
+## Una mejora de un planeta propio llegó a `level`.
+signal leveled(level: int, top: bool)
 
 const BURSTS: int = 16
 const SHOCKS: int = 4
@@ -17,6 +19,9 @@ const DIG_BEAT: float = 0.6
 const MUZZLE: int = -2
 const STAR: int = -3
 const REMNANT: int = -4
+const BLOOM: int = -5
+## Color de cada `Rules.Cat`, también en las marcas del planeta.
+const TINTS: Array[StringName] = [&"mineral", &"city", &"player", &"rival_e", &"energy", &"shield"]
 
 static var _glow: GradientTexture2D
 
@@ -38,6 +43,8 @@ var _dig_t: float = 0.0
 ## Última población vista de cada planeta y último minuto de tributos: así salta solo lo que se gana.
 var _people: PackedFloat32Array = []
 var _taxed: int = 0
+## Último nivel visto de cada mejora: `planeta * mejoras + mejora`.
+var _levels: PackedInt32Array = []
 
 
 ## Mancha de luz suave, para halos y chispas.
@@ -65,6 +72,8 @@ func setup(world: WorldView) -> void:
 	_cargo = world.sim.ships[world.sim.me].cargo
 	for p: PlanetState in world.sim.planets:
 		_people.append(p.population)
+		for c: int in p.levels.size():
+			_levels.append(p.level(c))
 	_taxed = int(world.sim.time) / Rules.TAX_TURN
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -163,6 +172,23 @@ func nuke(pos: Vector2, p: PlanetState) -> void:
 	_nukes.append({"planet": p.id, "age": 0.0, "before": p.population, "fallen": p.ruin_t > 0.0 or p.empire == 0})
 
 
+## Un planeta propio sube de nivel: destello, dos anillos y su nombre en grande. Al máximo, además una estrella dorada.
+func level_up(p: PlanetState, category: int, level: int) -> void:
+	var top: bool = level == p.top_level(category)
+	var color: Color = Palette.color(TINTS[category])
+	var size: float = WorldView.disc_radius(p) * (1.7 + 0.18 * level)
+	# Comprar rápido no amontona carteles ni destellos: queda el último.
+	_pops = _pops.filter(func(note: Dictionary) -> bool: return not note["big"] or note["pos"] != p.pos)
+	_rings = _rings.filter(func(ring: Dictionary) -> bool: return ring["weapon"] != BLOOM or ring["pos"] != p.pos)
+	_rings.append({"pos": p.pos, "size": size, "color": color, "age": 0.0, "weapon": BLOOM, "turn": randf() * TAU, "rate": 0.75})
+	for i: int in 1 + level / 2:
+		_sparks(p.pos, 90.0 + 35.0 * i, color if i != 1 else Palette.color(&"text"))
+	if top:
+		_rings.append({"pos": p.pos, "size": size * 1.3, "color": Palette.color(&"mineral"), "age": 0.0, "weapon": STAR, "turn": randf() * TAU, "rate": 0.6})
+	pop(p.pos, "¡%s %s!" % [Catalog.CATEGORIES[category], "MÁX" if top else str(level)], Palette.color(&"mineral") if top else color.lightened(0.25), true, StringName((Rules.Cat.keys()[category] as String).to_lower()))
+	leveled.emit(level, top)
+
+
 func _sparks(pos: Vector2, size: float, color: Color) -> void:
 	var burst: GPUParticles2D = _bursts[_next]
 	_places[_next] = pos
@@ -216,6 +242,7 @@ func refresh(dt: float) -> void:
 	_pops = _pops.filter(func(note: Dictionary) -> bool: return note["age"] < 1.0)
 	_watch_hold(dt)
 	_watch_planets()
+	_watch_levels()
 	queue_redraw()
 	_text.queue_redraw()
 
@@ -262,6 +289,25 @@ func _watch_planets() -> void:
 	_taxed = maxi(_taxed, minute)
 
 
+## Niveles que suben o se pierden en los planetas propios a la vista.
+func _watch_levels() -> void:
+	var sim: GameSim = _world.sim
+	var me: ShipState = sim.ships[sim.me]
+	for p: PlanetState in sim.planets:
+		var lost: PackedStringArray = []
+		var shown: bool = not me.eliminated and p.visited & 1 << me.id and (sim.side_of(p) == me.side or me.orbit == p.id) and _world.to_view(p.pos).length() <= _world.view_reach()
+		for c: int in p.levels.size():
+			var spot: int = p.id * p.levels.size() + c
+			var level: int = p.level(c)
+			if shown and level > _levels[spot]:
+				level_up(p, c, level)
+			elif shown and level < _levels[spot]:
+				lost.append("%s %d" % [Catalog.CATEGORIES[c], level])
+			_levels[spot] = level
+		if not lost.is_empty():
+			pop(p.pos + Vector2(0.0, p.reach()), "Baja: " + (lost[0] if lost.size() == 1 else "%d mejoras" % lost.size()), Palette.color(&"alert"), false, &"upgrades")
+
+
 func _draw() -> void:
 	for ring: Dictionary in _rings:
 		_draw_ring(ring, _world.to_view(ring["pos"]))
@@ -288,6 +334,17 @@ func _draw_ring(ring: Dictionary, at: Vector2) -> void:
 				var base: Vector2 = way.orthogonal() * full * 0.03 * left
 				draw_primitive(PackedVector2Array([at + base, at + way * reach, at - base]), PackedColorArray([Color(pale, 0.7 * left * left)]), PackedVector2Array())
 			draw_arc(at, size * 1.1, 0.0, TAU, 72, Color(color, 0.8 * left), 1.0 + 7.0 * left, true)
+			return
+		BLOOM:
+			# Dos anillos seguidos y rayos que se abren desde el planeta.
+			var burst: float = left * left
+			halo(self, at, full * (0.9 + 0.5 * (1.0 - left)), Color(pale, 0.6 * burst * Settings.shake))
+			for i: int in 14:
+				var way: Vector2 = Vector2.from_angle(turn + TAU * i / 14.0 + 0.5 * (1.0 - left))
+				draw_line(at + way * full * 0.55, at + way * (full * 0.55 + size * (0.75 if i % 2 else 0.45)), Color(pale, 0.55 * burst), 0.5 + 3.0 * left, true)
+			draw_arc(at, size * 1.15, 0.0, TAU, 72, Color(color, left), 1.0 + 6.0 * left, true)
+			var late: float = maxf(float(ring["age"]) - 0.18, 0.0) / 0.82
+			draw_arc(at, full * 1.15 * (1.0 - pow(1.0 - late, 3.0)), 0.0, TAU, 72, Color(pale, 0.7 * left * minf(late * 8.0, 1.0)), 1.0 + 2.0 * left, true)
 			return
 		REMNANT:
 			# Entra de a poco: primero manda el destello.
@@ -338,9 +395,9 @@ func _draw_pops() -> void:
 	for note: Dictionary in _pops:
 		var at: Vector2 = _world.to_view(note["pos"]) - Vector2(0.0, 44.0 + 34.0 * float(note["age"]))
 		var color := Color(note["color"], minf(4.0 - 4.0 * float(note["age"]), 1.0))
-		var half: float = _write(theme, 1.9 if note["big"] else 0.8, at, note["text"], color)
+		var half: float = _write(theme, 0.8 if not note["big"] else (1.9 if note["icon"] == &"" else 1.15), at, note["text"], color)
 		if note["icon"] != &"":
-			_text.draw_texture_rect(Ui.icon(note["icon"]), Rect2(at + Vector2(-half - 23.0, -15.0), Vector2(18.0, 18.0)), false, color)
+			_text.draw_texture_rect(Ui.icon(note["icon"]), Rect2(at + (Vector2(-half - 36.0, -23.0) if note["big"] else Vector2(-half - 23.0, -15.0)), Vector2.ONE * (28.0 if note["big"] else 18.0)), false, color)
 	var told: Array[int] = []
 	for hit: Dictionary in _nukes:
 		var p: PlanetState = _world.sim.planets[hit["planet"]]

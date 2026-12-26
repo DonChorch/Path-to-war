@@ -25,8 +25,14 @@ const CAPTAINS: int = 6
 const MAX_SHIPS: int = 96
 const EMPIRES: int = 12
 const SCALE: float = 30000.0
-## Puntos (y créditos) de cada nivel de una mejora: 20 niveles en total.
-const LEVEL: float = SCALE / 20.0
+## Puntos de cada nivel de una mejora, y créditos que cuesta llegar a cada uno desde el anterior.
+const LEVEL: float = SCALE / 5.0
+const LEVEL_COST: PackedInt32Array = [2000, 4000, 6000, 8000, 10000]
+## Parte de un nivel que puede faltar por daños sin perderlo.
+const LEVEL_SLACK: float = 0.25
+## Energía que recarga el puerto por nivel, y tributo que suma Educación.
+const PORT_ENERGY: float = 1200.0
+const EDUCATION_TAX: float = 0.2
 
 const SPEED_UNIT: float = 256.0
 const MAX_NOTCH: float = 10.0
@@ -147,7 +153,7 @@ const LEADER_BOUNTY: int = 500000
 const CAPTAIN_BOUNTY: int = 100000
 
 ## Flotas: requisitos para atacar, tamaño, coste y comportamiento.
-const FLEET_MIN_LEVEL: float = SCALE / 2.0
+const FLEET_MIN_LEVEL: int = 3
 const FLEET_MIN_POPULATION: float = 2000.0
 ## Escoltas que acompañan al crucero, como máximo.
 const FLEET_ESCORTS: int = 4
@@ -185,7 +191,7 @@ const ASTEROID_REGROWTH: float = 20.0
 const ASTEROID_RATE: float = 250.0
 const MINER_RATE: float = 50.0
 ## Nivel de minería, fábricas y puerto que necesita un planeta para tener nave minera.
-const MINER_MIN_LEVEL: float = SCALE / 4.0
+const MINER_MIN_LEVEL: int = 2
 const MINER_HOLD: float = 500.0
 const MINER_ENERGY: float = 800.0
 const MINER_RANGE: float = 16000.0
@@ -269,8 +275,6 @@ const BUILDER_RING: float = 900.0
 
 const PLANET_TURN: int = 10
 const TAX_TURN: int = 60
-## Tributo que suma Educación al máximo: 1 es el doble.
-const EDUCATION_TAX: float = 1.0
 const SCORE_PER_PLANET: float = 2000.0
 
 ## Lado del mundo de la partida en curso; lo fija `GameSim`.

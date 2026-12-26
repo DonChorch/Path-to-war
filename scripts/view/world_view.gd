@@ -85,6 +85,9 @@ func paint_planet(id: int) -> void:
 	material_.set_shader_parameter(&"dead", 1.0 if p.ruin_t > 0.0 else 0.35 * float(p.empire == 0))
 	material_.set_shader_parameter(&"lamps", Palette.color(&"city"))
 	material_.set_shader_parameter(&"steel", Palette.color(&"hull"))
+	material_.set_shader_parameter(&"crop", Palette.color(Fx.TINTS[Rules.Cat.FARMING]))
+	material_.set_shader_parameter(&"forge", Palette.color(Fx.TINTS[Rules.Cat.MANUFACTURING]))
+	material_.set_shader_parameter(&"ore", Palette.color(Fx.TINTS[Rules.Cat.MINING]))
 
 
 ## Radio del disco que se ve, en píxeles.
@@ -130,6 +133,11 @@ func refresh(dt: float, center: Vector2) -> void:
 		_peak[p.id] = maxf(_peak.get(p.id, 0.0), p.population) if p.empire > 0 else 0.0
 		_discs[p.id].position = to_view(p.pos) - _discs[p.id].size / 2.0
 		(_discs[p.id].material as ShaderMaterial).set_shader_parameter(&"urban", urbanity(p))
+		# Marcas de cada mejora: x minería, y educación, z fabricación, w agricultura. Puerto y defensa van en órbita.
+		var marks := Vector4.ZERO
+		if p.empire > 0:
+			marks = Vector4(p.level(Rules.Cat.MINING), p.level(Rules.Cat.EDUCATION), p.level(Rules.Cat.MANUFACTURING), p.level(Rules.Cat.FARMING)) / Rules.LEVEL_COST.size()
+		(_discs[p.id].material as ShaderMaterial).set_shader_parameter(&"marks", marks)
 		var look: ShaderMaterial = _discs[p.id].material
 		look.set_shader_parameter(&"ember", clampf(p.ruin_t / 8.0, 0.0, 1.0))
 		if _burns.has(p.id):
@@ -284,6 +292,8 @@ func _draw_planet(p: PlanetState, at: Vector2) -> void:
 		return
 	draw_emblem(self, at + Vector2(0.0, -ring - 13.0), 5.0, sim.owner_of(p), sim.head_of(sim.side_of(p)))
 	if p.empire > 0:
+		_draw_port(p, at)
+		_draw_guard(p, at)
 		_draw_people(p, at + Vector2(0.0, -ring - 30.0))
 		_draw_crew(p, at + Vector2(0.0, -ring - 66.0))
 	for i: int in p.shields:
@@ -335,6 +345,36 @@ func _draw_traffic(p: PlanetState, at: Vector2) -> void:
 		if sin(turn) < 0.0 and spot.length() < p.radius * 6.2:
 			continue
 		draw_circle(at + spot, 1.1, Palette.color(&"city", 0.9))
+
+
+## Puerto: naves que entran y salen, dos por nivel.
+func _draw_port(p: PlanetState, at: Vector2) -> void:
+	var tint: Color = Palette.color(Fx.TINTS[Rules.Cat.PORT])
+	var near: float = disc_radius(p) * 0.9
+	for i: int in p.level(Rules.Cat.PORT) * 2:
+		var trip: float = fposmod(_clock * (0.10 + 0.015 * (i % 4)) + i * 0.37, 1.0)
+		var way: Vector2 = Vector2.from_angle(i * 2.4 + p.id + trip * 0.7)
+		# La mitad llega y la mitad se va.
+		var far: float = trip if i % 2 == 0 else 1.0 - trip
+		var spot: Vector2 = at + way * (near + far * far * 78.0)
+		var course: Vector2 = way if i % 2 == 0 else -way
+		var shine: float = sin(trip * PI)
+		draw_line(spot - course * 13.0, spot, Color(tint, 0.55 * shine), 1.5, true)
+		draw_circle(spot, 2.0, Color(tint.lightened(0.6), shine))
+
+
+## Defensa: un satélite armado por nivel.
+func _draw_guard(p: PlanetState, at: Vector2) -> void:
+	var count: int = p.level(Rules.Cat.DEFENSE)
+	var tint: Color = Palette.color(Fx.TINTS[Rules.Cat.DEFENSE])
+	for i: int in count:
+		var turn: float = _clock * -0.16 + TAU * i / count + p.id
+		var spot: Vector2 = at + Vector2.from_angle(turn) * (disc_radius(p) + 11.0)
+		draw_set_transform(spot, turn)
+		draw_rect(Rect2(-2.5, -8.0, 5.0, 16.0), Color(tint, 0.55))
+		draw_rect(Rect2(-3.5, -3.0, 7.0, 6.0), Palette.color(&"hull").lightened(0.2))
+		draw_circle(Vector2(4.5, 0.0), 1.6 + 0.5 * sin(_clock * 3.0 + i), tint.lightened(0.5))
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_lane(trader: ShipState) -> void:

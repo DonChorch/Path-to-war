@@ -25,16 +25,16 @@ func test_only_developed_and_populated_planets_attack() -> void:
 	var base: PlanetState = sim.planets[0]
 	for c: int in base.levels.size():
 		base.levels.fill(Rules.SCALE)
-		base.levels[c] = Rules.SCALE / 2.0 - 1.0
-		ok(not sim.attack_planet(sim.ships[0], 1), "%s por debajo del nivel 10 no alcanza" % Catalog.CATEGORIES[c])
-	base.levels.fill(Rules.SCALE / 2.0)
+		base.levels[c] = Rules.LEVEL * 2.0
+		ok(not sim.attack_planet(sim.ships[0], 1), "%s por debajo del nivel 3 no alcanza" % Catalog.CATEGORIES[c])
+	base.levels.fill(Rules.LEVEL * 3.0)
 	base.population = 1999.0
 	ok(not sim.attack_planet(sim.ships[0], 1), "con 1.999 habitantes no")
 	base.population = 2000.0
 	ok(sim.fleet_ready(sim.ships[0]), "lista")
-	eq(sim.fleet_cost(base), 36000, "defensa en nivel 10: crucero y 2 escoltas")
+	eq(sim.fleet_cost(base), 44000, "defensa en nivel 3: crucero y 3 escoltas")
 	ok(sim.attack_planet(sim.ships[0], 1), "con 2.000 sí")
-	eq(sim.ships[0].credits, 1000000 - 36000, "se paga entera")
+	eq(sim.ships[0].credits, 1000000 - 44000, "se paga entera")
 	ok(not sim.attack_planet(sim.ships[0], 1), "el hangar queda vacío un rato")
 
 
@@ -142,6 +142,6 @@ func test_worlds_limit_growth() -> void:
 	var base: PlanetState = sim.planets[0]
 	base.kind = 1
 	base.levels.fill(0.0)
-	eq(sim.invest(sim.ships[0], Rules.Cat.MANUFACTURING, 50000), 7500, "un mundo de agua no pasa del 25 % en industria")
+	eq(sim.invest(sim.ships[0], Rules.Cat.MANUFACTURING, 50000), 6000, "un mundo de agua no pasa del nivel 2 en industria")
 	eq(sim.invest(sim.ships[0], Rules.Cat.MANUFACTURING, 50000), 0, "ni aunque se insista")
 	eq(sim.invest(sim.ships[0], Rules.Cat.FARMING, 50000), 30000, "pero cultiva sin límite")

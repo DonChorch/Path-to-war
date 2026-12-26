@@ -61,7 +61,7 @@ func test_planet_sends_a_miner_and_stores_the_ore() -> void:
 	home.resources = 5000.0
 	home.levels[Rules.Cat.PORT] = 100.0
 	ok(not MinerAI.launch(sim, home), "sin puerto no sale")
-	home.levels[Rules.Cat.PORT] = Rules.MINER_MIN_LEVEL
+	home.levels[Rules.Cat.PORT] = Rules.MINER_MIN_LEVEL * Rules.LEVEL
 	ok(MinerAI.launch(sim, home), "con todo, sale")
 	ok(not MinerAI.launch(sim, home), "una por planeta")
 	var miner: ShipState = MinerAI.miner_of(sim, home)
@@ -87,7 +87,7 @@ func test_only_maxed_planets_mine_empty_worlds_in_their_zone() -> void:
 		if p != empty and p.empire == 0:
 			p.resources = 0.0
 	eq(sim.influence_at(empty.pos), 0, "en zona propia")
-	home.levels[Rules.Cat.EDUCATION] -= 500.0
+	home.levels[Rules.Cat.EDUCATION] -= Rules.LEVEL
 	ok(not MinerAI.launch(sim, home), "sin estar al máximo no")
 	home.levels[Rules.Cat.EDUCATION] = Rules.SCALE
 	ok(MinerAI.launch(sim, home), "al máximo sí")

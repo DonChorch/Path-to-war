@@ -7,7 +7,7 @@ extends RefCounted
 ## Con minería, fábricas y puerto suficientes, el planeta construye su nave.
 static func equipped(p: PlanetState) -> bool:
 	for c: int in [Rules.Cat.MINING, Rules.Cat.MANUFACTURING, Rules.Cat.PORT]:
-		if p.levels[c] < Rules.MINER_MIN_LEVEL:
+		if p.level(c) < Rules.MINER_MIN_LEVEL:
 			return false
 	return true
 
@@ -15,7 +15,7 @@ static func equipped(p: PlanetState) -> bool:
 ## ¿Llegó cada mejora hasta donde su mundo lo permite?
 static func maxed(p: PlanetState) -> bool:
 	for c: int in p.levels.size():
-		if p.levels[c] < p.world().cap(c) - 1.0:
+		if p.level(c) < p.top_level(c):
 			return false
 	return true
 

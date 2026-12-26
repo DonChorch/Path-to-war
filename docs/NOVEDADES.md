@@ -1,6 +1,15 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.10.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Mejoras de 5 niveles:** cada planeta tiene menos niveles y cada uno se nota mucho más. El primero cuesta 2.000 créditos y el último 10.000. Se compran con un solo botón.
+- **Se ven en el planeta:** campos por Agricultura, campus iluminados por Educación, fábricas encendidas por Fabricación, excavaciones por Minería, naves que entran y salen por Puerto y satélites por Defensa.
+- **Se festejan:** al subir de nivel el planeta destella, suena más agudo cada vez y, al llegar al máximo, brilla en dorado.
+- **Bombas:** un ataque fuerte hace perder niveles y se nota en el planeta. Un daño leve se repara por poco.
+- **Minería:** al máximo repone 5 t cada 10 segundos; antes, 3.
+
 ## 1.9.0
 Todos los jugadores de una sala necesitan esta versión.
 

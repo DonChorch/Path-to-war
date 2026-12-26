@@ -71,6 +71,11 @@ func _ready() -> void:
 	fx.hold_filled.connect(func() -> void:
 		sfx.play(&"coin")
 		hud.notify("Bodega llena: vende el mineral", &"mineral"))
+	fx.leveled.connect(func(level: int, top: bool) -> void:
+		# Cada nivel suena más agudo que el anterior.
+		sfx.play(&"colony", 0.9, 0.8 + 0.12 * level)
+		if top:
+			sfx.play(&"warp", 0.5, 1.5))
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.color = Palette.color(&"text", 0.0)

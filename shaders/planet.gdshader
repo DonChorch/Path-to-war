@@ -7,6 +7,11 @@ uniform vec4 lamps : source_color;
 uniform vec4 steel : source_color;
 uniform float seed = 0.0;
 uniform float dead = 0.0;
+// Mejoras del planeta, de 0 a 1: minería, educación, fabricación y agricultura.
+uniform vec4 marks = vec4(0.0);
+uniform vec4 crop : source_color;
+uniform vec4 forge : source_color;
+uniform vec4 ore : source_color;
 uniform float urban = 0.0;
 // Tipo de mundo, de 0 a 1.
 uniform float water = 0.5;
@@ -114,6 +119,27 @@ void fragment() {
 	roofs *= 1.0 - 0.45 * roads;
 	c = mix(c, roofs, city * 0.92);
 
+	// Marcas de las mejoras: cada nivel cubre más superficie, siempre sobre los mismos lugares.
+	float lived = 1.0 - dead;
+	float field = fbm(home * 2.9 + 17.0);
+	float farm = smoothstep(0.0, 0.03, field - mix(0.68, 0.46, marks.w)) * step(0.01, marks.w) * lived;
+	float rows = 0.72 + 0.28 * step(0.5, fract((uv.x + uv.y * step(0.5, hash2(floor(uv * 4.0)))) * 9.0));
+	float plot = 0.7 + 0.5 * hash2(floor(uv * 4.0) + 3.0);
+	c = mix(c, crop.rgb * vec3(0.55, 0.8, 0.45) * rows * plot, farm * 0.85);
+	vec2 yard = uv * 3.1 + 0.37;
+	vec2 cell = floor(yard);
+	vec2 spot = fract(yard) - 0.5 - 0.22 * (vec2(hash2(cell + 1.0), hash2(cell + 2.0)) - 0.5);
+	float pick = hash2(cell + 5.0);
+	float gap = length(spot);
+	// Minas y fábricas ocupan celdas distintas.
+	float dug = step(pick, 0.42 * marks.x) * lived;
+	float pit = dug * (1.0 - smoothstep(0.26, 0.3, gap));
+	float rim = dug * smoothstep(0.2, 0.27, gap) * (1.0 - smoothstep(0.3, 0.36, gap));
+	c = mix(c, ore.rgb * (0.18 + 0.14 * step(0.5, fract(gap * 14.0))), pit * 0.9);
+	float works = step(1.0 - 0.42 * marks.z, pick) * lived;
+	float block = works * (1.0 - smoothstep(0.24, 0.27, max(abs(spot.x), abs(spot.y))));
+	c = mix(c, steel.rgb * 0.45, block * 0.85);
+
 	float clouds = smoothstep(0.52, 0.72, 0.12 * (water - 0.5) + fbm(home * 2.8 + vec3(TIME * 0.02, 0.0, 3.0))) * (1.0 - dead) * (1.0 - 0.75 * urban);
 	c = mix(c, vec3(0.92, 0.95, 1.0), clouds * 0.7);
 	c *= 0.07 + 1.15 * light;
@@ -125,7 +151,14 @@ void fragment() {
 	float busy = smoothstep(0.35, 0.7, noise(home * 6.0 + 1.0));
 	float windows = lamp * step(0.35, hash2(floor(lot))) * (0.25 + busy) + busy * 0.22;
 	float glow = city * (roads * 0.85 + rings * 1.2 + windows) * (0.12 + 1.05 * night);
-	c += lamps.rgb * glow * (1.0 - 0.6 * clouds);
+	c += lamps.rgb * glow * (1.0 - 0.6 * clouds) * (1.0 + 0.8 * marks.y);
+	// Educación: campus que brillan también de día. Las fábricas laten y las minas dejan ver la veta.
+	vec2 campus = uv * 4.3 + 0.11;
+	float bright = step(hash2(floor(campus) + 7.0), 0.4 * marks.y) * lived * exp(-pow(length(fract(campus) - 0.5) * 6.0, 2.0));
+	c += lamps.rgb * bright * (0.9 + 0.8 * night) * (1.0 - 0.5 * clouds);
+	float vents = block * (1.0 - smoothstep(0.05, 0.14, length(abs(spot) - 0.11)));
+	c += forge.rgb * (vents * 1.6 + works * exp(-gap * gap * 14.0) * 0.35) * (0.8 + 0.2 * sin(TIME * 2.0 + pick * 40.0));
+	c += ore.rgb * rim * 0.55;
 	c += lamps.rgb * pow(1.0 - z, 2.5) * night * urban * 0.5;
 	c += lava.rgb * crack * ember * (0.55 + 0.35 * sin(TIME * 1.3 + ground * 20.0));
 	if (hit_age >= 0.0) {

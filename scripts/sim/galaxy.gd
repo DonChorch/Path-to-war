@@ -44,7 +44,7 @@ static func generate(rng: RandomNumberGenerator, captains: int, map_size: int) -
 		planets[i].empire = rng.randi_range(captains + 1, Rules.EMPIRES)
 		planets[i].population = rng.randi_range(1000, 2999)
 		for c: int in planets[i].levels.size():
-			planets[i].levels[c] = minf(rng.randi_range(0, 7499), planets[i].world().cap(c))
+			planets[i].levels[c] = Rules.LEVEL if rng.randi_range(0, 7499) >= 3000 else 0.0
 	return planets
 
 

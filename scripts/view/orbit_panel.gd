@@ -32,6 +32,8 @@ var _repay: Button
 var _tabs: TabContainer
 var _shop: Array[Dictionary] = []
 var _upgrades: Array[Dictionary] = []
+## Relleno de las casillas de una mejora completa.
+var _gold: StyleBoxFlat
 var _offers: Array[Button] = []
 var _routes: Array[Button] = []
 var _trade_note: Label
@@ -54,7 +56,7 @@ func setup(game: GameSim) -> void:
 	_title = Ui.label("", &"LabelHeading")
 	column.add_child(_title)
 	_tabs = TabContainer.new()
-	_tabs.custom_minimum_size.y = 330.0
+	_tabs.custom_minimum_size.y = 374.0
 	column.add_child(_tabs)
 	_build_planet()
 	_build_upgrades()
@@ -146,6 +148,8 @@ func _build_planet() -> void:
 
 func _build_upgrades() -> void:
 	var box: VBoxContainer = _page("Mejoras")
+	_gold = get_theme_stylebox(&"fill", &"ProgressBar").duplicate()
+	_gold.bg_color = Palette.color(&"mineral")
 	for c: int in Catalog.CATEGORIES.size():
 		var head := HBoxContainer.new()
 		head.add_child(Ui.picture(StringName((Rules.Cat.keys()[c] as String).to_lower()), 22.0, &"player"))
@@ -157,18 +161,23 @@ func _build_upgrades() -> void:
 		words.add_child(name_)
 		words.add_child(effect)
 		head.add_child(words)
-		var buttons: Array[Button] = []
-		for amount: int in [int(Rules.LEVEL), int(Rules.LEVEL) * 10]:
-			var node: Button = Ui.button("+%s" % Ui.number(amount), func() -> void: _act(&"invest", [c, amount], &"coin"))
-			head.add_child(node)
-			buttons.append(node)
+		var buy: Button = Ui.button("", func() -> void: _act(&"invest", [c], &"coin"))
+		buy.custom_minimum_size.x = 132.0
+		head.add_child(buy)
 		box.add_child(head)
-		var bar := ProgressBar.new()
-		bar.max_value = Rules.SCALE
-		bar.show_percentage = false
-		bar.custom_minimum_size.y = 6.0
-		box.add_child(bar)
-		_upgrades.append({"name": name_, "bar": bar, "buttons": buttons, "head": head, "effect": effect})
+		# Una casilla por nivel; las dañadas quedan a medio llenar.
+		var cells := HBoxContainer.new()
+		cells.add_theme_constant_override(&"separation", 4)
+		for _i: int in Rules.LEVEL_COST.size():
+			var cell := ProgressBar.new()
+			cell.max_value = 1.0
+			cell.step = 0.01
+			cell.show_percentage = false
+			cell.custom_minimum_size.y = 6.0
+			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cells.add_child(cell)
+		box.add_child(cells)
+		_upgrades.append({"name": name_, "cells": cells, "buy": buy, "head": head, "effect": effect})
 
 
 func _build_trade() -> void:
@@ -286,40 +295,58 @@ func _build_fleets() -> void:
 		_yards.append(yard)
 
 
-## Lo que da una mejora con estos puntos.
-func _effect(category: int, points: float) -> String:
+## Lo que da una mejora en este nivel.
+func _effect(category: int, level: int) -> String:
 	match category:
 		Rules.Cat.MINING:
-			return "Repone %d t cada %d s" % [PlanetState.ore_gain(points), Rules.PLANET_TURN]
+			return "Repone %d t cada %d s" % [level, Rules.PLANET_TURN]
 		Rules.Cat.EDUCATION:
-			return "+%d %% de tributo" % (Rules.EDUCATION_TAX * points * 100.0 / Rules.SCALE)
+			return "+%d %% de tributo" % roundi(Rules.EDUCATION_TAX * level * 100.0)
 		Rules.Cat.PORT:
-			return "Recarga hasta %s de energía" % Ui.number(points * 5999.0 / Rules.SCALE)
+			return "Recarga %s de energía" % Ui.number(Rules.PORT_ENERGY * level)
 		Rules.Cat.MANUFACTURING:
-			return "La tienda repone al %d %%" % (points * 100.0 / Rules.SCALE)
+			return "La tienda repone al %d %%" % roundi(level * Rules.LEVEL * 100.0 / Rules.SCALE)
 		Rules.Cat.FARMING:
-			return "Hasta %s habitantes" % Ui.number(points * Rules.MAX_POPULATION / Rules.SCALE)
+			return "Hasta %s habitantes" % Ui.number(level * Rules.LEVEL / Rules.SCALE * Rules.MAX_POPULATION)
 		Rules.Cat.DEFENSE:
-			var shields: int = PlanetState.shield_slots(points)
-			var escorts: int = PlanetState.escorts(points)
-			return "%d escudo%s · %d escolta%s" % [shields, "" if shields == 1 else "s", escorts, "" if escorts == 1 else "s"]
+			return "%d escudo%s de planeta" % [level, "" if level == 1 else "s"]
 	return ""
 
 
-## El primer nivel que cambia el efecto, o vacío si este mundo ya no da más.
-func _next_effect(p: PlanetState, category: int) -> String:
-	for level: int in range(p.level(category) + 1, p.top_level(category) + 1):
-		var better: String = _effect(category, level * Rules.LEVEL)
-		if better != _effect(category, p.levels[category]):
-			return "\nEn nivel %d: %s." % [level, better.to_lower()]
-	return ""
+func _refresh_upgrade(p: PlanetState, c: int) -> void:
+	var row: Dictionary = _upgrades[c]
+	var level: int = p.level(c)
+	var top: int = p.top_level(c)
+	var next: int = p.next_level(c)
+	var price: int = p.price(c)
+	var gold: Color = Palette.color(&"mineral")
+	(row["name"] as Label).text = "%s · %d de %d" % [Catalog.CATEGORIES[c], level, top]
+	(row["name"] as Label).modulate = gold if level == top else Palette.color(&"text")
+	(row["effect"] as Label).text = _effect(c, level)
+	for i: int in Rules.LEVEL_COST.size():
+		var cell: ProgressBar = (row["cells"] as Control).get_child(i)
+		cell.visible = i < top
+		cell.value = p.levels[c] / Rules.LEVEL - i
+		if level == top:
+			cell.add_theme_stylebox_override(&"fill", _gold)
+		else:
+			cell.remove_theme_stylebox_override(&"fill")
+	var help: String = Catalog.CATEGORY_HELP[c]
+	if next > level:
+		help += "\nEn nivel %d: %s." % [next, _effect(c, next).to_lower()]
+	help += "\nSube el desarrollo y gana afinidad con el planeta."
+	(row["head"] as Control).tooltip_text = help
+	var buy: Button = row["buy"]
+	buy.text = "Al máximo" if price == 0 else ("Nivel %d · %s" if next > level else "Reparar %d · %s") % [next, Ui.number(price)]
+	buy.tooltip_text = help
+	buy.disabled = not sim.can_invest(ship, p) or ship.loan > 0 or price == 0 or ship.credits < price
 
 
 ## Lo que le falta al planeta para poder atacar, o vacío.
 func _attack_gaps(p: PlanetState) -> PackedStringArray:
 	var gaps: PackedStringArray = []
 	for c: int in p.levels.size():
-		if p.levels[c] < Rules.FLEET_MIN_LEVEL:
+		if p.level(c) < Rules.FLEET_MIN_LEVEL:
 			gaps.append("%s (nivel %d)" % [Catalog.CATEGORIES[c], p.level(c)])
 	if p.population < Rules.FLEET_MIN_POPULATION:
 		gaps.append("%s habitantes" % Ui.number(p.population))
@@ -332,7 +359,7 @@ func _refresh_fleets(p: PlanetState) -> void:
 	var escorts: String = "1 escolta" if sim.fleet_size(p) == 1 else "%d escoltas" % sim.fleet_size(p)
 	var blocked: PackedStringArray = []
 	for c: int in Catalog.CATEGORIES.size():
-		if p.world().cap(c) < Rules.FLEET_MIN_LEVEL:
+		if p.top_level(c) < Rules.FLEET_MIN_LEVEL:
 			blocked.append(Catalog.CATEGORIES[c])
 	_fleet_art.visible = p.empire > 0
 	if p.empire > 0:
@@ -342,9 +369,9 @@ func _refresh_fleets(p: PlanetState) -> void:
 	elif not mine:
 		_fleet_note.text = "Solo mandas las flotas de los planetas de tu facción."
 	elif not blocked.is_empty():
-		_fleet_note.text = "Solo defiende (crucero y %s). Un mundo %s no llega al nivel %d en %s." % [escorts, p.world().title.to_lower(), Rules.FLEET_MIN_LEVEL / Rules.LEVEL, " ni ".join(blocked)]
+		_fleet_note.text = "Solo defiende (crucero y %s). Un mundo %s no llega al nivel %d en %s." % [escorts, p.world().title.to_lower(), Rules.FLEET_MIN_LEVEL, " ni ".join(blocked)]
 	elif not sim.can_attack(p):
-		_fleet_note.text = "Solo defiende (crucero y %s). Para atacar, todas las mejoras en nivel %d y %s habitantes. Falta: %s." % [escorts, Rules.FLEET_MIN_LEVEL / Rules.LEVEL, Ui.number(Rules.FLEET_MIN_POPULATION), ", ".join(_attack_gaps(p))]
+		_fleet_note.text = "Solo defiende (crucero y %s). Para atacar, todas las mejoras en nivel %d y %s habitantes. Falta: %s." % [escorts, Rules.FLEET_MIN_LEVEL, Ui.number(Rules.FLEET_MIN_POPULATION), ", ".join(_attack_gaps(p))]
 	elif p.fleet_t > 0.0:
 		_fleet_note.text = "Hangar vacío y sin defensa: otra flota en %s." % Ui.clock(p.fleet_t)
 	elif ready:
@@ -387,7 +414,7 @@ func _refresh_sphere() -> void:
 	if busy:
 		_sphere_note.text = "Tu esfera va en %s. Otra flota la repara y, si llega durante la obra, la adelanta %s. " % [Dyson.NAMES[own], Ui.clock(Dyson.build_time(sim) * Rules.SPHERE_RUSH)]
 	if ready.is_empty():
-		_sphere_note.text += "Ningún planeta tuyo está listo: pide todas las mejoras en nivel 10 y " + Ui.number(Rules.FLEET_MIN_POPULATION) + " habitantes."
+		_sphere_note.text += "Ningún planeta tuyo está listo: pide todas las mejoras en nivel 3 y " + Ui.number(Rules.FLEET_MIN_POPULATION) + " habitantes."
 	elif not Dyson.open_to(sim, ship.side, _sun.selected):
 		_sphere_note.text += "Ese sol ya tiene dueño."
 	else:
@@ -457,7 +484,7 @@ func _refresh(p: PlanetState) -> void:
 		var miner: Control = _values[&"mining"].get_parent()
 		miner.visible = own
 		_values[&"mining"].text = _miner_state(p)
-		miner.tooltip_text = "Nave minera: trae mineral de los asteroides.\nPide minería, puerto y fabricación en nivel %d. Con todo al máximo,\ntambién mina planetas vacíos de tu zona." % (Rules.MINER_MIN_LEVEL / Rules.LEVEL)
+		miner.tooltip_text = "Nave minera: trae mineral de los asteroides.\nPide minería, puerto y fabricación en nivel %d. Con todo al máximo,\ntambién mina planetas vacíos de tu zona." % Rules.MINER_MIN_LEVEL
 	_facts.tooltip_text = "%s\nCada mejora llega hasta donde el mundo lo permite." % p.world().summary
 	_face.visible = p.empire > 0
 	if p.empire > 0:
@@ -486,14 +513,7 @@ func _refresh(p: PlanetState) -> void:
 	_refresh_fleets(p)
 	_refresh_sphere()
 	for c: int in _upgrades.size():
-		(_upgrades[c]["name"] as Label).text = "%s · nivel %d de %d" % [Catalog.CATEGORIES[c], p.level(c), p.top_level(c)]
-		(_upgrades[c]["bar"] as ProgressBar).max_value = p.world().cap(c)
-		(_upgrades[c]["bar"] as ProgressBar).value = p.levels[c]
-		(_upgrades[c]["effect"] as Label).text = _effect(c, p.levels[c])
-		(_upgrades[c]["head"] as Control).tooltip_text = "%s%s\nCada nivel cuesta %s créditos, sube el desarrollo\ny gana afinidad con el planeta." % [Catalog.CATEGORY_HELP[c], _next_effect(p, c), Ui.number(Rules.LEVEL)]
-		for node: Button in _upgrades[c]["buttons"]:
-			node.tooltip_text = (_upgrades[c]["head"] as Control).tooltip_text
-			node.disabled = not sim.can_invest(ship, p) or ship.loan > 0 or ship.credits <= 0 or p.levels[c] >= p.world().cap(c)
+		_refresh_upgrade(p, c)
 	for i: int in _shop.size():
 		var def: ItemDef = Catalog.ITEMS[i]
 		var owned: int = ship.hulls if i == Rules.Item.HULL else ship.inv[i]

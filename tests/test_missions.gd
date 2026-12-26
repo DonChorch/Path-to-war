@@ -46,7 +46,7 @@ func _follow(sim: GameSim, ship: ShipState, step: int) -> void:
 		2:
 			sim.order(0, &"sell")
 		3:
-			sim.order(0, &"invest", [0, 1000])
+			sim.order(0, &"invest", [0])
 		4:
 			if ship.colonists >= Rules.MIN_COLONY:
 				sim.order(0, &"colonize", [ship.colonists])

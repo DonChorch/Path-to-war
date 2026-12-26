@@ -373,10 +373,13 @@ func _improve(sim: GameSim, p: PlanetState) -> void:
 	var order: PackedInt32Array = INVEST_ORDER
 	if _quest(sim) == Rules.Quest.EMPIRE:
 		order = [Rules.Cat.FARMING] + Array(INVEST_ORDER)
-	for category: int in order:
-		budget -= sim.invest(ship, category, budget)
-		if budget <= 0:
-			return
+	# Parejo: los primeros niveles son los más baratos.
+	for level: int in range(1, Rules.LEVEL_COST.size() + 1):
+		for category: int in order:
+			if p.next_level(category) == level:
+				budget -= sim.invest(ship, category, mini(budget, p.price(category)))
+			if budget <= 0:
+				return
 
 
 func _hunt(prey: int) -> void:

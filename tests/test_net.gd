@@ -57,7 +57,7 @@ func test_orders_reject_junk() -> void:
 	var sim := GameSim.new(_config())
 	var before: int = sim.ships[1].credits
 	for bad: Array in [[&"buy", []], [&"buy", ["1", 2]], [&"buy", [1, 1.5]], [&"warp", [Vector2(NAN, INF)]], [&"tick", [1.0]], [&"free", []],
-			[&"open_route", [9999]], [&"close_route", [-5]], [&"invest", [99, 1000]], [&"colonize", [-10]], [&"buy", [999, 1]], [&"buy", [0, -99999]]]:
+			[&"open_route", [9999]], [&"close_route", [-5]], [&"invest", [99]], [&"invest", [0, 1000]], [&"colonize", [-10]], [&"buy", [999, 1]], [&"buy", [0, -99999]]]:
 		ok(not sim.order(1, bad[0], bad[1]), "rechaza %s %s" % bad)
 	ok(not sim.order(-1, &"shields"), "capitán negativo")
 	ok(not sim.order(99, &"shields"), "capitán inexistente")
