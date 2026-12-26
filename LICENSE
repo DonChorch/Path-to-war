@@ -1,0 +1,15 @@
+Path to War
+Copyright (c) 2026 Jorge Gustavo Bozzarello (Argentina). Todos los derechos reservados.
+
+Path to War es un tributo a Warpath (1994). No está afiliado a sus autores ni
+cuenta con su respaldo. El juego original, su nombre y su contenido pertenecen
+a sus respectivos titulares y no se incluyen en este repositorio.
+
+La titularidad declarada arriba abarca el código, el diseño, el arte y el
+sonido propios de Path to War. No abarca los componentes de terceros, que
+conservan su licencia y sus titulares:
+
+- Godot Engine: licencia MIT, https://godotengine.org/license
+- addons/epic-online-services-godot: ver LICENSE.md en esa carpeta
+- Epic Online Services SDK (EOSSDK-Win64-Shipping.dll): Epic Games, Inc.
+- xaudio2_9redist.dll: Microsoft Corporation
