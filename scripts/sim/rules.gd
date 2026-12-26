@@ -137,6 +137,9 @@ const MINER_RANGE: float = 16000.0
 ## Mineras que un bando puede tener fuera a la vez.
 const MINER_LIMIT: int = 5
 
+## Cada cuánto desarrollo, en %, sube un nivel la estación orbital, y su tope.
+const STATION_STEP: float = 33.0
+const STATION_TIERS: int = 3
 ## Influencia: radio de un planeta recién ganado y lo que suma su desarrollo completo.
 const INFLUENCE: float = 4200.0
 const INFLUENCE_GROWTH: float = 3600.0

@@ -49,6 +49,11 @@ func development() -> float:
 	return sum / levels.size()
 
 
+## Nivel de su estación orbital, de 0 (no tiene) a `Rules.STATION_TIERS`.
+func station() -> int:
+	return mini(int(development() * 100.0 / Rules.SCALE / Rules.STATION_STEP), Rules.STATION_TIERS) if empire > 0 else 0
+
+
 func world() -> WorldDef:
 	return Catalog.WORLDS[kind]
 

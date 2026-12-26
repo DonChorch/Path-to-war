@@ -116,6 +116,7 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 | Volcánico | 12 | 100 | 45 | 60 | 100 | 10 | 85 |
 | Supertierra | 12 | 100 | 80 | 55 | 100 | 70 | 100 |
 
+- Estación orbital: nivel 1, 2 y 3 al 33, 66 y 99 % de desarrollo, de la raza que habita el planeta. Es solo visual. Todos los mundos llegan al nivel 2; al 3, solo los templados y las bases.
 - Ni la inversión ni las rutas pasan del tope. La agricultura limita la población.
 - Consecuencia: solo templados y supertierras pueden lanzar ataques, y solo un templado llega a fabricar neutrones y plaga (97 % de desarrollo).
 
@@ -171,3 +172,4 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-25 (2026-12-26) Asteroides y mineras.** A pedido; no están en el original. Las rocas salen de la semilla con un azar aparte, así una semilla da la misma galaxia que antes. Los capitanes de la IA no minan asteroides por su cuenta; sus planetas sí mandan naves.
 - **ADR-26 (2026-12-26) Todos listos.** A pedido. En la sala cada persona, también el anfitrión, marca que está lista; recién entonces se puede despegar. Cambiar una opción de la partida desmarca a todos.
 - **ADR-27 (2026-12-26) Actualización automática.** A pedido. Al abrir, el juego exportado consulta la última publicación de GitHub, la baja, comprueba la firma RSA del autor sobre versión y contenido, cambia sus cuatro archivos y se reinicia, solo desde el menú. No vuelve a versiones anteriores. Sin internet se juega igual.
+- **ADR-28 (2026-12-26) Estaciones orbitales.** A pedido. El desarrollo se ve de lejos: `PlanetState.station()` da el nivel y la vista dibuja el modelo. Sin colisión ni efecto en las reglas, así que no cambia `Net.VERSION` ni las partidas guardadas.

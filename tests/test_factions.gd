@@ -159,3 +159,24 @@ func test_every_design_has_a_solid_mesh() -> void:
 		ok(box.size.x > 15.0 and box.size.x < 110.0 and box.size.z < 90.0, "tamaño del diseño %d: %s" % [design, box.size])
 		ok(ShipForge.ENGINES.has(design), "toberas del diseño %d" % design)
 		node.free()
+
+
+func test_stations_grow_every_third_of_development() -> void:
+	var p := PlanetState.new()
+	p.levels.fill(Rules.SCALE)
+	eq(p.station(), 0, "sin habitantes no hay estación")
+	p.empire = 1
+	for step: Array in [[0.0, 0], [32.9, 0], [33.1, 1], [65.9, 1], [66.1, 2], [98.9, 2], [99.1, 3], [100.0, 3]]:
+		p.levels.fill(Rules.SCALE * step[0] / 100.0)
+		eq(p.station(), step[1], "nivel con %s %%" % step[0])
+	for kind: int in Catalog.WORLDS.size():
+		p.kind = kind
+		for c: int in p.levels.size():
+			p.levels[c] = p.world().cap(c)
+		ok(p.station() >= 2, "todo mundo llega al nivel 2: " + p.world().title)
+	for race: int in Catalog.RACES.size():
+		for tier: int in range(1, Rules.STATION_TIERS + 1):
+			var node: MeshInstance3D = StationForge.station(race, tier, Palette.captain(0))
+			var size: Vector3 = node.mesh.get_aabb().size
+			ok(maxf(size.x, size.z) / 2.0 <= StationForge.RADIUS[tier] + 6.0 and size.x > StationForge.RADIUS[tier - 1], "tamaño %d nivel %d" % [race, tier])
+			node.free()
