@@ -70,7 +70,7 @@ static func apply_fleet(sim: GameSim, data: PackedByteArray) -> void:
 			ship.scream = flags & 8
 			ship.mining = flags & 16
 			ship.beam_t = 1.0 if flags & 64 else 0.0
-			var orbit: int = clampi(from.get_8(), Rules.NONE, Rules.PLANETS - 1)
+			var orbit: int = clampi(from.get_8(), Rules.NONE, sim.planets.size() - 1)
 			var thrust := Vector2(from.get_8(), from.get_8()) / 127.0
 			ship.energy = from.get_u16()
 			ship.charge = from.get_u16()

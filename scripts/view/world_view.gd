@@ -132,7 +132,7 @@ static func urbanity(p: PlanetState) -> float:
 
 func _draw_barriers() -> void:
 	var tint: Color = Palette.color(&"nebula", 0.9).lightened(0.25)
-	for half: float in [0.0, Rules.WORLD / 2.0]:
+	for half: float in [0.0, Rules.world / 2.0]:
 		var at: Vector2 = to_view(Vector2(half, half))
 		draw_dashed_line(Vector2(at.x, -4000.0), Vector2(at.x, 4000.0), tint, 2.0, 18.0)
 		draw_dashed_line(Vector2(-4000.0, at.y), Vector2(4000.0, at.y), tint, 2.0, 18.0)

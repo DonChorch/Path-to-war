@@ -6,19 +6,22 @@ const HEADS: PackedStringArray = ["Al", "Bor", "Cai", "Dor", "Eri", "Fen", "Gal"
 const TAILS: PackedStringArray = ["ara", "eth", "ion", "ume", "ox", "essa", "ir", "ova", "und", "aris", "ek", "ilon"]
 
 
-static func generate(rng: RandomNumberGenerator, captains: int) -> Array[PlanetState]:
+static func generate(rng: RandomNumberGenerator, captains: int, map_size: int) -> Array[PlanetState]:
+	var half: int = map_size / 2
+	var cells: int = half * half
+	var count: int = cells * 4
 	var planets: Array[PlanetState] = []
 	var used: Dictionary[int, bool] = {}
 	var titles: Dictionary[String, bool] = {}
-	for i: int in Rules.PLANETS:
+	for i: int in count:
 		var p := PlanetState.new()
 		p.id = i
-		# Un planeta por sector como máximo: 16 sectores y 16 planetas por cuadrante.
-		var cell: int = rng.randi_range(0, 15)
-		while used.has(i % 4 * 16 + cell):
-			cell = (cell + 1) % 16
-		used[i % 4 * 16 + cell] = true
-		var corner := Vector2(cell % 4 + i % 2 * 4, cell / 4 + i % 4 / 2 * 4) * Rules.SECTOR
+		# Un planeta por sector como máximo: tantos sectores como planetas en cada cuadrante.
+		var cell: int = rng.randi_range(0, cells - 1)
+		while used.has(i % 4 * cells + cell):
+			cell = (cell + 1) % cells
+		used[i % 4 * cells + cell] = true
+		var corner := Vector2(cell % half + i % 2 * half, cell / half + i % 4 / 2 * half) * Rules.SECTOR
 		p.pos = corner + Vector2(rng.randf_range(1000.0, 7000.0), rng.randf_range(1000.0, 7000.0))
 		p.radius = rng.randi_range(7, 10)
 		p.look_seed = rng.randi_range(0, 9999)
@@ -26,17 +29,18 @@ static func generate(rng: RandomNumberGenerator, captains: int) -> Array[PlanetS
 		p.title = _title(rng, titles)
 		planets.append(p)
 	# Más de cuatro capitanes comparten cuadrante: su base va lejos de las demás.
-	for i: int in range(4, captains):
+	# En mapas reducidos se separan todas: el azar solo las dejaría pegadas.
+	for i: int in range(4 if map_size == 8 else 1, captains):
 		var far: int = i
-		for k: int in range(i, Rules.PLANETS, 4):
+		for k: int in range(i, count, 4):
 			if _room(planets, k, i) > _room(planets, far, i):
 				far = k
 		var swapped: Vector2 = planets[i].pos
 		planets[i].pos = planets[far].pos
 		planets[far].pos = swapped
-	for i: int in range(captains, Rules.PLANETS):
+	for i: int in range(captains, count):
 		planets[i].kind = _kind(rng)
-	for i: int in range(captains, 32):
+	for i: int in range(captains, count / 2):
 		planets[i].empire = rng.randi_range(captains + 1, Rules.EMPIRES)
 		planets[i].population = rng.randi_range(1000, 2999)
 		for c: int in planets[i].levels.size():
@@ -46,7 +50,7 @@ static func generate(rng: RandomNumberGenerator, captains: int) -> Array[PlanetS
 
 ## Distancia del planeta `id` a la base más cercana de las `homes` primeras.
 static func _room(planets: Array[PlanetState], id: int, homes: int) -> float:
-	var room: float = Rules.WORLD
+	var room: float = Rules.world
 	for h: int in homes:
 		room = minf(room, Rules.delta(planets[id].pos, planets[h].pos).length())
 	return room

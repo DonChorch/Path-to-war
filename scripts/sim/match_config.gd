@@ -18,16 +18,21 @@ var player_is_bot: bool = false
 var humans: int = 1
 ## Nombre por persona; vacío en partidas de un jugador.
 var names: PackedStringArray = []
+## Sectores por lado del mapa (`Rules.MAP_SIZES`).
+var map_size: int = 8
 
 
 func pack() -> Array:
-	return [seed_value, rivals, difficulty, minutes, styles, races, alliance, humans, names]
+	return [seed_value, rivals, difficulty, minutes, styles, races, alliance, humans, names, map_size]
 
 
 ## `null` si los datos no tienen la forma esperada.
 static func unpack(data: Array) -> MatchConfig:
 	var c := MatchConfig.new()
 	var shape: Array = c.pack()
+	# Las partidas guardadas antes de elegir el tamaño son del mapa grande.
+	if data.size() == shape.size() - 1:
+		data = data + [8]
 	if data.size() != shape.size():
 		return null
 	for i: int in shape.size():
@@ -40,7 +45,8 @@ static func unpack(data: Array) -> MatchConfig:
 	c.alliance = data[6]
 	c.humans = clampi(data[7], 1, c.rivals + 1)
 	c.names = data[8]
-	if data[4].size() != Rules.CAPTAINS or data[5].size() != Rules.CAPTAINS or c.names.size() > Rules.CAPTAINS:
+	c.map_size = data[9]
+	if c.map_size not in Rules.MAP_SIZES or data[4].size() != Rules.CAPTAINS or data[5].size() != Rules.CAPTAINS or c.names.size() > Rules.CAPTAINS:
 		return null
 	c.styles = data[4]
 	c.races = data[5]

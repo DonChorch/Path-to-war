@@ -155,6 +155,7 @@ func _host() -> bool:
 				_check(net.invite("x") != before, "expulsar anula la invitación")
 			if net.players.size() == 3 and _kicked and range(2, 5).all(func(i: int) -> bool: return not OS.is_process_running(_pids[i])):
 				net.set_option("bots", 2)
+				net.set_option("map", 4)
 				net.start()
 				_next()
 		1:

@@ -15,9 +15,9 @@ enum Mission { NONE, DEFEND, ATTACK, RAID, RETURN }
 enum Difficulty { EASY, NORMAL, HARD }
 
 const NONE: int = -1
-const WORLD: float = 65536.0
 const SECTOR: float = 8192.0
-const PLANETS: int = 64
+## Sectores por lado que admite un mapa: chico, mediano y grande (el del original). Un planeta por sector.
+const MAP_SIZES: PackedInt32Array = [4, 6, 8]
 const CAPTAINS: int = 6
 const MAX_SHIPS: int = 96
 const EMPIRES: int = 12
@@ -121,14 +121,18 @@ const PLANET_TURN: int = 10
 const TAX_TURN: int = 60
 const SCORE_PER_PLANET: float = 2000.0
 
+## Lado del mundo de la partida en curso; lo fija `GameSim`.
+# shortcut: compartido por todo el proceso. Pasarlo a `GameSim` si algún día conviven dos partidas de distinto tamaño.
+static var world: float = 65536.0
+
 
 static func wrap_pos(p: Vector2) -> Vector2:
-	return Vector2(fposmod(p.x, WORLD), fposmod(p.y, WORLD))
+	return Vector2(fposmod(p.x, world), fposmod(p.y, world))
 
 
 ## Vector más corto de `a` a `b` en el mundo toroidal.
 static func delta(a: Vector2, b: Vector2) -> Vector2:
-	return Vector2(wrapf(b.x - a.x, -WORLD / 2.0, WORLD / 2.0), wrapf(b.y - a.y, -WORLD / 2.0, WORLD / 2.0))
+	return Vector2(wrapf(b.x - a.x, -world / 2.0, world / 2.0), wrapf(b.y - a.y, -world / 2.0, world / 2.0))
 
 
 static func in_box(a: Vector2, b: Vector2, half: float) -> bool:
@@ -141,7 +145,7 @@ static func sector(p: Vector2) -> int:
 
 
 static func quadrant(p: Vector2) -> int:
-	return int(p.x / (WORLD / 2.0)) % 2 + int(p.y / (WORLD / 2.0)) % 2 * 2
+	return int(p.x / (world / 2.0)) % 2 + int(p.y / (world / 2.0)) % 2 * 2
 
 
 static func blast(power: int, from: Vector2, to: Vector2) -> int:

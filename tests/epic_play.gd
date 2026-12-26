@@ -60,6 +60,7 @@ func _host_turn() -> void:
 	var game := current_scene as GameScreen
 	if _step == 0 and Net.link.players.size() == 2:
 		print("EPIC invitado en la sala a los %.1f s" % _time)
+		Net.link.set_option("map", 4)
 		Net.link.start()
 		_step = 1
 	elif _step == 1 and game != null and game.sim != null and Net.link.players[1]["loaded"] and game.sim.time > 1.0:
