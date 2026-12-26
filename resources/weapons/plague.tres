@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Bomba de plaga"
+power = 3000
+speed = 1152.0
+cooldown = 2.0
+ammo = 4
