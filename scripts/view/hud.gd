@@ -45,13 +45,20 @@ func setup(game: GameSim) -> void:
 	sim.notice.connect(notify)
 
 
+## Nombre de un capitán: su raza, y una letra si juega el rival.
+static func captain_name(game: GameSim, id: int) -> String:
+	return game.ships[id].race.title + ("" if id == 0 else " " + "ABCDE"[id - 1])
+
+
 static func side_name(game: GameSim, p: PlanetState) -> String:
 	if p.empire == 0:
 		return "Deshabitado"
 	var who: int = game.owner_of(p)
 	if who >= 0:
-		return "Colonia tuya" if who == 0 else "Colonia del capitán %s" % ["A", "B", "C"][who - 1]
-	return ["Neutral, afín a ti", "Neutral, afín al rival", "Neutral, indeciso"][game.side_of(p)]
+		return "Colonia tuya" if who == 0 else "Colonia de %s" % captain_name(game, who)
+	var side: int = game.side_of(p)
+	var mood: String = "indeciso" if side == Rules.NONE else ("afín a ti" if side == 0 else "afín a %s" % captain_name(game, side))
+	return "%s (%s), %s" % [Catalog.POWERS[p.empire], game.race_of(p).title, mood]
 
 
 static func planets_text(count: int) -> String:
@@ -100,7 +107,7 @@ func _arc(center: Vector2, radius: float, value: float, color: Color) -> void:
 
 
 func _draw_gauges(center: Vector2) -> void:
-	draw_rect(Rect2(center, Vector2(262.0, 78.0 if ship.loan == 0 else 46.0)).grow_individual(0.0, 78.0, 0.0, -48.0 if ship.loan == 0 else 0.0), Palette.color(&"surface"))
+	draw_rect(Rect2(center.x, 14.0, 262.0, 146.0), Palette.color(&"surface"))
 	draw_circle(center, 78.0, Palette.color(&"surface"))
 	var low: bool = ship.energy < Rules.LOW_ENERGY * 0.4
 	var energy: Color = Palette.color(&"alert", 0.65 + 0.35 * sin(_clock * 8.0)) if low else Palette.color(&"energy")
@@ -116,8 +123,13 @@ func _draw_gauges(center: Vector2) -> void:
 	_text(Vector2(x, 62.0), "%s / %s t de mineral" % [Ui.number(ship.cargo), Ui.number(ship.max_cargo())], Palette.color(&"text"))
 	_text(Vector2(x, 84.0), "%s colonos" % Ui.number(ship.colonists), Palette.color(&"text"))
 	_text(Vector2(x, 106.0), "%d naves de reserva" % ship.hulls, Palette.color(&"text"))
+	var income: int = 0
+	for trader: ShipState in sim.routes_of(0):
+		income += OrbitPanel.route_rate(sim, sim.planets[trader.route_from], sim.planets[trader.route_to], ship.race)
+	if income > 0:
+		_text(Vector2(x, 128.0), "Comercio: +%s/min" % Ui.number(income), Palette.color(&"city"))
 	if ship.loan > 0:
-		_text(Vector2(x, 128.0), "Deuda: %s" % Ui.number(ship.loan), Palette.color(&"alert"))
+		_text(Vector2(x, 150.0), "Deuda: %s" % Ui.number(ship.loan), Palette.color(&"alert"))
 
 
 func _draw_weapons() -> void:
@@ -151,19 +163,22 @@ func _draw_score() -> void:
 	var left: float = sim.config.minutes * 60.0 - sim.time if sim.config.minutes > 0 else sim.time
 	var clock: String = "%02d:%02d" % [int(maxf(left, 0.0)) / 60, int(maxf(left, 0.0)) % 60]
 	_text(center, clock, Palette.color(&"alert" if sim.config.minutes > 0 and left < 300.0 else &"text"), HORIZONTAL_ALIGNMENT_CENTER)
-	_text(center + Vector2(-36.0, 0.0), planets_text(sim.count_planets(Rules.Side.GREEN)), Palette.color(&"player"), HORIZONTAL_ALIGNMENT_RIGHT)
-	_text(center + Vector2(36.0, 0.0), planets_text(sim.count_planets(Rules.Side.RED)), Palette.color(&"rival_a"))
-	var mine: float = sim.score(Rules.Side.GREEN)
-	var share: float = mine / maxf(mine + sim.score(Rules.Side.RED), 1.0)
-	draw_rect(Rect2(center + Vector2(-120.0, 9.0), Vector2(240.0, 4.0)), Palette.color(&"rival_a"))
-	draw_rect(Rect2(center + Vector2(-120.0, 9.0), Vector2(240.0 * share, 4.0)), Palette.color(&"player"))
-	var step: float = 240.0 / (sim.captains - 1)
-	for i: int in range(1, sim.captains):
-		var foe: ShipState = sim.ships[i]
-		var at: Vector2 = center + Vector2(-120.0 + step * (i - 0.5), 30.0)
-		var text: String = "fuera" if foe.eliminated else "×%d" % (foe.hulls + 1)
-		WorldView.draw_emblem(self, at + Vector2(-12.0, 0.0), 5.0, i, Rules.Side.RED)
-		_text(at + Vector2(0.0, 5.0), text, Palette.captain(i), HORIZONTAL_ALIGNMENT_LEFT, true)
+	var total: float = 0.0
+	for side: int in sim.sides:
+		total += sim.score(side)
+	var bar := Rect2(center + Vector2(-140.0, 9.0), Vector2(280.0, 5.0))
+	for side: int in sim.sides:
+		bar.size.x = 280.0 * sim.score(side) / maxf(total, 1.0)
+		draw_rect(bar, Palette.captain(side))
+		bar.position.x += bar.size.x
+	var step: float = 72.0
+	for i: int in sim.captains:
+		var captain: ShipState = sim.ships[i]
+		var at: Vector2 = center + Vector2(step * (i - (sim.captains - 1) / 2.0) - 14.0, 30.0)
+		var gone: bool = sim.fallen[captain.side] or captain.eliminated
+		var tint: Color = Palette.captain(i, 0.4 if gone else 1.0)
+		WorldView.draw_emblem(self, at + Vector2(-12.0, 0.0), 5.0, i, captain.side)
+		_text(at + Vector2(0.0, 5.0), "fuera" if gone else "%d pl ×%d" % [sim.count_planets(captain.side), captain.hulls + 1], tint, HORIZONTAL_ALIGNMENT_LEFT, true)
 
 
 func _draw_prompt() -> void:

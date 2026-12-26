@@ -8,7 +8,7 @@ func _initialize() -> void:
 	var games: int = maxi(1, OS.get_cmdline_user_args()[0].to_int()) if OS.get_cmdline_user_args().size() > 0 else 6
 	var bad: int = 0
 	for i: int in games:
-		var stats: Dictionary = play(100 + i, 1 + i % 3, i % 3, 20)
+		var stats: Dictionary = play(100 + i, 1 + i % 5, i % 3, 20)
 		print("ESTRES semilla %d: %s" % [100 + i, stats])
 		bad += int(not stats["ended"] or stats["broken"] != "")
 	if bad > 0:
@@ -23,13 +23,17 @@ static func play(seed_value: int, rivals: int, difficulty: int, minutes: int) ->
 	config.difficulty = difficulty
 	config.minutes = minutes
 	config.player_is_bot = true
+	config.alliance = seed_value % 4 == 0
+	for i: int in config.races.size():
+		config.races[i] = (seed_value + i) % Catalog.RACES.size()
 	var sim := GameSim.new(config)
-	var stats: Dictionary = {"ended": false, "winner": -1, "reason": "", "captures": 0, "invested": 0, "kills": 0, "shots": 0, "broken": ""}
+	var stats: Dictionary = {"ended": false, "winner": -1, "reason": "", "captures": 0, "invested": 0, "kills": 0, "shots": 0, "trades": 0, "broken": ""}
 	var owned: Dictionary[int, int] = {}
 	for p: PlanetState in sim.planets:
 		owned[p.id] = sim.owner_of(p)
 	sim.fired.connect(func(_id: int, _w: int) -> void: stats["shots"] += 1)
 	sim.ship_destroyed.connect(func(_id: int, _k: int) -> void: stats["kills"] += 1)
+	sim.trade_done.connect(func(_id: int, _p: int, _income: int) -> void: stats["trades"] += 1)
 	var on_change: Callable = func(id: int) -> void:
 		var who: int = sim.owner_of(sim.planets[id])
 		stats["captures"] += int(who >= 0 and who != owned[id])
@@ -68,7 +72,10 @@ static func broken_rule(sim: GameSim) -> String:
 	for p: PlanetState in sim.planets:
 		if p.population < 0.0 or p.population > Rules.MAX_POPULATION or p.resources < 0.0 or p.resources > Rules.MAX_RESOURCES:
 			return "población o recursos de %s" % p.title
-		if absf(p.affinity) > Rules.MAX_AFFINITY or p.plague > Rules.SCALE or (p.empire == 0) != (p.population == 0.0):
+		for value: float in p.standing:
+			if absf(value) > Rules.MAX_AFFINITY:
+				return "afinidad de %s" % p.title
+		if p.plague > Rules.SCALE or (p.empire == 0) != (p.population == 0.0):
 			return "sociedad de %s" % p.title
 		for level: float in p.levels:
 			if level < 0.0 or level > Rules.SCALE:

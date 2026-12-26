@@ -1,5 +1,5 @@
 # Warpath Modern
-Remake en Godot 4.7 de *Warpath* (1994): comercia, coloniza y combate por 64 planetas contra hasta tres capitanes.
+Remake en Godot 4.7 de *Warpath* (1994): comercia, coloniza y combate por 64 planetas contra hasta cinco facciones, con seis razas y rutas comerciales.
 Usa las reglas del original; el código, el arte y el sonido son propios.
 
 ## Jugar

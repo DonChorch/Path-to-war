@@ -2,6 +2,7 @@ class_name Rules
 extends RefCounted
 ## Constantes y fórmulas puras. Unidades del original; ver docs/RULEBOOK.md.
 
+## Bandos: el índice del capitán que lo encabeza. Verde es siempre el jugador.
 enum Side { GREEN, RED }
 enum Cat { MINING, EDUCATION, PORT, MANUFACTURING, FARMING, DEFENSE }
 enum Item {
@@ -15,9 +16,9 @@ const NONE: int = -1
 const WORLD: float = 65536.0
 const SECTOR: float = 8192.0
 const PLANETS: int = 64
-const CAPTAINS: int = 4
-const MAX_SHIPS: int = 32
-const EMPIRES: int = 7
+const CAPTAINS: int = 6
+const MAX_SHIPS: int = 64
+const EMPIRES: int = 12
 const SCALE: float = 30000.0
 
 const SPEED_UNIT: float = 256.0
@@ -72,6 +73,20 @@ const REACT_MAX: float = 8.0
 const REACT_MIN: float = 0.25
 const REACT_RECOVER: float = 0.1
 
+const ROUTE_COST: int = 10000
+const MAX_ROUTES: int = 5
+const TRADER_ENERGY: float = 1500.0
+const TRADER_NOTCH: float = 4.0
+const TRADER_HOLD: float = 500.0
+const TRADER_STOP: float = 3.0
+## Mineral que un planeta no exporta.
+const TRADE_RESERVE: float = 2000.0
+## Créditos por unidad de distancia entre dos planetas plenamente desarrollados.
+const TRADE_GOODS: float = 0.25
+## Puerto y fabricación que suma cada entrega.
+const TRADE_GROWTH: float = 120.0
+const TRADER_BOUNTY: int = 12000
+
 const PLANET_TURN: int = 10
 const TAX_TURN: int = 60
 const SCORE_PER_PLANET: float = 2000.0
@@ -112,10 +127,6 @@ static func pod_capacity(pods: int) -> int:
 static func cruise_notch(energy_pods: int, shielded: bool) -> float:
 	var notch: float = BASE_NOTCH + energy_pods
 	return minf(notch, SHIELDED_NOTCH) if shielded else notch
-
-
-static func side_sign(side: int) -> float:
-	return 1.0 if side == Side.GREEN else -1.0
 
 
 static func ore_price(resources: float) -> int:

@@ -174,16 +174,16 @@ func test_plague_and_cure() -> void:
 	sim.tick(0.001)
 	near(town.plague, 3000.0, "infecta un 10 %")
 	near(town.population, people, "sin matar al impactar")
-	ok(town.affinity < 0.0, "y ofende")
+	ok(town.standing[0] < 0.0, "y ofende")
 	sim.leave_orbit(ship)
 	ship.pos = town.pos
 	ok(not sim.use_antiplague(ship), "sin rayo no cura")
 	ship.inv[Rules.Item.ANTIPLAGUE] = 1
-	var liking: float = town.affinity
+	var liking: float = town.standing[0]
 	ok(sim.use_antiplague(ship), "activa el rayo")
 	sim.tick(1.0)
 	near(town.plague, 1500.0, "divide por 2 cada segundo")
-	near(town.affinity, liking + 500.0, "y suma afinidad")
+	near(town.standing[0], liking + 500.0, "y suma afinidad")
 	eq(ship.inv[Rules.Item.ANTIPLAGUE], 0, "se gasta")
 
 
@@ -212,6 +212,8 @@ func test_drone_life() -> void:
 	for i: int in 1200:
 		ship.energy = 999.0
 		ship.inv[Rules.Item.SHIELD] = 5
+		# Su propia onda también lo daña: aquí solo se mide que dispare.
+		drone.energy = 2000.0
 		sim.tick(0.05)
 	ok(fired[0] > 3, "dispara")
 	var before: int = ship.credits

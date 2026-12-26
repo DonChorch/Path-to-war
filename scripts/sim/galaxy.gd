@@ -25,7 +25,16 @@ static func generate(rng: RandomNumberGenerator, captains: int) -> Array[PlanetS
 		p.resources = rng.randf_range(0.0, Rules.MAX_RESOURCES)
 		p.title = _title(rng, titles)
 		planets.append(p)
-	for i: int in range(Rules.CAPTAINS, 32):
+	# Más de cuatro capitanes comparten cuadrante: su base va lejos de las demás.
+	for i: int in range(4, captains):
+		var far: int = i
+		for k: int in range(i, Rules.PLANETS, 4):
+			if _room(planets, k, i) > _room(planets, far, i):
+				far = k
+		var swapped: Vector2 = planets[i].pos
+		planets[i].pos = planets[far].pos
+		planets[far].pos = swapped
+	for i: int in range(captains, 32):
 		planets[i].empire = rng.randi_range(captains + 1, Rules.EMPIRES)
 		planets[i].population = rng.randi_range(1000, 2999)
 		for c: int in planets[i].levels.size():
@@ -33,11 +42,19 @@ static func generate(rng: RandomNumberGenerator, captains: int) -> Array[PlanetS
 	return planets
 
 
+## Distancia del planeta `id` a la base más cercana de las `homes` primeras.
+static func _room(planets: Array[PlanetState], id: int, homes: int) -> float:
+	var room: float = Rules.WORLD
+	for h: int in homes:
+		room = minf(room, Rules.delta(planets[id].pos, planets[h].pos).length())
+	return room
+
+
 static func settle_home(p: PlanetState, empire: int, side: int) -> void:
 	p.empire = empire
 	p.resources = 10000.0
 	p.population = 3000.0
-	p.affinity = Rules.MAX_AFFINITY * Rules.side_sign(side)
+	p.standing[side] = Rules.MAX_AFFINITY
 	p.levels.fill(Rules.SCALE)
 
 

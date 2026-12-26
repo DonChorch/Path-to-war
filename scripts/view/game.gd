@@ -48,6 +48,7 @@ func _ready() -> void:
 	sim.ship_hit.connect(_on_ship_hit)
 	sim.ship_destroyed.connect(_on_ship_destroyed)
 	sim.game_over.connect(_on_game_over)
+	sim.trade_done.connect(_on_trade_done)
 	hud.minimap.picked.connect(_on_map_picked)
 	hud.orbit.acted.connect(func(_done: bool, sound: StringName) -> void: sfx.play(sound))
 	hud.orbit.left.connect(_toggle_orbit)
@@ -187,7 +188,7 @@ func _on_map_picked(pos: Vector2, planet: int) -> void:
 
 func _move_camera(dt: float) -> void:
 	# Acerca en órbita y aleja con la velocidad.
-	var wanted: float = 1.35 if player.orbit >= 0 else clampf(1.15 - player.notch() * 0.05, 0.65, 1.15)
+	var wanted: float = 1.75 if player.orbit >= 0 else clampf(1.15 - player.notch() * 0.05, 0.65, 1.15)
 	_zoom = lerpf(_zoom, wanted, 1.0 - exp(-2.5 * dt))
 	_shake = maxf(_shake - dt * 1.8, 0.0)
 	camera.zoom = Vector2.ONE * _zoom
@@ -219,7 +220,14 @@ func _on_fired(id: int, kind: int) -> void:
 	sfx.play([&"laser", &"torpedo", &"torpedo", &"heavy", &"heavy", &"heavy"][kind], near * 0.7)
 
 
+func _on_trade_done(trader_id: int, planet_id: int, _income: int) -> void:
+	if sim.ships[trader_id].trader_of == 0:
+		sfx.play(&"coin", _nearness(sim.planets[planet_id].pos) * 0.6)
+
+
 func _on_ship_hit(id: int, damage: int, shield_lost: bool) -> void:
+	if sim.ships[id].trader_of == 0:
+		hud.minimap.ping(sim.ships[id].route_to)
 	if id != 0:
 		return
 	_shake = minf(_shake + damage / 2500.0, 1.0)
@@ -276,7 +284,7 @@ func leave() -> void:
 
 func _on_game_over(winner: int, reason: String) -> void:
 	paused = true
-	var won: bool = winner == Rules.Side.GREEN
+	var won: bool = winner == player.side
 	var screen := Control.new()
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	$Ui.add_child(screen)
@@ -285,8 +293,12 @@ func _on_game_over(winner: int, reason: String) -> void:
 	title.modulate = Palette.color(&"text" if won else &"alert")
 	column.add_child(title)
 	column.add_child(Ui.label("Motivo: %s." % reason))
-	column.add_child(Ui.label("Tu bando: %s puntos, %s" % [Ui.number(sim.score(Rules.Side.GREEN)), Hud.planets_text(sim.count_planets(Rules.Side.GREEN))]))
-	column.add_child(Ui.label("Rivales: %s puntos, %s" % [Ui.number(sim.score(Rules.Side.RED)), Hud.planets_text(sim.count_planets(Rules.Side.RED))]))
+	var table: Array = range(sim.sides)
+	table.sort_custom(func(a: int, b: int) -> bool: return sim.score(a) > sim.score(b))
+	for side: int in table:
+		var line: Label = Ui.label("%s: %s puntos, %s" % ["Tú" if side == 0 else Hud.captain_name(sim, side), Ui.number(sim.score(side)), Hud.planets_text(sim.count_planets(side))])
+		line.modulate = Palette.captain(side)
+		column.add_child(line)
 	var again: Button = Ui.button("Repetir mapa", restart)
 	column.add_child(again)
 	column.add_child(Ui.button("Menú principal", leave))

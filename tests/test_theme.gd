@@ -6,6 +6,7 @@ const EXPECTED: Dictionary[StringName, String] = {
 	&"text": "eaf1ff", &"text_dim": "8b9bb8", &"player": "2ee6ff", &"neutral": "7c8aa5",
 	&"rival_a": "ff4d6d", &"rival_b": "ffb703", &"rival_c": "b36bff", &"shield": "4cc9f0",
 	&"energy": "a8ff60", &"alert": "ff3355", &"mineral": "ffd166",
+	&"city": "ffc46b", &"hull": "9aa9c2", &"hull_dark": "2b3650", &"rival_d": "3dffa8", &"rival_e": "ff8a3d",
 }
 
 

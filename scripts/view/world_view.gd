@@ -13,6 +13,7 @@ var focus: Vector2
 var _discs: Array[ColorRect] = []
 var _trails: Dictionary[int, PackedVector2Array] = {}
 var _clock: float = 0.0
+var _fleet := FleetView.new()
 
 
 func setup(game: GameSim) -> void:
@@ -20,7 +21,7 @@ func setup(game: GameSim) -> void:
 	focus = sim.ships[0].pos
 	for p: PlanetState in sim.planets:
 		var disc := ColorRect.new()
-		disc.size = Vector2.ONE * p.radius * 11.0
+		disc.size = Vector2.ONE * p.radius * 15.5
 		disc.pivot_offset = disc.size / 2.0
 		disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		disc.show_behind_parent = true
@@ -32,6 +33,9 @@ func setup(game: GameSim) -> void:
 		_discs.append(disc)
 		paint_planet(p.id)
 	sim.planet_changed.connect(paint_planet)
+	add_child(_fleet)
+	move_child(_fleet, 0)
+	_fleet.setup(self)
 
 
 ## Posición en píxeles, por el camino más corto desde el foco.
@@ -57,6 +61,8 @@ func paint_planet(id: int) -> void:
 	material_.set_shader_parameter(&"high", top)
 	material_.set_shader_parameter(&"air", _planet_color(p))
 	material_.set_shader_parameter(&"dead", float(p.empire == 0))
+	material_.set_shader_parameter(&"lamps", Palette.color(&"city"))
+	material_.set_shader_parameter(&"steel", Palette.color(&"hull"))
 
 
 func _planet_color(p: PlanetState) -> Color:
@@ -65,19 +71,14 @@ func _planet_color(p: PlanetState) -> Color:
 	var captain: int = sim.owner_of(p)
 	if captain >= 0:
 		return Palette.captain(captain)
-	match sim.side_of(p):
-		Rules.Side.GREEN:
-			return Palette.color(&"player")
-		Rules.Side.RED:
-			return Palette.color(&"rival_a")
-	return Palette.color(&"neutral")
+	return Palette.captain(sim.side_of(p))
 
 
 func refresh(dt: float, center: Vector2) -> void:
 	focus = center
 	_clock += dt
 	for ship: ShipState in sim.ships:
-		if not ship.alive:
+		if not ship.alive or ship.trader_of != Rules.NONE:
 			_trails.erase(ship.id)
 			continue
 		var trail: PackedVector2Array = _trails.get(ship.id, PackedVector2Array())
@@ -90,6 +91,8 @@ func refresh(dt: float, center: Vector2) -> void:
 		_trails[ship.id] = trail
 	for p: PlanetState in sim.planets:
 		_discs[p.id].position = to_view(p.pos) - _discs[p.id].size / 2.0
+		(_discs[p.id].material as ShaderMaterial).set_shader_parameter(&"urban", urbanity(p))
+	_fleet.refresh(dt)
 	queue_redraw()
 
 
@@ -97,6 +100,8 @@ func _draw() -> void:
 	if sim == null:
 		return
 	_draw_barriers()
+	for trader: ShipState in sim.routes_of(0):
+		_draw_lane(trader)
 	var reach: float = get_viewport_rect().size.length() / maxf(get_viewport_transform().get_scale().x, 0.1) * 0.6
 	for p: PlanetState in sim.planets:
 		var at: Vector2 = to_view(p.pos)
@@ -108,6 +113,11 @@ func _draw() -> void:
 	for ship: ShipState in sim.ships:
 		if ship.alive and (not ship.hidden() or ship.id == 0):
 			_draw_ship(ship, to_view(ship.pos))
+
+
+## Cuánta ciudad se ve, de 0 a 1.
+static func urbanity(p: PlanetState) -> float:
+	return pow(p.development() / Rules.SCALE, 0.7) if p.empire > 0 else 0.0
 
 
 func _draw_barriers() -> void:
@@ -122,6 +132,7 @@ func _draw_planet(p: PlanetState, at: Vector2) -> void:
 	var color: Color = _planet_color(p)
 	var ring: float = p.reach() / UNITS
 	draw_arc(at, ring, 0.0, TAU, 64, Color(color, 0.22), 1.0, true)
+	_draw_traffic(p, at)
 	if not p.visited & 1:
 		return
 	draw_emblem(self, at + Vector2(0.0, -ring - 13.0), 5.0, sim.owner_of(p), sim.side_of(p))
@@ -131,46 +142,61 @@ func _draw_planet(p: PlanetState, at: Vector2) -> void:
 		draw_arc(at, ring + 5.0 + 4.0 * sin(_clock * 4.0), 0.0, TAU, 48, Palette.color(&"alert", 0.8), 2.0, true)
 
 
+## Tráfico orbital: crece con el desarrollo hasta envolver el planeta.
+func _draw_traffic(p: PlanetState, at: Vector2) -> void:
+	var busy: float = urbanity(p)
+	for i: int in int(maxf(busy - 0.25, 0.0) * 64.0):
+		var lane: int = i % 3
+		var turn: float = _clock * (0.25 + 0.07 * lane) * (1.0 if lane != 1 else -1.0) + i * 2.4 + p.id
+		var size: float = p.radius * (6.9 + lane * 0.7)
+		var spot: Vector2 = Vector2(cos(turn) * size, sin(turn) * size * (0.35 + 0.2 * lane)).rotated(p.id + lane * 1.1)
+		# La mitad lejana de la órbita queda tapada por el planeta.
+		if sin(turn) < 0.0 and spot.length() < p.radius * 6.2:
+			continue
+		draw_circle(at + spot, 1.1, Palette.color(&"city", 0.9))
+
+
+func _draw_lane(trader: ShipState) -> void:
+	var from: Vector2 = to_view(trader.pos)
+	var to: Vector2 = from + Rules.delta(trader.pos, sim.planets[trader.route_to].pos) / UNITS
+	draw_dashed_line(from, to, Palette.captain(0, 0.22), 1.5, 14.0)
+
+
 ## Forma del bando: el color nunca es la única señal.
 static func draw_emblem(on: CanvasItem, at: Vector2, size: float, captain: int, side: int) -> void:
-	var sides: int = [4, 3, 4, 6][captain] if captain >= 0 else 0
+	var sides: int = [4, 3, 4, 6, 5, 3][captain] if captain >= 0 else 0
 	var color: Color = Palette.captain(captain)
 	if sides == 0:
-		color = Palette.color([&"player", &"rival_a"][side] if side >= 0 else &"neutral")
+		color = Palette.captain(side)
 		on.draw_arc(at, size, 0.0, TAU, 20, color, 1.6, true)
 		return
 	var points: PackedVector2Array = []
 	for i: int in sides:
-		var turn: float = -PI / 2.0 + (PI / 4.0 if captain == 2 else 0.0)
+		var turn: float = -PI / 2.0 + [0.0, 0.0, PI / 4.0, 0.0, 0.0, PI][captain]
 		points.append(at + Vector2.from_angle(turn + TAU * i / sides) * size)
 	on.draw_colored_polygon(points, color)
 
 
 func _draw_ship(ship: ShipState, at: Vector2) -> void:
-	var color: Color = Palette.captain(ship.id if not ship.is_drone else (0 if ship.side == Rules.Side.GREEN else 1))
+	var color: Color = Palette.captain(ship.trader_of if ship.trader_of >= 0 else (ship.side if ship.is_drone else ship.id))
 	var ghost: float = 0.35 if ship.stealth else 1.0
 	_draw_trail(ship, color, ghost)
-	draw_set_transform(at, ship.heading)
-	if ship.is_drone:
-		draw_colored_polygon(PackedVector2Array([Vector2(8, 0), Vector2(0, 5), Vector2(-5, 0), Vector2(0, -5)]), Palette.color(&"surface"))
-		draw_polyline(PackedVector2Array([Vector2(8, 0), Vector2(0, 5), Vector2(-5, 0), Vector2(0, -5), Vector2(8, 0)]), color, 1.6, true)
+	if ship.vel != Vector2.ZERO or ship.thrust != Vector2.ZERO:
+		var push: float = 26.0 if ship.boost else (16.0 if ship.thrust != Vector2.ZERO else 8.0)
+		draw_set_transform_matrix(Transform2D(ship.heading, Vector2(1.0, cos(FleetView.TILT)), 0.0, at))
+		for jet: Vector3 in ShipForge.ENGINES[FleetView.design_of(ship)]:
+			var length: float = (push + 4.0 * sin(_clock * 45.0 + jet.y)) * jet.z / 4.0
+			for layer: int in 3:
+				var width: float = jet.z * (1.5 - layer * 0.45)
+				draw_colored_polygon(PackedVector2Array([Vector2(jet.x + 1.0, jet.y - width), Vector2(jet.x - length * (1.0 - layer * 0.22), jet.y), Vector2(jet.x + 1.0, jet.y + width)]), Color(color.lightened(layer * 0.4), (0.25 + layer * 0.3) * ghost))
 		draw_set_transform(Vector2.ZERO)
+	if ship.is_drone:
 		return
-	var hull: PackedVector2Array = _hulls[ship.id]
-	if ship.thrust != Vector2.ZERO:
-		var flame: float = (16.0 if ship.boost else 9.0) + 3.0 * sin(_clock * 40.0 + ship.id)
-		draw_colored_polygon(PackedVector2Array([Vector2(-10, 4), Vector2(-10 - flame, 0), Vector2(-10, -4)]), Color(color.lightened(0.5), 0.8 * ghost))
-	draw_circle(Vector2.ZERO, 24.0, Color(color, 0.07 * ghost))
-	draw_colored_polygon(hull, Color(Palette.color(&"dust").lerp(color, 0.22), ghost))
-	var outline: PackedVector2Array = hull.duplicate()
-	outline.append(hull[0])
-	draw_polyline(outline, Color(color, ghost), 2.0, true)
-	draw_circle(Vector2(4, 0), 2.6, Color(color.lightened(0.6), ghost))
-	draw_set_transform(Vector2.ZERO)
+	draw_circle(at, 34.0, Color(color, 0.05 * ghost))
 	var layers: int = sim.effective_layers(ship)
 	for i: int in layers:
 		var spent: float = ship.shield_pool / Rules.SHIELD_POOL if i == layers - 1 else 1.0
-		draw_arc(at, 23.0 + i * 3.5, 0.0, TAU, 40, Palette.color(&"shield", 0.18 + 0.5 * spent), 1.4, true)
+		draw_arc(at, 38.0 + i * 3.5, 0.0, TAU, 40, Palette.color(&"shield", 0.18 + 0.5 * spent), 1.4, true)
 	if ship.scream:
 		var wave: float = fposmod(_clock * 90.0, 90.0)
 		draw_arc(at, wave, 0.0, TAU, 40, Palette.color(&"mineral", 0.5 * (1.0 - wave / 90.0)), 2.0, true)
@@ -180,15 +206,6 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 	if ship.mining and ship.orbit >= 0:
 		var rock: Vector2 = to_view(sim.planets[ship.orbit].pos)
 		draw_line(at, rock + Vector2.from_angle(_clock * 5.0) * 8.0, Palette.color(&"mineral", 0.7), 2.0, true)
-
-
-## Siluetas propias por capitán: chevrón, triángulo, cuadrado y hexágono.
-static var _hulls: Array[PackedVector2Array] = [
-	PackedVector2Array([Vector2(18, 0), Vector2(-10, 12), Vector2(-5, 0), Vector2(-10, -12)]),
-	PackedVector2Array([Vector2(17, 0), Vector2(-11, 13), Vector2(-11, -13)]),
-	PackedVector2Array([Vector2(14, -7), Vector2(14, 7), Vector2(-11, 11), Vector2(-11, -11)]),
-	PackedVector2Array([Vector2(16, 0), Vector2(7, 11), Vector2(-8, 11), Vector2(-13, 0), Vector2(-8, -11), Vector2(7, -11)]),
-]
 
 
 func _draw_trail(ship: ShipState, color: Color, ghost: float) -> void:
@@ -202,7 +219,7 @@ func _draw_trail(ship: ShipState, color: Color, ghost: float) -> void:
 
 
 func _draw_shot(shot: ShotState, at: Vector2) -> void:
-	var color: Color = Palette.color(&"player" if shot.side == Rules.Side.GREEN else &"rival_a")
+	var color: Color = Palette.captain(shot.side)
 	var ahead: Vector2 = shot.vel.normalized()
 	match shot.weapon:
 		Rules.Weapon.LASER:

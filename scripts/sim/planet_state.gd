@@ -10,9 +10,11 @@ var look_seed: int
 var resources: float
 var population: float = 0.0
 var empire: int = 0
-var affinity: float = 0.0
-## Colonos disponibles: positivos para Verde, negativos para Rojo.
+## Afinidad propia con cada bando.
+var standing: PackedFloat32Array = []
+## Colonos dispuestos a embarcar, y el bando al que siguen.
 var colonists: float = 0.0
+var colonist_side: int = Rules.NONE
 var shields: int = 0
 var shield_heat: float = 0.0
 var plague: float = 0.0
@@ -27,6 +29,7 @@ var stock: PackedFloat32Array = []
 
 func _init() -> void:
 	stock.resize(Rules.Item.size())
+	standing.resize(Rules.CAPTAINS)
 
 
 func reach() -> float:
@@ -57,8 +60,9 @@ func clear_society() -> void:
 	resources = minf(resources + development(), Rules.MAX_RESOURCES)
 	population = 0.0
 	empire = 0
-	affinity = 0.0
+	standing.fill(0.0)
 	colonists = 0.0
+	colonist_side = Rules.NONE
 	shields = 0
 	shield_heat = 0.0
 	plague = 0.0

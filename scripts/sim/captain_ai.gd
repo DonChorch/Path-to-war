@@ -9,10 +9,11 @@ enum Goal { MINE, SELL, SHOP, REFUEL, INVEST, COLONIZE, BOMB, HUNT }
 
 ## fight: daño acumulado que tolera antes de responder. hunt/bomb: probabilidad de buscar pelea.
 ## invest: fracción de créditos que invierte por visita. rest: segundos entre decisiones.
+## routes: rutas comerciales que intenta mantener.
 const TRAITS: Array[Dictionary] = [
-	{"title": "Corsario", "fight": 50, "hunt": 0.25, "bomb": 0.25, "invest": 0.05, "colony": 600, "rest": 1.0},
-	{"title": "Mercader", "fight": 2000, "hunt": 0.0, "bomb": 0.0, "invest": 0.4, "colony": 900, "rest": 2.5},
-	{"title": "Colono", "fight": 500, "hunt": 0.05, "bomb": 0.12, "invest": 0.2, "colony": 200, "rest": 2.0},
+	{"title": "Corsario", "fight": 50, "hunt": 0.25, "bomb": 0.25, "invest": 0.05, "colony": 600, "rest": 1.0, "routes": 1},
+	{"title": "Mercader", "fight": 2000, "hunt": 0.0, "bomb": 0.0, "invest": 0.4, "colony": 900, "rest": 2.5, "routes": 5},
+	{"title": "Colono", "fight": 500, "hunt": 0.05, "bomb": 0.12, "invest": 0.2, "colony": 200, "rest": 2.0, "routes": 3},
 ]
 ## Prioridad de inversión del original.
 const INVEST_ORDER: PackedInt32Array = [Rules.Cat.PORT, Rules.Cat.DEFENSE, Rules.Cat.EDUCATION, Rules.Cat.MANUFACTURING, Rules.Cat.MINING, Rules.Cat.FARMING]
@@ -195,9 +196,23 @@ func _arrive(sim: GameSim, p: PlanetState) -> void:
 			_improve(sim, p)
 		Goal.COLONIZE:
 			sim.colonize(ship, ship.colonists)
-	# En cualquier parada aprovecha para vender.
+	# En cualquier parada aprovecha para vender y abrir una ruta.
 	sim.sell_ore(ship)
+	if ship.credits >= Rules.ROUTE_COST * 3 and sim.side_of(p) == ship.side and sim.routes_of(ship.id).size() < int(TRAITS[style]["routes"]):
+		_open_route(sim, p)
 	_rest(sim)
+
+
+func _open_route(sim: GameSim, p: PlanetState) -> void:
+	var best: int = 0
+	var partner: int = Rules.NONE
+	for other: PlanetState in sim.planets:
+		if other.id != p.id and sim.side_of(other) == ship.side:
+			var income: int = sim.trade_income(p, other, 0.0, ship.race)
+			if income > best:
+				best = income
+				partner = other.id
+	sim.open_route(ship, partner)
 
 
 func _shop(sim: GameSim, p: PlanetState) -> void:
@@ -225,10 +240,11 @@ func _hunt(prey: int) -> void:
 func _nearest_foe(sim: GameSim) -> int:
 	var best: float = HOPELESS
 	var found: int = Rules.NONE
-	for i: int in sim.captains:
+	# También asalta cargueros.
+	for i: int in sim.ships.size():
 		var foe: ShipState = sim.ships[i]
 		var distance: float = Rules.delta(ship.pos, foe.pos).length()
-		if foe.side == ship.side or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
+		if foe.side == ship.side or (foe.is_drone and foe.trader_of == Rules.NONE) or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
 			continue
 		if foe.alive and not foe.hidden() and distance < best:
 			best = distance

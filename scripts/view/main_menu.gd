@@ -2,7 +2,7 @@ class_name MainMenu
 extends Control
 ## Portada y preparación de la partida.
 
-const HELP: String = """Tu bando es Verde. Ganas si el rival se queda sin naves o sin planetas afines, o con más puntuación al acabar el tiempo.
+const HELP: String = """Elige una raza y compite con hasta cinco facciones. Una facción cae sin naves o sin planetas afines. Ganas si quedas en pie, o con más puntuación al acabar el tiempo.
 
 GANAR PLANETAS
 · Invierte en uno indeciso hasta que se una a ti.
@@ -12,13 +12,14 @@ GANAR PLANETAS
 GANAR DINERO
 · Mina planetas vacíos y vende el mineral donde escaseen los recursos.
 · Cada minuto cobras tributo de tus planetas.
+· Abre rutas entre tus planetas: los cargueros pagan y los desarrollan, pero te los pueden asaltar.
 
 CONTROLES
 · Moderno: WASD mueve y el ratón apunta. Clásico: A y D giran, W empuja, Espacio dispara al frente.
 · Mayús impulso · E orbitar · F escudos · 1-6 armas · clic en el radar: piloto automático
 · C sigilo · X disruptor · V antiplaga · G y clic en el radar: salto · Esc pausa"""
 
-static var _last := {"rivals": 0, "difficulty": 1, "minutes": 2, "styles": [0, 1, 2]}
+static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5]}
 
 var _main: Control
 var _setup: Control
@@ -27,6 +28,10 @@ var _options: OptionsPanel
 var _seed: LineEdit
 var _rival_rows: Array[Control] = []
 var _time: float = 0.0
+var _stage: SubViewport
+var _model: MeshInstance3D
+var _race_title: Label
+var _race_text: Label
 
 @onready var sky: ColorRect = $Stars
 
@@ -63,6 +68,8 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_time += dt
+	if _model != null:
+		_model.basis = Basis(Vector3.RIGHT, -0.65) * Basis(Vector3.UP, _time * 0.6)
 	(sky.material as ShaderMaterial).set_shader_parameter(&"offset", Vector2(_time * 26.0, _time * 9.0))
 	(sky.material as ShaderMaterial).set_shader_parameter(&"screen", sky.size)
 
@@ -81,30 +88,100 @@ func _page() -> Control:
 
 func _build_setup() -> void:
 	_setup = _page()
-	var column: VBoxContainer = Ui.dialog(_setup, "Nueva partida")
-	column.add_child(Ui.row("Rivales", Ui.choice(["1", "2", "3"], _last["rivals"], func(i: int) -> void:
+	var outer: VBoxContainer = Ui.dialog(_setup, "Nueva partida", 940.0)
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override(&"separation", 28)
+	outer.add_child(halves)
+	var titles: PackedStringArray = []
+	for race: RaceDef in Catalog.RACES:
+		titles.append(race.title)
+	halves.add_child(_build_hangar(titles))
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	halves.add_child(column)
+	column.add_child(Ui.row("Rivales", Ui.choice(["1", "2", "3", "4", "5"], _last["rivals"], func(i: int) -> void:
 		_last["rivals"] = i
 		_show_rivals())))
 	var styles: PackedStringArray = []
 	for traits: Dictionary in CaptainAI.TRAITS:
 		styles.append(traits["title"])
-	for r: int in 3:
-		var row: HBoxContainer = Ui.row("  Capitán %s" % ["A", "B", "C"][r], Ui.choice(styles, _last["styles"][r], func(i: int) -> void: _last["styles"][r] = i))
+	for r: int in 5:
+		var row: HBoxContainer = Ui.row("  Rival %s" % "ABCDE"[r], Ui.choice(titles, _last["races"][r + 1], func(i: int) -> void: _last["races"][r + 1] = i))
+		(row.get_child(0) as Label).modulate = Palette.captain(r + 1)
+		row.get_child(1).custom_minimum_size.x = 130.0
+		var style: OptionButton = Ui.choice(styles, _last["styles"][r], func(i: int) -> void: _last["styles"][r] = i)
+		style.custom_minimum_size.x = 130.0
+		row.add_child(style)
 		column.add_child(row)
 		_rival_rows.append(row)
+	column.add_child(Ui.row("Facciones", Ui.choice(["Todos contra todos", "Alianza rival"], _last["alliance"], func(i: int) -> void: _last["alliance"] = i)))
 	column.add_child(Ui.row("Dificultad", Ui.choice(["Fácil", "Normal", "Difícil"], _last["difficulty"], func(i: int) -> void: _last["difficulty"] = i)))
 	column.add_child(Ui.row("Duración", Ui.choice(["10 minutos", "20 minutos", "40 minutos", "Sin límite"], _last["minutes"], func(i: int) -> void: _last["minutes"] = i)))
 	_seed = LineEdit.new()
 	_seed.placeholder_text = "al azar"
 	_seed.max_length = 12
 	column.add_child(Ui.row("Semilla del mapa", _seed))
-	column.add_child(Ui.button("Despegar", start))
-	column.add_child(Ui.button("Volver", _open.bind(0)))
+	outer.add_child(Ui.button("Despegar", start))
+	outer.add_child(Ui.button("Volver", _open.bind(0)))
 	_show_rivals()
 
 
+## Elección de raza con su nave girando.
+func _build_hangar(titles: PackedStringArray) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size.x = 360.0
+	column.add_child(Ui.row("Tu raza", Ui.choice(titles, _last["races"][0], func(i: int) -> void:
+		_last["races"][0] = i
+		_show_race())))
+	var frame := SubViewportContainer.new()
+	frame.stretch = true
+	frame.custom_minimum_size = Vector2(360.0, 230.0)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(frame)
+	_stage = SubViewport.new()
+	_stage.transparent_bg = true
+	_stage.own_world_3d = true
+	_stage.msaa_3d = Viewport.MSAA_4X
+	frame.add_child(_stage)
+	ShipForge.light(_stage)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 58.0
+	camera.position.y = 150.0
+	camera.rotation.x = -PI / 2.0
+	_stage.add_child(camera)
+	_race_title = Ui.label("", &"LabelHeading")
+	column.add_child(_race_title)
+	_race_text = Ui.label("")
+	_race_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_race_text.custom_minimum_size.y = 96.0
+	column.add_child(_race_text)
+	_show_race()
+	return column
+
+
+func _show_race() -> void:
+	var index: int = _last["races"][0]
+	if _model != null:
+		_model.queue_free()
+	_model = ShipForge.build(index, Palette.captain(0))
+	_stage.add_child(_model)
+	_race_title.text = Catalog.RACES[index].title
+	_race_text.text = Catalog.RACES[index].summary + "\n" + "\n".join(perks(Catalog.RACES[index]))
+
+
+## Ventajas y desventajas en palabras, a partir de los factores reales.
+static func perks(race: RaceDef) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	for pair: Array in [["velocidad", race.speed], ["daño recibido", race.damage], ["bodega", race.cargo], ["regeneración", race.regen], ["crecimiento", race.growth], ["influencia al invertir", race.influence], ["ingresos de rutas", race.trade]]:
+		var change: int = roundi((float(pair[1]) - 1.0) * 100.0)
+		if change != 0:
+			lines.append("%+d %% %s" % [change, pair[0]])
+	return lines
+
+
 func _show_rivals() -> void:
-	for r: int in 3:
+	for r: int in 5:
 		_rival_rows[r].visible = r <= _last["rivals"]
 
 
@@ -129,6 +206,8 @@ func start() -> void:
 	config.rivals = _last["rivals"] + 1
 	config.difficulty = _last["difficulty"]
 	config.minutes = [10, 20, 40, 0][_last["minutes"]]
-	config.styles = PackedInt32Array([CaptainAI.Style.SETTLER, _last["styles"][0], _last["styles"][1], _last["styles"][2]])
+	config.styles = PackedInt32Array([CaptainAI.Style.SETTLER] + _last["styles"])
+	config.races = PackedInt32Array(_last["races"])
+	config.alliance = _last["alliance"] == 1
 	GameScreen.next_config = config
 	get_tree().change_scene_to_file("res://scenes/game.tscn")

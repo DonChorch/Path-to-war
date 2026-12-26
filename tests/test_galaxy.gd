@@ -111,8 +111,8 @@ func test_buy_limits() -> void:
 	eq(ship.hulls, 6, "suma casco")
 	home.stock[Rules.Item.PLASMA] = 0.5
 	ok(not sim.buy(ship, Rules.Item.PLASMA), "sin existencias")
-	home.affinity = -20000.0
-	sim.empire_affinity[home.empire] = 0.0
+	home.standing[0] = -20000.0
+	sim.empire_standing[home.empire * Rules.CAPTAINS] = 0.0
 	ok(not sim.buy(ship, Rules.Item.TORPEDO), "hostil no comercia")
 	sim.leave_orbit(ship)
 	ok(not sim.buy(ship, Rules.Item.TORPEDO), "fuera de órbita")
@@ -129,8 +129,8 @@ func test_upgrade_limits() -> void:
 	eq(sim.invest(ship, 6, 100), 0, "categoría inexistente")
 	eq(sim.invest(ship, 0, -100), 0, "negativo")
 	eq(ship.credits, 99000, "gasto exacto")
-	near(town.affinity, 100.0, "afinidad += importe/10")
-	near(sim.empire_affinity[town.empire], 25.0, "y 1/4 al imperio")
+	near(town.standing[0], 100.0, "afinidad += importe/10")
+	near(sim.empire_standing[town.empire * Rules.CAPTAINS], 25.0, "y 1/4 al imperio")
 	ship.loan = 100000
 	eq(sim.invest(ship, 0, 100), 0, "con deuda no se invierte")
 

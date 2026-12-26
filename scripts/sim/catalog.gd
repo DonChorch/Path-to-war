@@ -18,3 +18,14 @@ const ITEMS: Array[ItemDef] = [
 	preload("res://resources/items/hull.tres"),
 ]
 const CATEGORIES: PackedStringArray = ["Minería", "Educación", "Puerto espacial", "Fabricación", "Agricultura", "Defensa"]
+## Orden estable: el índice es el que guarda `MatchConfig.races`.
+const RACES: Array[RaceDef] = [
+	preload("res://resources/races/terran.tres"), preload("res://resources/races/krath.tres"),
+	preload("res://resources/races/veyl.tres"), preload("res://resources/races/dromar.tres"),
+	preload("res://resources/races/syndar.tres"), preload("res://resources/races/oolu.tres"),
+]
+## Potencias neutrales, por número de imperio.
+const POWERS: PackedStringArray = [
+	"", "Liga Auriga", "Dominio de Sarn", "Coro de Ilhue", "Forja Karon", "Red Omicron", "Mareas de Nuum",
+	"Pacto Tessara", "Colmena Vhar", "Prisma Eterno", "Clanes Brundar", "Matriz Quor", "Consejo Lirio",
+]
