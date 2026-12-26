@@ -6,7 +6,6 @@ signal acted(done: bool, sound: StringName)
 signal left
 
 const REFRESH: float = 0.2
-const COLONY_STEP: int = 200
 
 var sim: GameSim
 var ship: ShipState

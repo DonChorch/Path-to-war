@@ -244,3 +244,16 @@ func test_barrier_only_hurts_player_on_hard() -> void:
 			sim.tick(1.0 / 60.0)
 		eq(sim.ships[0].alive, level != Rules.Difficulty.HARD, "jugador")
 		ok(sim.ships[1].alive, "rival intacto")
+
+
+func test_radar_hears_the_blow_that_takes_the_planet() -> void:
+	var sim: GameSim = Game.game()
+	var home: PlanetState = sim.planets[0]
+	var sides: Array[int] = []
+	sim.planet_hit.connect(func(id: int, _who: int) -> void: sides.append(sim.side_of(sim.planets[id])))
+	sim._launch(1, 1, Rules.Weapon.NEUTRON, 32000, home.pos, home.pos)
+	sim.tick(0.001)
+	sim.tick(0.001)
+	eq(home.empire, 0, "queda vacío de un golpe")
+	eq(sides[0], Rules.Side.GREEN, "la señal llega cuando aún era tuyo")
+	sim.planet_hit.disconnect(sim.planet_hit.get_connections()[0]["callable"])

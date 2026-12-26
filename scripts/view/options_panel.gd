@@ -24,6 +24,12 @@ func _ready() -> void:
 	column.add_child(Ui.button("Volver", close))
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
 func open() -> void:
 	show()
 	_first.grab_focus()

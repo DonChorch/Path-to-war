@@ -26,7 +26,12 @@ func _process(_dt: float) -> bool:
 			_press("Volver")
 			_press("Ajustes")
 		15:
-			_press("Volver")
+			var escape := InputEventAction.new()
+			escape.action = &"ui_cancel"
+			escape.pressed = true
+			Input.parse_input_event(escape)
+		18:
+			_check(not (current_scene as MainMenu)._options.visible, "Esc cierra los ajustes")
 			_press("Nueva partida")
 		20:
 			_check(root.gui_get_focus_owner() != null, "el menú se puede manejar con teclado")
@@ -48,6 +53,10 @@ func _process(_dt: float) -> bool:
 		120:
 			_check(game.player.charge < 999.0, "dispara y gasta carga")
 			Input.action_release(&"fire")
+			game.sim.config.difficulty = Rules.Difficulty.HARD
+			game._on_map_picked(Rules.wrap_pos(game.player.pos + Vector2.ONE * Rules.WORLD / 2.0), Rules.NONE)
+			_check(not game.waypoint.is_finite(), "el piloto no cruza una barrera mortal")
+			game.sim.config.difficulty = Rules.Difficulty.NORMAL
 			game._on_map_picked(game.sim.planets[40].pos, 40)
 			game.player.pos = Rules.wrap_pos(game.sim.planets[40].pos + Vector2(1500.0, 0.0))
 		260:

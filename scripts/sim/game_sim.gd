@@ -607,6 +607,8 @@ func _strike_planet(p: PlanetState, raw: int, shot: ShotState) -> void:
 	p.react_every = maxf(p.react_every - raw / 1000.0, Rules.REACT_MIN)
 	if p.empire == 0:
 		return
+	# Antes del daño: quien escucha necesita saber de quién era.
+	planet_hit.emit(p.id, shot.owner)
 	var by_captain: bool = shot.owner >= 0 and shot.owner < captains
 	if shot.weapon == Rules.Weapon.PLAGUE:
 		p.plague = minf(p.plague + raw, Rules.SCALE)
@@ -627,7 +629,6 @@ func _strike_planet(p: PlanetState, raw: int, shot: ShotState) -> void:
 			_ask_help(p)
 	if by_captain:
 		sway(p, shot.side, -raw)
-	planet_hit.emit(p.id, shot.owner)
 
 
 # --- Planetas ----------------------------------------------------------------
