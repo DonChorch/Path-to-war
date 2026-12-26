@@ -48,9 +48,11 @@ func paint_planet(id: int) -> void:
 	var material_: ShaderMaterial = _discs[id].material
 	var warm: float = float(p.look_seed % 97) / 97.0
 	var base: Color = Palette.color(&"dust").lerp(Palette.color(&"nebula"), warm)
-	var top: Color = Palette.color(&"neutral").lerp(Palette.color(&"mineral"), warm * 0.45)
-	if p.empire > 0:
-		top = top.lerp(Palette.color(&"shield"), 0.35 * (1.0 - warm))
+	var top: Color = Palette.color(&"neutral")
+	# Tono propio por planeta; los vacíos quedan casi grises.
+	top.h = warm
+	top.s = 0.42 if p.empire > 0 else 0.12
+	base.h = fposmod(warm + 0.08, 1.0)
 	material_.set_shader_parameter(&"low", base.lightened(0.12))
 	material_.set_shader_parameter(&"high", top)
 	material_.set_shader_parameter(&"air", _planet_color(p))

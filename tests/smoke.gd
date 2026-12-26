@@ -1,41 +1,112 @@
 extends SceneTree
-## Humo determinista: maneja la escena real con entrada simulada.
+## Humo determinista: recorre la aplicación real, del menú al final, con entrada simulada.
 
 var _frame: int = 0
-var _game: GameScreen
 var _start: Vector2
+var _paused_at: float = 0.0
+var _nodes: int = 0
 var _errors: PackedStringArray = []
 
 
 func _initialize() -> void:
 	seed(1)
-	GameScreen.next_config = MatchConfig.new()
-	GameScreen.next_config.seed_value = 7
-	_game = (load("res://scenes/game.tscn") as PackedScene).instantiate()
-	root.add_child(_game)
+	change_scene_to_file("res://scenes/main_menu.tscn")
 
 
 func _process(_dt: float) -> bool:
 	_frame += 1
+	# El humo va más rápido que el reloj: el hilo de audio necesita tiempo real para soltar las voces.
+	if _frame > 580:
+		OS.delay_msec(20)
+	var game := current_scene as GameScreen
 	match _frame:
-		2:
-			_start = _game.player.pos
+		5:
+			_press("Cómo se juega")
+		10:
+			_press("Volver")
+			_press("Ajustes")
+		15:
+			_press("Volver")
+			_press("Nueva partida")
+		20:
+			_check(root.gui_get_focus_owner() != null, "el menú se puede manejar con teclado")
+			(current_scene as MainMenu)._seed.text = "7"
+			_press("Despegar")
+		30:
+			_check(game != null, "se abre la partida")
+			if game == null:
+				return _finish()
+			_check(game.sim.config.seed_value == 7, "respeta la semilla")
+			_nodes = root.get_child_count() + game.get_child_count()
+			_start = game.player.pos
 			Input.action_press(&"right")
 		90:
-			_check(Rules.delta(_start, _game.player.pos).length() > 500.0, "la nave se mueve")
-			_check(_game.player.orbit == Rules.NONE, "sale de órbita al empujar")
+			_check(Rules.delta(_start, game.player.pos).length() > 400.0, "la nave se mueve")
+			_check(game.player.orbit == Rules.NONE, "sale de órbita al empujar")
 			Input.action_release(&"right")
 			Input.action_press(&"fire")
 		120:
-			_check(_game.player.charge < 999.0, "dispara y gasta carga")
+			_check(game.player.charge < 999.0, "dispara y gasta carga")
 			Input.action_release(&"fire")
+			game._on_map_picked(game.sim.planets[40].pos, 40)
+			game.player.pos = Rules.wrap_pos(game.sim.planets[40].pos + Vector2(1500.0, 0.0))
+		260:
+			_check(game.player.orbit == 40, "el piloto automático llega y orbita")
+			game.sim.planets[40].resources = 20000.0
+			_press("Minar (escudos abajo)")
+		330:
+			_check(game.player.cargo > 900.0, "mina")
+			game.player.colonists = 400
+			game.hud.orbit._due = 0.0
+		335:
+			_press("Dejar 400 colonos (mínimo 200)")
+			_check(game.sim.owner_of(game.sim.planets[40]) == 0, "coloniza desde la interfaz")
+			game.player.credits = 500000
+			game.hud.orbit._due = 0.0
+			game.hud.orbit._tabs.current_tab = 1
+		340:
+			_press("+10.000")
+			_check(game.sim.planets[40].levels[0] == 10000.0, "mejora desde la interfaz")
+			var foe: PlanetState = game.sim.planets[1]
+			game.sim._launch(0, 0, Rules.Weapon.NEUTRON, 32000, foe.pos, foe.pos)
+		345:
+			_check(game.sim.planets[1].empire == 0, "el bombardeo despuebla")
+			game.set_paused(true)
+			_paused_at = game.sim.time
+		360:
+			_check(game.sim.time == _paused_at, "la pausa detiene la simulación")
+			_press("Reiniciar mapa")
+		370:
+			_check(game != null and game.sim.time < 1.0, "reinicia limpio")
+			_check(root.get_child_count() + game.get_child_count() == _nodes, "sin nodos sobrantes")
+			game.sim._finish(Rules.Side.GREEN, "prueba")
+		380:
+			_press("Menú principal")
+		390:
+			_check(current_scene is MainMenu, "vuelve al menú")
+			_check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0.0, "sin nodos huérfanos")
+			current_scene.queue_free()
 		600:
-			for text: String in _errors:
-				print("FALLO humo: ", text)
-			print("HUMO %s: 600 fotogramas" % ("bien" if _errors.is_empty() else "mal"))
-			_game.queue_free()
-			quit(0 if _errors.is_empty() else 1)
+			return _finish()
 	return false
+
+
+func _finish() -> bool:
+	for text: String in _errors:
+		print("FALLO humo: ", text)
+	print("HUMO %s: %d fotogramas" % ["bien" if _errors.is_empty() else "mal", _frame])
+	quit(0 if _errors.is_empty() else 1)
+	return true
+
+
+## Pulsa el botón visible y activo con ese texto exacto.
+func _press(text: String) -> void:
+	for node: Node in root.find_children("*", "Button", true, false):
+		var button := node as Button
+		if button.text == text and button.is_visible_in_tree() and not button.disabled:
+			button.pressed.emit()
+			return
+	_errors.append("no hay botón activo «%s»" % text)
 
 
 func _check(condition: bool, text: String) -> void:

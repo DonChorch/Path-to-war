@@ -1,0 +1,74 @@
+class_name Ui
+extends RefCounted
+## Atajos para armar la interfaz por código con el tema común.
+
+
+static func label(text: String, variation: StringName = &"") -> Label:
+	var node := Label.new()
+	node.text = text
+	node.theme_type_variation = variation
+	return node
+
+
+static func button(text: String, action: Callable) -> Button:
+	var node := Button.new()
+	node.text = text
+	node.pressed.connect(action)
+	return node
+
+
+static func choice(options: PackedStringArray, selected: int, action: Callable) -> OptionButton:
+	var node := OptionButton.new()
+	for option: String in options:
+		node.add_item(option)
+	node.select(clampi(selected, 0, options.size() - 1))
+	node.item_selected.connect(action)
+	return node
+
+
+static func toggle(text: String, on: bool, action: Callable) -> CheckButton:
+	var node := CheckButton.new()
+	node.text = text
+	node.button_pressed = on
+	node.toggled.connect(action)
+	return node
+
+
+## Fila con etiqueta a la izquierda y control a la derecha.
+static func row(text: String, control: Control) -> HBoxContainer:
+	var box := HBoxContainer.new()
+	var name_: Label = label(text)
+	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(name_)
+	control.custom_minimum_size.x = maxf(control.custom_minimum_size.x, 190.0)
+	box.add_child(control)
+	return box
+
+
+## Panel centrado con una columna. Devuelve la columna; el panel es su padre.
+static func dialog(parent: Control, title: String, width: float = 440.0) -> VBoxContainer:
+	var dim := ColorRect.new()
+	dim.color = Palette.color(&"space", 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = width
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	if title != "":
+		column.add_child(label(title, &"LabelHeading"))
+	return column
+
+
+## 1234567 → "1.234.567"
+static func number(value: float) -> String:
+	var digits: String = str(absi(int(value)))
+	var out: String = ""
+	while digits.length() > 3:
+		out = "." + digits.right(3) + out
+		digits = digits.left(-3)
+	return ("-" if value <= -1.0 else "") + digits + out

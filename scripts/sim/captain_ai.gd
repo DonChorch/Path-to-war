@@ -180,7 +180,7 @@ func _travel(sim: GameSim) -> void:
 	elif _clock <= 0.0:
 		_rest(sim)
 	else:
-		_steer(p.pos, 0.0)
+		ship.steer_to(p.pos, 0.0)
 
 
 func _arrive(sim: GameSim, p: PlanetState) -> void:
@@ -241,7 +241,7 @@ func _fight(sim: GameSim, dt: float) -> void:
 	if _clock <= 0.0 or not prey.alive or prey.hidden():
 		_rest(sim)
 		return
-	_steer(prey.pos, STANDOFF)
+	ship.steer_to(prey.pos, STANDOFF)
 	if Rules.sector(prey.pos) != Rules.sector(ship.pos) or Rules.delta(ship.pos, prey.pos).length() > Rules.AIM_RANGE:
 		return
 	# Ritmos del original por segundo: láser 6, torpedo 3 y mina 1 de cada 64 pasos.
@@ -268,24 +268,12 @@ func _bomb(sim: GameSim) -> void:
 	if _clock <= 0.0 or not sim.hostile_to(ship, p) or ship.inv[Rules.Item.TORPEDO] < 3:
 		_rest(sim)
 		return
-	_steer(p.pos, STANDOFF)
+	ship.steer_to(p.pos, STANDOFF)
 	if Rules.delta(ship.pos, p.pos).length() < Rules.AIM_RANGE * 0.6:
 		for weapon: int in [Rules.Weapon.NEUTRON, Rules.Weapon.PLASMA, Rules.Weapon.TORPEDO]:
 			if ship.inv[Catalog.WEAPONS[weapon].ammo] > 0:
 				sim.fire(ship, weapon, p.pos)
 				return
-
-
-## Empuja hacia `pos` y frena para quedar a `stand` unidades.
-func _steer(pos: Vector2, stand: float) -> void:
-	var way: Vector2 = Rules.delta(ship.pos, pos)
-	var gap: float = way.length() - stand
-	var wanted: Vector2 = way.normalized() * clampf(gap * 2.0, -600.0, ship.cruise() * Rules.SPEED_UNIT)
-	if stand > 0.0 and absf(gap) < 600.0:
-		# Rodea al blanco en vez de quedarse quieto.
-		wanted = way.normalized().orthogonal() * ship.cruise() * Rules.SPEED_UNIT * 0.8
-	ship.thrust = ((wanted - ship.vel) / 400.0).limit_length(1.0)
-	ship.heading = way.angle() if stand > 0.0 else ship.vel.angle()
 
 
 func _rest(sim: GameSim) -> void:

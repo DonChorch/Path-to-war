@@ -1,0 +1,45 @@
+class_name OptionsPanel
+extends Control
+## Ajustes, común al menú y a la pausa. Guarda al cerrar.
+
+signal closed
+
+var _first: Control
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	hide()
+	var column: VBoxContainer = Ui.dialog(self, "Ajustes")
+	_first = Ui.choice(["Moderno", "Clásico"], int(Settings.classic_controls), func(i: int) -> void: Settings.classic_controls = i == 1)
+	column.add_child(Ui.row("Controles", _first))
+	column.add_child(Ui.row("Volumen", _slider(Settings.volume, func(v: float) -> void:
+		Settings.volume = v
+		Settings.apply())))
+	column.add_child(Ui.row("Sacudida de cámara", _slider(Settings.shake, func(v: float) -> void: Settings.shake = v)))
+	column.add_child(Ui.toggle("Pantalla completa", Settings.fullscreen, func(on: bool) -> void:
+		Settings.fullscreen = on
+		Settings.apply()))
+	column.add_child(Ui.toggle("Pausa táctica en órbita", Settings.pause_in_orbit, func(on: bool) -> void: Settings.pause_in_orbit = on))
+	column.add_child(Ui.button("Volver", close))
+
+
+func open() -> void:
+	show()
+	_first.grab_focus()
+
+
+func close() -> void:
+	hide()
+	Settings.save_file()
+	closed.emit()
+
+
+func _slider(value: float, action: Callable) -> HSlider:
+	var slider := HSlider.new()
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = value
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.value_changed.connect(action)
+	return slider
