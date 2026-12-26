@@ -16,7 +16,7 @@ Epic recibe el nombre de piloto y un identificador anónimo del equipo. No hace 
 4. Elige modo, rivales de la IA, dificultad y duración. *Despegar*.
 
 ## Amigos
-*Multijugador* > nombre > *Pegar invitación* > *Unirse*. Eligen raza en la sala.
+*Multijugador* > nombre > *Pegar invitación* > *Unirse*. El nombre es el de tu piloto: se ve en la sala y sobre tu nave. En la sala elijan raza y pulsen *Estoy listo*; el anfitrión despega cuando todos lo marcaron. Si cambia la partida, hay que marcarlo otra vez.
 
 ## Cómo llegar al anfitrión
 | Caso | Qué usar |

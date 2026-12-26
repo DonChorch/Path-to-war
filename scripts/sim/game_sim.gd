@@ -38,6 +38,7 @@ var time: float = 0.0
 var over: bool = false
 var ships: Array[ShipState] = []
 var planets: Array[PlanetState] = []
+var asteroids: Array[AsteroidState] = []
 var shots: Array[ShotState] = []
 ## Afinidad de cada imperio con cada bando: `imperio * CAPTAINS + bando`. El imperio 0 no se usa.
 var empire_standing: PackedFloat32Array = []
@@ -59,6 +60,7 @@ func _init(match_config: MatchConfig) -> void:
 	rng.seed = config.seed_value
 	Rules.world = config.map_size * Rules.SECTOR
 	planets = Galaxy.generate(rng, captains, config.map_size)
+	asteroids = Galaxy.asteroids(config.seed_value, planets)
 	empire_standing.resize((Rules.EMPIRES + 1) * Rules.CAPTAINS)
 	treasury.resize(Rules.EMPIRES + 1)
 	for i: int in captains:
@@ -103,6 +105,11 @@ func tick(dt: float) -> void:
 			for p: PlanetState in planets:
 				if p.empire > 0:
 					_planet_turn(p)
+			for p: PlanetState in planets:
+				if p.empire > 0:
+					MinerAI.launch(self, p)
+			for rock: AsteroidState in asteroids:
+				rock.ore = minf(rock.ore + Rules.ASTEROID_REGROWTH, rock.size)
 			if _seconds % Rules.TAX_TURN == 0:
 				_collect_taxes()
 			_check_end()
@@ -175,6 +182,40 @@ func planet_at(pos: Vector2) -> PlanetState:
 		if Rules.in_box(p.pos, pos, p.reach()):
 			return p
 	return null
+
+
+## Asteroide con mineral más cercano al alcance de una nave, o `null`.
+func asteroid_at(pos: Vector2) -> AsteroidState:
+	var best: float = Rules.ASTEROID_REACH
+	var found: AsteroidState = null
+	for rock: AsteroidState in asteroids:
+		var distance: float = Rules.delta(pos, rock.pos).length()
+		if rock.ore >= 1.0 and distance < best:
+			best = distance
+			found = rock
+	return found
+
+
+## Radio de la zona de influencia de un planeta.
+func influence(p: PlanetState) -> float:
+	return Rules.INFLUENCE + Rules.INFLUENCE_GROWTH * p.development() / Rules.SCALE
+
+
+## Bando que domina un punto del espacio, o `Rules.NONE`. Misma cuenta que pinta el radar.
+func influence_at(pos: Vector2) -> int:
+	var reach: PackedFloat32Array = []
+	reach.resize(sides)
+	for p: PlanetState in planets:
+		var side: int = side_of(p)
+		if side != Rules.NONE:
+			reach[side] += exp(-Rules.delta(pos, p.pos).length_squared() / (influence(p) * influence(p)))
+	var found: int = Rules.NONE
+	var best: float = Rules.INFLUENCE_EDGE
+	for side: int in sides:
+		if reach[side] > best:
+			best = reach[side]
+			found = side
+	return found
 
 
 func effective_layers(ship: ShipState) -> int:
@@ -313,7 +354,13 @@ func leave_orbit(ship: ShipState) -> void:
 
 func set_mining(ship: ShipState, on: bool) -> bool:
 	var p: PlanetState = docked_planet(ship)
-	if on and (p == null or p.empire > 0 or p.resources < 1.0 or ship.cargo >= ship.max_cargo()):
+	if on and (not ship.alive or ship.cargo >= ship.max_cargo()):
+		return false
+	if on and p == null:
+		if asteroid_at(ship.pos) == null:
+			return false
+		ship.vel = Vector2.ZERO
+	elif on and (p.empire > 0 or p.resources < 1.0):
 		return false
 	ship.mining = on
 	return true
@@ -571,6 +618,9 @@ func _tick_ship(ship: ShipState, dt: float) -> void:
 	if ship.trader_of != Rules.NONE:
 		_tick_trader(ship, dt)
 		return
+	if ship.mission == Rules.Mission.MINE:
+		MinerAI.tick(self, ship, dt)
+		return
 	if ship.mission != Rules.Mission.NONE:
 		FleetAI.tick(self, ship, dt)
 		return
@@ -582,6 +632,8 @@ func _tick_ship(ship: ShipState, dt: float) -> void:
 		else:
 			_tick_orbit(ship, dt)
 	if ship.orbit < 0:
+		if ship.mining:
+			_dig(ship, dt)
 		var before: int = Rules.quadrant(ship.pos)
 		ship.fly(dt)
 		if _barrier_active(ship) and Rules.quadrant(ship.pos) != before:
@@ -601,6 +653,19 @@ func _tick_orbit(ship: ShipState, dt: float) -> void:
 			ship.mining = false
 
 
+## Minar un asteroide: moverse lo interrumpe.
+func _dig(ship: ShipState, dt: float) -> void:
+	var rock: AsteroidState = asteroid_at(ship.pos)
+	if rock == null or ship.thrust != Vector2.ZERO:
+		ship.mining = false
+		return
+	var tons: float = minf(minf(Rules.ASTEROID_RATE * dt, rock.ore), ship.max_cargo() - ship.cargo)
+	ship.cargo += tons
+	rock.ore -= tons
+	if ship.cargo >= ship.max_cargo():
+		ship.mining = false
+
+
 func _circle(ship: ShipState, dt: float) -> void:
 	var p: PlanetState = planets[ship.orbit]
 	var arm: Vector2 = Rules.delta(p.pos, ship.pos)
@@ -614,6 +679,7 @@ func _circle(ship: ShipState, dt: float) -> void:
 
 func _dock(ship: ShipState, p: PlanetState) -> void:
 	ship.orbit = p.id
+	ship.mining = false
 	ship.vel = Vector2.ZERO
 	ship.thrust = Vector2.ZERO
 	if Rules.delta(p.pos, ship.pos).length() > p.reach() * 2.0:
@@ -690,6 +756,8 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 		ship.eliminated = true
 		if ship.trader_of != Rules.NONE:
 			notice.emit(ship.trader_of, "Destruyeron tu carguero a %s" % planets[ship.route_to].title, &"alert")
+		elif ship.mission == Rules.Mission.MINE:
+			_tell_side(ship.side, "Destruyeron la nave minera de %s" % planets[ship.home].title, &"alert")
 	elif ship.hulls <= 0:
 		ship.eliminated = true
 		notice.emit(Rules.NONE, "%s: capitán sin naves" % (ship.pilot if ship.pilot != "" else ship.race.title), &"text")

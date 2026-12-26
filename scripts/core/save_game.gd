@@ -53,7 +53,7 @@ static func freeze(sim: GameSim) -> Dictionary:
 	return {
 		"version": VERSION, "config": sim.config.pack(), "rng": sim.rng.state, "sim": _fields(sim),
 		"ships": ships, "brains": brains,
-		"planets": sim.planets.map(_fields), "shots": sim.shots.map(_fields),
+		"planets": sim.planets.map(_fields), "shots": sim.shots.map(_fields), "asteroids": sim.asteroids.map(_fields),
 	}
 
 
@@ -76,6 +76,11 @@ static func thaw(data: Dictionary) -> GameSim:
 		sim.ships.append(ship)
 	for i: int in sim.planets.size():
 		good = good and _fill(sim.planets[i], data["planets"][i])
+	# Las partidas de antes no los traen: empiezan llenos.
+	var rocks: Array = data.get("asteroids", sim.asteroids.map(_fields))
+	good = good and rocks.size() == sim.asteroids.size()
+	for i: int in sim.asteroids.size():
+		good = good and _fill(sim.asteroids[i], rocks[i])
 	for fields: Dictionary in data["shots"]:
 		var shot := ShotState.new()
 		good = good and _fill(shot, fields)

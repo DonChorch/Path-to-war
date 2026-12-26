@@ -20,7 +20,7 @@ const ITEMS: Array[ItemDef] = [
 const CATEGORIES: PackedStringArray = ["Minería", "Educación", "Puerto espacial", "Fabricación", "Agricultura", "Defensa"]
 ## Para qué sirve mejorar cada categoría.
 const CATEGORY_HELP: PackedStringArray = [
-	"El planeta repone mineral por su cuenta y no se agota.",
+	"El planeta repone mineral por su cuenta y no se agota.\nCon puerto y fabricación al 25 %, manda una nave a traer mineral de los asteroides.",
 	"No tiene efecto propio: solo suma al desarrollo.",
 	"Recarga más energía a las naves de tu facción que orbitan.",
 	"La tienda repone sus artículos más rápido.",

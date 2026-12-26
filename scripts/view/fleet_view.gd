@@ -12,6 +12,7 @@ var _models: Dictionary[int, MeshInstance3D] = {}
 ## Quién ocupa cada modelo: los huecos de drones y cargueros se reutilizan.
 var _pilots: Dictionary[int, ShipState] = {}
 var _rolls: Dictionary[int, Vector2] = {}
+var _rocks: Array[MeshInstance3D] = []
 
 
 func setup(world: WorldView) -> void:
@@ -27,11 +28,17 @@ func setup(world: WorldView) -> void:
 	_camera.far = 400.0
 	_stage.add_child(_camera)
 	texture = _stage.get_texture()
+	for i: int in world.sim.asteroids.size():
+		var rock: MeshInstance3D = RockForge.build(i, world.sim.asteroids[i].size)
+		_stage.add_child(rock)
+		_rocks.append(rock)
 
 
 static func design_of(ship: ShipState) -> int:
 	if ship.trader_of != Rules.NONE:
 		return ShipForge.TRADER
+	if ship.mission == Rules.Mission.MINE:
+		return ShipForge.MINER
 	if ship.mission != Rules.Mission.NONE:
 		return (ShipForge.CRUISER if ship.flagship == ship.id else ShipForge.ESCORT) + Catalog.RACES.find(ship.race)
 	return ShipForge.DRONE if ship.is_drone else Catalog.RACES.find(ship.race)
@@ -47,6 +54,12 @@ func refresh(dt: float) -> void:
 	_camera.size = view.y / zoom
 	_camera.position = Vector3(position.x, 200.0, position.y)
 	var reach: float = view.length() / zoom * 0.5 + 60.0
+	for i: int in _rocks.size():
+		var spot: Vector2 = _world.to_view(_world.sim.asteroids[i].pos)
+		_rocks[i].visible = spot.length() < reach
+		# Bajo las naves, girando cada una a su ritmo.
+		_rocks[i].position = Vector3(spot.x, -60.0, spot.y)
+		_rocks[i].rotate(Vector3(1.0, 0.6, i % 3 - 1.0).normalized(), dt * (0.05 + 0.02 * (i % 5)))
 	for ship: ShipState in _world.sim.ships:
 		var at: Vector2 = _world.to_view(ship.pos)
 		var shown: bool = ship.alive and at.length() < reach and (not ship.hidden() or ship.id == _world.sim.me)

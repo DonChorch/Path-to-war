@@ -13,7 +13,8 @@ GANAR PLANETAS
 · Bombardea uno hostil hasta despoblarlo y colonízalo.
 
 GANAR DINERO
-· Mina planetas vacíos y vende el mineral donde escaseen los recursos.
+· Mina planetas vacíos y asteroides (E junto a la roca) y vende el mineral donde escaseen los recursos.
+· Un planeta con minería, puerto y fabricación al 25 % manda su propia nave a los asteroides. Con todas sus mejoras al tope, también mina planetas vacíos de tu zona.
 · Cada minuto cobras tributo de tus planetas.
 · Abre rutas entre tus planetas: los cargueros pagan y los desarrollan, pero te los pueden asaltar.
 
@@ -75,6 +76,9 @@ func _ready() -> void:
 	buttons.add_child(Ui.button("Cómo se juega", _open.bind(2)))
 	buttons.add_child(Ui.button("Ajustes", _open.bind(3)))
 	buttons.add_child(Ui.button("Salir", func() -> void: get_tree().quit()))
+	var credit: Label = Ui.label("Un tributo a un clásico de 1994. © 2026 Jorge Gustavo Bozzarello", &"LabelDim")
+	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(credit)
 	_build_setup()
 	_help = _page()
 	var help: VBoxContainer = Ui.dialog(_help, "Cómo se juega", 720.0)

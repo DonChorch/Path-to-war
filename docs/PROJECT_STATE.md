@@ -3,15 +3,15 @@
 - **Fase actual:** 9 cerrada: multijugador con anfitrión en su PC, 2 a 6 personas (2026-12-26).
 - **Hitos cerrados:** fases 0 a 9. Los 944 archivos originales conservan su hash.
 - **Bugs abiertos:** ninguno conocido.
-- **Última prueba (2026-12-26):** 86 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Última prueba (2026-12-26):** 93 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
 ## Sin comprobar
 - Red entre equipos distintos, por internet, y la apertura del puerto por UPnP: solo se probó en `127.0.0.1`.
-- El PC del autor está detrás de dos routers (192.168.1.1 y 192.168.0.1): UPnP no alcanza. La IP pública parece propia (sin CGNAT): falta abrir UDP 24680 en ambos y probar con otra casa.
 - Equilibrio de razas y rutas con una persona jugando. Entre bots, la facción del jugador ganó 3 de 30.
 - Rendimiento en equipos modestos.
+- Ritmo de las naves mineras con una persona jugando.
 
 ## Próxima sesión
 Probar una partida entre dos PC y anotar cortes o saltos. Después: jugar con varias razas y ajustar `resources/races/*.tres`, las constantes `TRADE_*` de `rules.gd` o `CaptainAI.TRAITS`.

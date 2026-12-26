@@ -197,6 +197,11 @@ func _draw_prompt() -> void:
 		text = "Elige el destino del salto en el radar"
 	elif ship.orbit < 0 and sim.planet_at(ship.pos) != null:
 		text = "E: orbitar %s" % sim.planet_at(ship.pos).title
+	elif ship.orbit < 0 and ship.mining:
+		text = "Minando, escudos abajo. Moverte lo interrumpe"
+		color = Palette.color(&"mineral")
+	elif ship.orbit < 0 and sim.asteroid_at(ship.pos) != null:
+		text = "E: minar asteroide (%s t)" % Ui.number(sim.asteroid_at(ship.pos).ore) if ship.cargo < ship.max_cargo() else "Bodega llena: vende el mineral en un planeta"
 	elif ship.orbit < 0 and sim.barrier_kills(ship):
 		text = "No cruces la barrera: te destruiría"
 		color = Palette.color(&"mineral")

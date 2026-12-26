@@ -16,7 +16,7 @@ static func tick(sim: GameSim, ship: ShipState, dt: float) -> void:
 		ship.mission = Rules.Mission.RETURN
 	match ship.mission:
 		Rules.Mission.RETURN:
-			if _fly(ship, home.pos, dt):
+			if fly(ship, home.pos, dt):
 				sim.retire(ship)
 		Rules.Mission.ATTACK:
 			_engage(sim, ship, sim.planets[ship.goal].pos, sim.planets[ship.goal].pos, dt)
@@ -62,9 +62,9 @@ static func _engage(sim: GameSim, ship: ShipState, center: Vector2, aim: Vector2
 	if ship.wing > 0 and Rules.delta(guide.pos, center).length() > Rules.FLEET_STANDOFF * 2.0:
 		var flank: float = 750.0 if ship.wing % 2 == 0 else -750.0
 		var slot := Vector2(400.0 - 850.0 * ((ship.wing - 1) / 2), flank)
-		_fly(ship, Rules.wrap_pos(guide.pos + slot.rotated(guide.heading)), dt)
+		fly(ship, Rules.wrap_pos(guide.pos + slot.rotated(guide.heading)), dt)
 		return
-	_fly(ship, Rules.wrap_pos(center + Vector2.from_angle(ship.wing * TAU / (Rules.FLEET_ESCORTS + 1) + sim.time * 0.4) * Rules.FLEET_STANDOFF), dt)
+	fly(ship, Rules.wrap_pos(center + Vector2.from_angle(ship.wing * TAU / (Rules.FLEET_ESCORTS + 1) + sim.time * 0.4) * Rules.FLEET_STANDOFF), dt)
 	var way: Vector2 = Rules.delta(ship.pos, center)
 	if way.length() > Rules.FLEET_STANDOFF * 1.5:
 		return
@@ -75,7 +75,7 @@ static func _engage(sim: GameSim, ship: ShipState, center: Vector2, aim: Vector2
 
 
 ## Avanza hacia `to`. Devuelve si llegó.
-static func _fly(ship: ShipState, to: Vector2, dt: float) -> bool:
+static func fly(ship: ShipState, to: Vector2, dt: float) -> bool:
 	var way: Vector2 = Rules.delta(ship.pos, to)
 	var step: float = Rules.FLEET_NOTCH * ship.race.speed * Rules.SPEED_UNIT * dt * (Rules.ESCORT_PACE if ship.wing > 0 else 1.0)
 	ship.vel = way.limit_length(step) / dt

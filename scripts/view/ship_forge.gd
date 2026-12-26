@@ -5,6 +5,7 @@ extends RefCounted
 
 const TRADER: int = 100
 const DRONE: int = 101
+const MINER: int = 102
 ## Caza de flota de la raza `ESCORT + índice`: rasgos de su nave nodriza en un casco pequeño.
 const ESCORT: int = 200
 ## Crucero de batalla que guía la flota de la raza `CRUISER + índice`.
@@ -26,6 +27,7 @@ static var ENGINES: Dictionary[int, PackedVector3Array] = {
 	4: PackedVector3Array([Vector3(-19, -9, 3.5), Vector3(-19, 9, 3.5)]),
 	5: PackedVector3Array([Vector3(-15, -9, 4), Vector3(-15, 9, 4)]),
 	TRADER: PackedVector3Array([Vector3(-23, -5, 3.5), Vector3(-23, 5, 3.5)]),
+	MINER: PackedVector3Array([Vector3(-17, -6, 3), Vector3(-17, 6, 3)]),
 	DRONE: PackedVector3Array([Vector3(-8, 0, 2.5)]),
 	ESCORT: PackedVector3Array([Vector3(-13, 0, 3.2)]),
 	ESCORT + 1: PackedVector3Array([Vector3(-13, -3, 2), Vector3(-13, 3, 2)]),
@@ -47,7 +49,7 @@ var _normals: PackedVector3Array = []
 var _colors: PackedColorArray = []
 
 
-## Nave lista para usar. `design`: índice de raza, `ESCORT` o `CRUISER` + raza, `TRADER` o `DRONE`.
+## Nave lista para usar. `design`: índice de raza, `ESCORT` o `CRUISER` + raza, `TRADER`, `MINER` o `DRONE`.
 static func build(design: int, accent: Color) -> MeshInstance3D:
 	if not _made.has(design):
 		_made[design] = ShipForge.new()._forge(design)
@@ -102,6 +104,7 @@ func _forge(design: int) -> ArrayMesh:
 		CRUISER + 4: _syndar_cruiser()
 		CRUISER + 5: _oolu_cruiser()
 		TRADER: _trader()
+		MINER: _miner()
 		_: _drone()
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -410,6 +413,21 @@ func _trader() -> void:
 	for m: float in [-1.0, 1.0]:
 		_loft([[-19, 2.8, 2.8, 0], [-22, 2.4, 2.4, 0]], DARK, 5.0 * m, 8)
 		_loft([[-21.8, 2, 2, 0], [-23, 1.5, 1.5, 0]], LIGHT, 5.0 * m, 8)
+
+
+## Barcaza minera: tolva ancha, cabina a un costado y dos brazos de perforación.
+func _miner() -> void:
+	_box(Vector3(-5, 0, 0), Vector3(20, 8, 16), HULL)
+	_box(Vector3(-5, 4.6, 0), Vector3(15, 1.6, 11), DARK)
+	for x: float in [-10.0, -5.0, 0.0]:
+		_box(Vector3(x, 5, 0), Vector3(1.6, 2.2, 13), STRIPE)
+	_loft([[13, 1.2, 1, 1], [9, 3, 2.6, 1.5], [3, 3.4, 3, 1.5]], HULL, 0.0, 8)
+	_box(Vector3(9.5, 3.8, 0), Vector3(2, 1, 3.4), LIGHT)
+	for m: float in [-1.0, 1.0]:
+		_box(Vector3(9, 0, 8 * m), Vector3(12, 2, 2), DARK)
+		_loft([[23, 0.3, 0.3, 0], [15, 2.4, 2.4, 0], [14, 1.4, 1.4, 0]], STRIPE, 8.0 * m, 6)
+		_loft([[-14, 2.6, 2.6, 0], [-17, 2, 2, 0]], DARK, 6.0 * m, 8)
+		_loft([[-16.8, 1.7, 1.7, 0], [-17.8, 1.3, 1.3, 0]], LIGHT, 6.0 * m, 8)
 
 
 func _drone() -> void:

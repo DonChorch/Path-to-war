@@ -7,9 +7,6 @@ signal picked(pos: Vector2, planet: int)
 const SIDE: float = 208.0
 const SNAP: float = 9.0
 const INFLUENCE: Shader = preload("res://shaders/influence.gdshader")
-## Radio de la mancha de un planeta, en unidades: el de uno recién ganado y lo que suma su desarrollo.
-const STAIN: float = 4200.0
-const STAIN_GROWTH: float = 3600.0
 
 var sim: GameSim
 var waypoint: Vector2 = Vector2.INF
@@ -57,7 +54,7 @@ func _spread(dt: float) -> void:
 		if stain.z < 0.002 and side != Rules.NONE:
 			stain.w = side
 		if side == int(stain.w):
-			goal = (STAIN + STAIN_GROWTH * p.development() / Rules.SCALE) / Rules.world
+			goal = sim.influence(p) / Rules.world
 		stain.z = lerpf(stain.z, goal, 1.0 - exp(-3.0 * dt))
 		_stains[p.id] = stain
 	(_ground.material as ShaderMaterial).set_shader_parameter(&"worlds", _stains)
@@ -92,7 +89,12 @@ func _gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		var planet: int = _planet_near(click.position)
-		picked.emit(sim.planets[planet].pos if planet >= 0 else click.position / size * Rules.world, planet)
+		var goal: Vector2 = sim.planets[planet].pos if planet >= 0 else click.position / size * Rules.world
+		if planet < 0:
+			for rock: AsteroidState in sim.asteroids:
+				if to_map(rock.pos).distance_to(click.position) < 3.0:
+					goal = rock.pos
+		picked.emit(goal, planet)
 		accept_event()
 
 
@@ -117,6 +119,8 @@ func _draw() -> void:
 		var line: Color = Palette.color(&"border", 1.0 if i * 2 == sim.config.map_size else 0.4)
 		draw_line(Vector2(size.x * i / sim.config.map_size, 0.0), Vector2(size.x * i / sim.config.map_size, size.y), line)
 		draw_line(Vector2(0.0, size.y * i / sim.config.map_size), Vector2(size.x, size.y * i / sim.config.map_size), line)
+	for rock: AsteroidState in sim.asteroids:
+		draw_circle(to_map(rock.pos), 1.0, Palette.color(&"mineral", 0.3 + 0.6 * rock.ore / rock.size))
 	for p: PlanetState in sim.planets:
 		var at: Vector2 = to_map(p.pos)
 		if not _known(p):
@@ -141,6 +145,8 @@ func _draw() -> void:
 			if ship.trader_of == sim.me:
 				draw_line(to_map(ship.pos), to_map(ship.pos) + Rules.delta(ship.pos, sim.planets[ship.route_to].pos) / Rules.world * size, Palette.captain(sim.me, 0.25), 1.0)
 			draw_rect(Rect2(to_map(ship.pos) - Vector2.ONE * 1.5, Vector2.ONE * 3.0), Palette.captain(ship.trader_of))
+		elif ship.alive and ship.mission == Rules.Mission.MINE:
+			draw_circle(to_map(ship.pos), 1.7, Palette.captain(sim.head_of(ship.side)))
 		elif ship.alive and ship.mission != Rules.Mission.NONE:
 			var bow: Vector2 = Vector2.from_angle(ship.heading) * (5.5 if ship.flagship == ship.id else 2.8)
 			draw_colored_polygon(PackedVector2Array([to_map(ship.pos) + bow, to_map(ship.pos) + bow.rotated(2.4), to_map(ship.pos) + bow.rotated(-2.4)]), Palette.captain(sim.head_of(ship.side)))

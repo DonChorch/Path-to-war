@@ -81,6 +81,9 @@ static func broken_rule(sim: GameSim) -> String:
 		for c: int in p.levels.size():
 			if p.levels[c] < 0.0 or p.levels[c] > p.world().cap(c):
 				return "inversión de %s" % p.title
+	for rock: AsteroidState in sim.asteroids:
+		if rock.ore < 0.0 or rock.ore > rock.size:
+			return "mineral de asteroide"
 	for value: float in sim.treasury:
 		if value < 0.0:
 			return "tesoro negativo"

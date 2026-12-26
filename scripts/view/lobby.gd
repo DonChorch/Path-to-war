@@ -29,6 +29,7 @@ var _people: VBoxContainer
 var _race: OptionButton
 var _controls: Array[OptionButton] = []
 var _start: Button
+var _ready_button: Button
 var _note: Label
 var _where: Label
 var _open_port: Button
@@ -71,7 +72,7 @@ func _build_entry() -> void:
 	_entry = _page()
 	var column: VBoxContainer = Ui.dialog(_entry, "Multijugador", 520.0)
 	_title = _field(Settings.player_name, "Piloto", 16)
-	column.add_child(Ui.row("Tu nombre", _title))
+	column.add_child(Ui.row("Nombre de tu piloto", _title))
 	column.add_child(Ui.label("Ser anfitrión", &"LabelHeading"))
 	_host = Ui.button("Crear partida por internet", _on_host_epic)
 	_host.tooltip_text = "Conecta por los servicios de Epic, sin abrir puertos ni instalar nada.\nEpic recibe tu nombre de piloto y un identificador anónimo de este equipo."
@@ -149,6 +150,8 @@ func _build_room() -> void:
 	_copy = Ui.button("Copiar invitación", _on_copy)
 	right.add_child(_copy)
 	_sharing = [row, _where, _ask, _open_port, _copy]
+	_ready_button = Ui.button("", func() -> void: Net.link.set_ready(not Net.link.players[Net.link.seat]["ready"]))
+	outer.add_child(_ready_button)
 	_start = Ui.button("Despegar", func() -> void: Net.link.start())
 	outer.add_child(_start)
 	outer.add_child(Ui.button("Salir de la sala", func() -> void: Net.link.leave()))
@@ -303,6 +306,7 @@ func _show_room() -> void:
 		node.queue_free()
 	for i: int in net.players.size():
 		var line: Label = Ui.label("%s, %s%s" % [net.players[i]["name"], Catalog.RACES[net.players[i]["race"]].title, " (anfitrión)" if i == 0 else ""])
+		line.clip_text = true
 		line.modulate = Palette.captain(i)
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var person := HBoxContainer.new()
@@ -310,6 +314,7 @@ func _show_room() -> void:
 		face.texture = Catalog.RACES[net.players[i]["race"]].portrait
 		person.add_child(face)
 		person.add_child(line)
+		person.add_child(Ui.label("✓ listo" if net.players[i]["ready"] else "esperando", &"Label" if net.players[i]["ready"] else &"LabelDim"))
 		if i > 0 and net.hosting:
 			person.add_child(Ui.button("Expulsar", _on_kick.bind(i)))
 		_people.add_child(person)
@@ -329,7 +334,11 @@ func _show_room() -> void:
 	if net.hosting and not net.by_epic() and _address.text == "":
 		_suggest_address()
 	_start.disabled = not net.can_start()
-	_start.text = "Despegar" if net.hosting else "Esperando a que el anfitrión empiece…"
+	_ready_button.text = "Ya no estoy listo" if net.players[net.seat]["ready"] else "Estoy listo"
+	if not net.all_ready():
+		_start.text = "Faltan marcar listo: %d de %d" % [net.players.filter(func(p: Dictionary) -> bool: return not p["ready"]).size(), net.players.size()]
+	else:
+		_start.text = "Despegar" if net.hosting else "Esperando a que el anfitrión empiece…"
 
 
 func _on_kick(who: int) -> void:
