@@ -21,6 +21,8 @@ var weapon: int = 0
 var warp_armed: bool = false
 var minimap := Minimap.new()
 var orbit := OrbitPanel.new()
+var diplomacy := DiplomacyPanel.new()
+var diplomacy_button: Button
 var coach := Coach.new()
 var _resource_zones: Array[Control] = []
 var _feed := VBoxContainer.new()
@@ -57,6 +59,17 @@ func setup(game: GameSim) -> void:
 	add_child(orbit)
 	orbit.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	orbit.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	diplomacy.setup(sim)
+	add_child(diplomacy)
+	diplomacy.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	diplomacy.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	diplomacy.grow_vertical = Control.GROW_DIRECTION_BOTH
+	# A la izquierda del panel de órbita y debajo de los medidores.
+	diplomacy.position += Vector2(-168.0, 16.0)
+	diplomacy_button = Ui.icon_button(&"diplomacy", "Q", "Diplomacia: propón la paz, alíate, regala o declara la guerra.", diplomacy.toggle)
+	add_child(diplomacy_button)
+	diplomacy_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	diplomacy_button.position += Vector2(52.0, 6.0)
 	_feed.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_feed.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_feed.offset_left = 20.0
@@ -85,11 +98,8 @@ func _add_help(area: Rect2, corner: Control.LayoutPreset, text: String) -> Contr
 	return zone
 
 
-## Nombre de un capitán: el de la persona o su raza, con una letra si es un rival.
 static func captain_name(game: GameSim, id: int) -> String:
-	if game.ships[id].pilot != "":
-		return game.ships[id].pilot
-	return game.ships[id].race.title + ("" if id == 0 else " " + "ABCDE"[id - 1])
+	return game.captain_title(id)
 
 
 static func side_name(game: GameSim, p: PlanetState) -> String:
@@ -97,12 +107,14 @@ static func side_name(game: GameSim, p: PlanetState) -> String:
 		return "Arrasado, inhabitable %s" % Ui.clock(p.ruin_t)
 	if p.empire == 0:
 		return "Deshabitado"
+	var mine: int = game.ships[game.me].side
+	var pact: String = "" if game.side_of(p) == mine else ", " + Diplomacy.NAMES[game.stance(p, mine)].to_lower()
 	var who: int = game.owner_of(p)
 	if who >= 0:
-		return "Colonia tuya" if who == game.me else "Colonia de %s" % captain_name(game, who)
+		return "Colonia tuya" if who == game.me else "Colonia de %s%s" % [captain_name(game, who), pact]
 	var side: int = game.side_of(p)
 	var mood: String = "indeciso" if side == Rules.NONE else ("afín a ti" if side == game.ships[game.me].side else "afín a %s" % captain_name(game, game.head_of(side)))
-	return "%s (%s), %s" % [Catalog.POWERS[p.empire], game.race_of(p).title, mood]
+	return "%s (%s), %s%s" % [Catalog.POWERS[p.empire], game.race_of(p).title, mood, pact]
 
 
 static func planets_text(count: int) -> String:
@@ -234,6 +246,7 @@ func _draw_score() -> void:
 		draw_rect(bar, Palette.captain(sim.head_of(side)))
 		bar.position.x += bar.size.x
 	var step: float = 88.0
+	var first: int = sim.leader()
 	for i: int in sim.captains:
 		var captain: ShipState = sim.ships[i]
 		var at: Vector2 = center + Vector2(step * (i - (sim.captains - 1) / 2.0) - 14.0, 30.0)
@@ -246,7 +259,12 @@ func _draw_score() -> void:
 		_icon(&"planet", at + Vector2(5.0, 0.0), 14.0, tint)
 		_text(at + Vector2(14.0, 5.0), str(sim.count_planets(captain.side)), tint, HORIZONTAL_ALIGNMENT_LEFT, true)
 		_icon(&"hull", at + Vector2(37.0, 0.0), 14.0, tint)
+		if captain.side != ship.side:
+			var pact: int = sim.relation(ship.side, captain.side)
+			_icon(DiplomacyPanel.ICONS[pact], at + Vector2(-12.0, 17.0), 13.0, Palette.color(DiplomacyPanel.COLORS[pact]))
 		_text(at + Vector2(46.0, 5.0), str(captain.hulls + 1), tint, HORIZONTAL_ALIGNMENT_LEFT, true)
+		if captain.side == first and (captain.side == ship.side or sim.at_war(ship.side, first)):
+			_text(at + Vector2(-2.0, 23.0), "vale %s" % Ui.number(sim.captain_bounty(first)), Palette.color(&"mineral"), HORIZONTAL_ALIGNMENT_LEFT, true)
 
 
 func _draw_prompt() -> void:

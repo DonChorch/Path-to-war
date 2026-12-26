@@ -33,7 +33,7 @@ static func _guided(sim: GameSim, ship: ShipState) -> bool:
 static func _has_target(sim: GameSim, ship: ShipState) -> bool:
 	if ship.mission == Rules.Mission.ATTACK:
 		var p: PlanetState = sim.planets[ship.goal]
-		return p.empire > 0 and sim.side_of(p) != ship.side
+		return p.empire > 0 and not sim.spared(p, ship.side)
 	if ship.prey != Rules.NONE and _valid(sim, ship, sim.ships[ship.prey], true):
 		return true
 	ship.prey = Rules.NONE
@@ -48,7 +48,7 @@ static func _has_target(sim: GameSim, ship: ShipState) -> bool:
 
 ## ¿Sirve `foe` como presa? La defensa sigue a quien la provocó y a las flotas que atacan su planeta.
 static func _valid(sim: GameSim, ship: ShipState, foe: ShipState, current: bool) -> bool:
-	if not foe.alive or foe.side == ship.side or foe.hidden():
+	if not foe.alive or not sim.at_war(foe.side, ship.side) or foe.hidden():
 		return false
 	if ship.mission == Rules.Mission.RAID:
 		return foe.trader_of != Rules.NONE and foe.side == ship.goal

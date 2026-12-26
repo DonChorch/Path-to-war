@@ -13,6 +13,7 @@ enum Weapon { LASER, TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE }
 ## Encargo de una nave de flota; NONE es cualquier otra nave.
 enum Mission { NONE, DEFEND, ATTACK, RAID, RETURN, MINE }
 enum Difficulty { EASY, NORMAL, HARD }
+enum Pact { ENEMY, NEUTRAL, ALLY }
 
 const NONE: int = -1
 const SECTOR: float = 8192.0
@@ -74,6 +75,36 @@ const MAX_POPULATION: float = 100000.0
 const RUIN_PEOPLE_PER_SECOND: float = 2.0
 const MAX_AFFINITY: float = 20000.0
 const ALIGNED: float = 5000.0
+
+# Diplomacia (RULEBOOK §6b). La confianza va de MIN_TRUST a MAX_TRUST.
+const MIN_TRUST: float = -60.0
+const MAX_TRUST: float = 100.0
+## Por debajo de esto, un pacto se rompe solo.
+const TRUST_BREAK: float = -25.0
+## Daño que cuesta un punto de confianza.
+const HIT_TRUST: float = 200.0
+const BREAK_TRUST: float = 20.0
+const WAR_TRUST: float = 40.0
+## Por turno planetario: lo que se olvida, y lo que se gana en paz hasta PEACE_TRUST.
+const TRUST_HEAL: float = 2.0
+const TRUST_GROWTH: float = 1.0
+const PEACE_TRUST: float = 50.0
+## Segundos que espera respuesta una propuesta.
+const OFFER_TIME: int = 45
+const GIFT: int = 20000
+const GIFT_TRUST: float = 10.0
+## Afinidad de una potencia neutral con un bando: aliada o enemiga al pasar FACTION_EDGE.
+const FACTION_EDGE: float = 4000.0
+const FACTION_GIFT: float = 1000.0
+## Lo que la IA suma: miedo al fuerte, enemigo en común, y quedarse sin rivales.
+const FEAR: float = 60.0
+const SHARED_FOE: float = 20.0
+const LAST_FOE: float = 40.0
+const TRUCE_WISH: float = 10.0
+const ALLY_WISH: float = 40.0
+const ALLY_TRUST: float = 20.0
+const WAR_WISH: float = -25.0
+const OFFER_CHANCE: float = 0.1
 ## Colonos que se ofrecen por turno de planeta: la ventaja de afinidad entre esto.
 const COLONIST_SHARE: float = 512.0
 const PLANET_LAYER_HEAT: float = 20000.0
@@ -96,6 +127,9 @@ const TRADE_GOODS: float = 0.25
 ## Puerto y fabricación que suma cada entrega.
 const TRADE_GROWTH: float = 120.0
 const TRADER_BOUNTY: int = 12000
+## Premio por destruir a un capitán: el del bando que va primero y el del resto.
+const LEADER_BOUNTY: int = 500000
+const CAPTAIN_BOUNTY: int = 100000
 
 ## Flotas: requisitos para atacar, tamaño, coste y comportamiento.
 const FLEET_MIN_LEVEL: float = SCALE / 2.0

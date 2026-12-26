@@ -19,6 +19,7 @@ const TIPS: Array[Array] = [
 	[&"crew", &"colonists", "Ya tienes 200 colonos: déjalos en un planeta vacío y será tuyo."],
 	[&"slow", &"engine", "¿Viaje largo? Mantén Mayús: vuelas mucho más rápido, pero gastas la carga de las armas."],
 	[&"shelter", &"shield", "Junto a tu estación, tus escudos aguantan mucho más."],
+	[&"offer", &"diplomacy", "Un rival te propone un trato: pulsa Q para contestar."],
 ]
 
 var world: WorldView
@@ -135,7 +136,9 @@ func fits(key: StringName) -> bool:
 		&"energy":
 			return _ship.orbit < 0 and _ship.energy < _ship.max_energy() * 0.35
 		&"guns":
-			return _sim.planets.any(func(p: PlanetState) -> bool: return p.station() > 0 and _near(p.pos, Rules.STATION_RANGE * 1.5) and _sim.side_of(p) not in [Rules.NONE, _ship.side])
+			return _sim.planets.any(func(p: PlanetState) -> bool: return p.station() > 0 and _near(p.pos, Rules.STATION_RANGE * 1.5) and _sim.hostile_to(_ship, p))
+		&"offer":
+			return range(_sim.sides).any(func(side: int) -> bool: return _sim.offers[Diplomacy.at(side, _ship.side)] > 0)
 		&"hold":
 			return _ship.cargo >= _ship.max_cargo()
 		&"rock":

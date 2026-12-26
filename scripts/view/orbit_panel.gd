@@ -118,7 +118,7 @@ func _build_planet() -> void:
 	_fact(grid, &"upgrades", "Desarrollo: la media de sus mejoras.\nHabilita artículos y hace crecer la estación.", &"energy")
 	_fact(grid, &"shield", "Capas de escudo del planeta.", &"shield")
 	_fact(grid, &"plague", "Plaga: mata población hasta que la curas.", &"energy")
-	_fact(grid, &"station", "Nivel de la estación orbital, de 1 a 3. Dispara a los rivales\ny refuerza los escudos de tu bando en órbita.", &"city")
+	_fact(grid, &"station", "Nivel de la estación orbital, de 1 a 3. Dispara a los rivales\ny refuerza los escudos de tu bando y de sus aliados en órbita.", &"city")
 	_fact(grid, &"mining", "", &"mineral")
 	_crew = HBoxContainer.new()
 	_crew.add_theme_constant_override(&"separation", 10)
@@ -303,7 +303,7 @@ func _refresh_fleets(p: PlanetState) -> void:
 	var foes: Array[PlanetState] = []
 	if able:
 		foes = sim.planets.filter(func(q: PlanetState) -> bool:
-			return sim.side_of(q) != Rules.NONE and sim.side_of(q) != ship.side and (q.visited & 1 << ship.id or ship.inv[Rules.Item.GUIDE] > 0))
+			return sim.side_of(q) != Rules.NONE and not sim.spared(q, ship.side) and (q.visited & 1 << ship.id or ship.inv[Rules.Item.GUIDE] > 0))
 		foes.sort_custom(func(a: PlanetState, b: PlanetState) -> bool: return Rules.delta(p.pos, a.pos).length_squared() < Rules.delta(p.pos, b.pos).length_squared())
 	for i: int in _targets.size():
 		_targets[i].visible = i < foes.size()
@@ -313,7 +313,7 @@ func _refresh_fleets(p: PlanetState) -> void:
 			_targets[i].modulate = Palette.captain(sim.head_of(sim.side_of(foes[i]))).lightened(0.35)
 			_targets[i].disabled = not ready
 	for side: int in _raids.size():
-		_raids[side].visible = able and side < sim.sides and side != ship.side and sim.has_traders(side)
+		_raids[side].visible = able and side < sim.sides and sim.at_war(side, ship.side) and sim.has_traders(side)
 		if _raids[side].visible:
 			_raids[side].text = "Cortar las rutas de %s" % Hud.captain_name(sim, sim.head_of(side))
 			_raids[side].disabled = not ready
@@ -410,7 +410,7 @@ func _refresh(p: PlanetState) -> void:
 		(_upgrades[c]["name"] as Label).text = Catalog.CATEGORIES[c] + ("  máx." if p.levels[c] >= p.world().cap(c) else ("" if limit >= 100.0 else "  máx. %d %%" % limit))
 		(_upgrades[c]["bar"] as ProgressBar).value = p.levels[c]
 		for node: Button in _upgrades[c]["buttons"]:
-			node.disabled = not trades or ship.loan > 0 or ship.credits <= 0 or p.levels[c] >= p.world().cap(c)
+			node.disabled = not sim.can_invest(ship, p) or ship.loan > 0 or ship.credits <= 0 or p.levels[c] >= p.world().cap(c)
 	for i: int in _shop.size():
 		var def: ItemDef = Catalog.ITEMS[i]
 		var owned: int = ship.hulls if i == Rules.Item.HULL else ship.inv[i]
