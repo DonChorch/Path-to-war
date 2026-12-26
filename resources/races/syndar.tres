@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/sim/race_def.gd" id="1"]
 [ext_resource type="Texture2D" path="res://resources/portraits/syndar.webp" id="2"]
+[ext_resource type="Texture2D" path="res://resources/fleets/syndar.webp" id="3"]
 
 [resource]
 script = ExtResource("1")
 title = "Syndar"
 summary = "Máquinas que sobrevivieron a sus creadores."
 portrait = ExtResource("2")
+fleet_art = ExtResource("3")
 speed = 1.2
 growth = 0.75

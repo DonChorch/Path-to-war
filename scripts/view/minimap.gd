@@ -104,6 +104,9 @@ func _draw() -> void:
 			if ship.trader_of == sim.me:
 				draw_line(to_map(ship.pos), to_map(ship.pos) + Rules.delta(ship.pos, sim.planets[ship.route_to].pos) / Rules.WORLD * size, Palette.captain(sim.me, 0.25), 1.0)
 			draw_rect(Rect2(to_map(ship.pos) - Vector2.ONE * 1.5, Vector2.ONE * 3.0), Palette.captain(ship.trader_of))
+		elif ship.alive and ship.mission != Rules.Mission.NONE:
+			var bow: Vector2 = Vector2.from_angle(ship.heading) * 3.5
+			draw_colored_polygon(PackedVector2Array([to_map(ship.pos) + bow, to_map(ship.pos) + bow.rotated(2.4), to_map(ship.pos) + bow.rotated(-2.4)]), Palette.captain(sim.head_of(ship.side)))
 	for i: int in sim.captains:
 		var ship: ShipState = sim.ships[i]
 		if ship.alive and (i == sim.me or not ship.hidden()):

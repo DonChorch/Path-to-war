@@ -10,6 +10,8 @@ enum Item {
 	CARGO_POD, ENERGY_POD, CHARGE_POD, GUIDE, HULL,
 }
 enum Weapon { LASER, TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE }
+## Encargo de una nave de flota; NONE es cualquier otra nave.
+enum Mission { NONE, DEFEND, ATTACK, RAID, RETURN }
 enum Difficulty { EASY, NORMAL, HARD }
 
 const NONE: int = -1
@@ -17,7 +19,7 @@ const WORLD: float = 65536.0
 const SECTOR: float = 8192.0
 const PLANETS: int = 64
 const CAPTAINS: int = 6
-const MAX_SHIPS: int = 64
+const MAX_SHIPS: int = 96
 const EMPIRES: int = 12
 const SCALE: float = 30000.0
 
@@ -88,6 +90,23 @@ const TRADE_GOODS: float = 0.25
 ## Puerto y fabricación que suma cada entrega.
 const TRADE_GROWTH: float = 120.0
 const TRADER_BOUNTY: int = 12000
+
+## Flotas: requisitos para atacar, tamaño, coste y comportamiento.
+const FLEET_MIN_LEVEL: float = SCALE / 2.0
+const FLEET_MIN_POPULATION: float = 2000.0
+const FLEET_MAX: int = 4
+## Naves de ataque que un bando puede tener fuera a la vez.
+const FLEET_LIMIT: int = 8
+const FLEET_SHIP_COST: int = 8000
+## Segundos hasta que el hangar vuelve a estar listo.
+const FLEET_REST: float = 60.0
+const FLEET_FUEL: float = 120.0
+const FLEET_ENERGY: float = 1500.0
+const FLEET_SALVO: int = 6
+const FLEET_RELOAD: float = 2.5
+const FLEET_NOTCH: float = 5.0
+const FLEET_STANDOFF: float = 2200.0
+const FLEET_GUARD: float = 12000.0
 
 const PLANET_TURN: int = 10
 const TAX_TURN: int = 60
