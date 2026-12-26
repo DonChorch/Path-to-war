@@ -7,7 +7,7 @@ enum Side { GREEN, RED }
 enum Cat { MINING, EDUCATION, PORT, MANUFACTURING, FARMING, DEFENSE }
 enum Item {
 	TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE, SHIELD, STEALTH, SCREAM, ANTIPLAGUE, WARP,
-	CARGO_POD, ENERGY_POD, CHARGE_POD, GUIDE, HULL, DETECTOR,
+	CARGO_POD, ENERGY_POD, CHARGE_POD, GUIDE, HULL, DETECTOR, ENGINE,
 }
 enum Weapon { LASER, TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE }
 ## Encargo de una nave de flota; NONE es cualquier otra nave.
@@ -70,6 +70,8 @@ const MAX_POPULATION: float = 100000.0
 const RUIN_PEOPLE_PER_SECOND: float = 2.0
 const MAX_AFFINITY: float = 20000.0
 const ALIGNED: float = 5000.0
+## Colonos que se ofrecen por turno de planeta: la ventaja de afinidad entre esto.
+const COLONIST_SHARE: float = 512.0
 const PLANET_LAYER_HEAT: float = 20000.0
 const PLANET_COOLING: float = 333.0
 const DISTRESS_POPULATION: float = 4000.0
@@ -154,6 +156,9 @@ const INFLUENCE: float = 4200.0
 const INFLUENCE_GROWTH: float = 3600.0
 ## Fuerza mínima para que un punto cuente como zona de un bando. Igual que en `influence.gdshader`.
 const INFLUENCE_EDGE: float = 0.3
+
+## Créditos por cada misión de `Missions.LIST`.
+const MISSION_PAY: PackedInt32Array = [2000, 3000, 5000, 5000, 15000, 5000, 25000, 60000, 20000]
 
 const PLANET_TURN: int = 10
 const TAX_TURN: int = 60

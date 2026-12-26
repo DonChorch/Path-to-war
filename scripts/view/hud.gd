@@ -3,7 +3,8 @@ extends Control
 ## Estado de la nave, armas, marcador y avisos.
 
 const FEED_TIME: float = 6.0
-const DEVICES: Array[Array] = [[&"stealth", Rules.Item.STEALTH, "Sigilo"], [&"scream", Rules.Item.SCREAM, "Disruptor"], [&"antiplague", Rules.Item.ANTIPLAGUE, "Antiplaga"], [&"warp", Rules.Item.WARP, "Salto"]]
+const DEVICES: Array[Array] = [[&"stealth", Rules.Item.STEALTH], [&"scream", Rules.Item.SCREAM], [&"antiplague", Rules.Item.ANTIPLAGUE], [&"warp", Rules.Item.WARP]]
+const GAUGE_HELP: String = "Arcos: energía (verde), carga de armas (dorado) y escudo (celeste).\nSin energía pierdes la nave.\n\nAl lado: créditos, mineral en la bodega, colonos a bordo,\nnaves de reserva, ganancia de tus rutas por minuto y deuda."
 
 var sim: GameSim
 var ship: ShipState
@@ -11,6 +12,7 @@ var weapon: int = 0
 var warp_armed: bool = false
 var minimap := Minimap.new()
 var orbit := OrbitPanel.new()
+var coach := Coach.new()
 var _feed := VBoxContainer.new()
 var _font: Font
 var _size: int
@@ -24,6 +26,14 @@ func setup(game: GameSim) -> void:
 	_font = get_theme_font(&"font", &"LabelHeading")
 	_size = get_theme_font_size(&"font_size", &"Label")
 	_small = get_theme_font_size(&"font_size", &"LabelDim")
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_add_help(Rect2(14.0, 14.0, 340.0, 146.0), Control.PRESET_TOP_LEFT, GAUGE_HELP)
+	for i: int in Catalog.WEAPONS.size():
+		var ammo: int = Catalog.WEAPONS[i].ammo
+		_add_help(Rect2(86.0 * i - 258.0, -62.0, 80.0, 46.0), Control.PRESET_CENTER_BOTTOM, "Láser. Tecla 1. No gasta munición, solo carga." if ammo < 0 else "%s. %s" % [Catalog.ITEMS[ammo].title, Catalog.ITEMS[ammo].help])
+	coach.setup(sim)
+	coach.position = Vector2(14.0, 184.0)
+	add_child(coach)
 	minimap.setup(sim)
 	add_child(minimap)
 	minimap.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -45,6 +55,18 @@ func setup(game: GameSim) -> void:
 	sim.notice.connect(func(captain: int, text: String, kind: StringName) -> void:
 		if captain == Rules.NONE or captain == sim.me:
 			notify(text, kind))
+
+
+## Zona del HUD que explica sus íconos al pasar el ratón.
+func _add_help(area: Rect2, corner: Control.LayoutPreset, text: String) -> void:
+	var zone := Control.new()
+	add_child(zone)
+	zone.set_anchors_preset(corner)
+	zone.offset_left = area.position.x
+	zone.offset_top = area.position.y
+	zone.offset_right = area.end.x
+	zone.offset_bottom = area.end.y
+	zone.tooltip_text = text
 
 
 ## Nombre de un capitán: el de la persona o su raza, con una letra si es un rival.
@@ -105,6 +127,16 @@ func _text(at: Vector2, text: String, color: Color, align: HorizontalAlignment =
 	draw_string(_font, at - Vector2(shift, 0.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
+func _icon(name: StringName, center: Vector2, side: float, color: Color) -> void:
+	draw_texture_rect(Ui.icon(name), Rect2(center - Vector2.ONE * side / 2.0, Vector2.ONE * side), false, color)
+
+
+## Ícono y texto; `at` es el inicio del renglón.
+func _tag(at: Vector2, name: StringName, text: String, color: Color) -> void:
+	_icon(name, at + Vector2(9.0, -5.0), 18.0, color)
+	_text(at + Vector2(25.0, 0.0), text, color)
+
+
 func _arc(center: Vector2, radius: float, value: float, color: Color) -> void:
 	var from: float = PI * 0.75
 	draw_arc(center, radius, from, from + PI * 1.5, 48, Palette.color(&"border"), 7.0, true)
@@ -122,20 +154,21 @@ func _draw_gauges(center: Vector2) -> void:
 	_arc(center, 46.0, ship.shield_pool / Rules.SHIELD_POOL if ship.inv[Rules.Item.SHIELD] > 0 else 0.0, Palette.color(&"shield", 1.0 if ship.layers() > 0 else 0.35))
 	_text(center + Vector2(0.0, -8.0), Ui.number(ship.energy), energy, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(center + Vector2(0.0, 9.0), Ui.number(ship.charge), Palette.color(&"mineral"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	_text(center + Vector2(0.0, 26.0), ("%d esc" % ship.inv[Rules.Item.SHIELD]) + (" ×%s" % str(sim.shelter(ship)).replace(".", ",") if sim.shelter(ship) > 1.0 else "") if ship.shields_up else "abajo", Palette.color(&"shield"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_icon(&"shield", center + Vector2(0.0, 37.0), 13.0, Palette.color(&"shield"))
+	_text(center + Vector2(0.0, 26.0), str(ship.inv[Rules.Item.SHIELD]) + (" ×%s" % str(sim.shelter(ship)).replace(".", ",") if sim.shelter(ship) > 1.0 else "") if ship.shields_up else "abajo", Palette.color(&"shield"), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_text(center + Vector2(0.0, 70.0), "vel %.1f" % ship.notch(), Palette.color(&"text_dim"), HORIZONTAL_ALIGNMENT_CENTER, true)
 	var x: float = center.x + 92.0
-	_text(Vector2(x, 40.0), "%s créditos" % Ui.number(ship.credits), Palette.color(&"mineral"))
-	_text(Vector2(x, 62.0), "%s / %s t de mineral" % [Ui.number(ship.cargo), Ui.number(ship.max_cargo())], Palette.color(&"text"))
-	_text(Vector2(x, 84.0), "%s colonos" % Ui.number(ship.colonists), Palette.color(&"text"))
-	_text(Vector2(x, 106.0), "%d naves de reserva" % ship.hulls, Palette.color(&"text"))
+	_tag(Vector2(x, 40.0), &"credits", Ui.number(ship.credits), Palette.color(&"mineral"))
+	_tag(Vector2(x, 62.0), &"ore", "%s / %s t" % [Ui.number(ship.cargo), Ui.number(ship.max_cargo())], Palette.color(&"text"))
+	_tag(Vector2(x, 84.0), &"colonists", Ui.number(ship.colonists), Palette.color(&"text"))
+	_tag(Vector2(x, 106.0), &"hull", str(ship.hulls), Palette.color(&"text"))
 	var income: int = 0
 	for trader: ShipState in sim.routes_of(sim.me):
 		income += OrbitPanel.route_rate(sim, sim.planets[trader.route_from], sim.planets[trader.route_to], ship.race)
 	if income > 0:
-		_text(Vector2(x, 128.0), "Comercio: +%s/min" % Ui.number(income), Palette.color(&"city"))
+		_tag(Vector2(x, 128.0), &"routes", "+%s/min" % Ui.number(income), Palette.color(&"city"))
 	if ship.loan > 0:
-		_text(Vector2(x, 150.0), "Deuda: %s" % Ui.number(ship.loan), Palette.color(&"alert"))
+		_tag(Vector2(x, 150.0), &"debt", Ui.number(ship.loan), Palette.color(&"alert"))
 
 
 func _draw_weapons() -> void:
@@ -152,14 +185,18 @@ func _draw_weapons() -> void:
 		var tint: Color = Palette.color(&"text" if usable else &"text_dim", 1.0 if usable else 0.6)
 		_text(box.position + Vector2(8.0, 18.0), "%d" % (i + 1), Palette.color(&"player" if i == weapon else &"text_dim"))
 		_text(box.position + Vector2(box.size.x - 8.0, 18.0), "∞" if def.ammo < 0 else str(ship.inv[def.ammo]), tint, HORIZONTAL_ALIGNMENT_RIGHT)
-		_text(box.position + Vector2(box.size.x / 2.0, 37.0), ["Láser", "Torpedo", "Mina", "Plasma", "Neutrón", "Plaga"][i], tint, HORIZONTAL_ALIGNMENT_CENTER, true)
-	var owned: PackedStringArray = []
+		_icon(StringName((Rules.Weapon.keys()[i] as String).to_lower()), box.position + Vector2(box.size.x / 2.0, 28.0), 24.0, tint)
+	var owned: Array[Array] = []
 	for device: Array in DEVICES:
 		if ship.inv[device[1]] > 0:
 			var on: bool = [ship.stealth, ship.scream, ship.beam_t > 0.0, warp_armed][DEVICES.find(device)]
-			owned.append("%s %s%s" % [Controls.key_name(device[0]), device[2], " activo" if on else ""])
-	if not owned.is_empty():
-		_text(Vector2(size.x / 2.0, start.y - 10.0), "   ".join(owned), Palette.color(&"shield"), HORIZONTAL_ALIGNMENT_CENTER, true)
+			owned.append([Controls.key_name(device[0]), Ui.item_icon(device[1]), on])
+	for i: int in owned.size():
+		var at := Vector2(size.x / 2.0 + 58.0 * (i - (owned.size() - 1) / 2.0), start.y - 16.0)
+		if owned[i][2]:
+			draw_rect(Rect2(at - Vector2(26.0, 12.0), Vector2(52.0, 24.0)), Palette.color(&"shield", 0.25))
+		_text(at + Vector2(-20.0, 5.0), owned[i][0], Palette.color(&"text_dim"))
+		_icon(owned[i][1], at + Vector2(10.0, 0.0), 20.0, Palette.color(&"shield"))
 
 
 func _draw_score() -> void:
@@ -177,14 +214,20 @@ func _draw_score() -> void:
 		bar.size.x = 280.0 * sim.score(side) / maxf(total, 1.0)
 		draw_rect(bar, Palette.captain(sim.head_of(side)))
 		bar.position.x += bar.size.x
-	var step: float = 72.0
+	var step: float = 88.0
 	for i: int in sim.captains:
 		var captain: ShipState = sim.ships[i]
 		var at: Vector2 = center + Vector2(step * (i - (sim.captains - 1) / 2.0) - 14.0, 30.0)
 		var gone: bool = sim.fallen[captain.side] or captain.eliminated
 		var tint: Color = Palette.captain(i, 0.4 if gone else 1.0)
 		WorldView.draw_emblem(self, at + Vector2(-12.0, 0.0), 5.0, i, i)
-		_text(at + Vector2(0.0, 5.0), "fuera" if gone else "%d pl ×%d" % [sim.count_planets(captain.side), captain.hulls + 1], tint, HORIZONTAL_ALIGNMENT_LEFT, true)
+		if gone:
+			_text(at + Vector2(0.0, 5.0), "fuera", tint, HORIZONTAL_ALIGNMENT_LEFT, true)
+			continue
+		_icon(&"planet", at + Vector2(5.0, 0.0), 14.0, tint)
+		_text(at + Vector2(14.0, 5.0), str(sim.count_planets(captain.side)), tint, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_icon(&"hull", at + Vector2(37.0, 0.0), 14.0, tint)
+		_text(at + Vector2(46.0, 5.0), str(captain.hulls + 1), tint, HORIZONTAL_ALIGNMENT_LEFT, true)
 
 
 func _draw_prompt() -> void:

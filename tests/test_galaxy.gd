@@ -205,7 +205,7 @@ func test_planet_turn_numbers() -> void:
 	var home: PlanetState = sim.planets[0]
 	sim._planet_turn(home)
 	near(home.population, 3023.4375, "crece 1/128")
-	near(home.colonists, 48.828, "25000/512 colonos")
+	near(home.colonists + sim.ships[0].colonists, 48.828, "25000/512 colonos, y suben a la nave que orbita")
 	near(home.stock[Rules.Item.TORPEDO], 240.74, "reposición", 0.1)
 	home.plague = 6400.0
 	var before: float = home.population

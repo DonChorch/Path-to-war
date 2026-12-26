@@ -62,7 +62,7 @@ func _process(_dt: float) -> bool:
 		260:
 			_check(game.player.orbit == 40, "el piloto automático llega y orbita")
 			game.sim.planets[40].resources = 20000.0
-			_press("Minar (escudos abajo)")
+			_press("Minar")
 			root.size = Vector2i(2560, 1440)
 		330:
 			_check(game.player.cargo > 900.0, "mina")
@@ -72,7 +72,7 @@ func _process(_dt: float) -> bool:
 			game.player.colonists = 400
 			game.hud.orbit._due = 0.0
 		335:
-			_press("Dejar 400 colonos (mínimo 200)")
+			_press("Dejar 400 colonos")
 			_check(game.sim.owner_of(game.sim.planets[40]) == 0, "coloniza desde la interfaz")
 			game.player.credits = 500000
 			game.hud.orbit._due = 0.0

@@ -136,7 +136,7 @@ static func apply_planet(sim: GameSim, data: PackedFloat32Array) -> void:
 static func pack_books(sim: GameSim, captain: int) -> Array:
 	var fleet: PackedInt32Array = []
 	for i: int in sim.captains:
-		fleet.append_array([sim.ships[i].hulls, sim.ships[i].inv[Rules.Item.ENERGY_POD], int(sim.ships[i].eliminated)])
+		fleet.append_array([sim.ships[i].hulls, sim.ships[i].inv[Rules.Item.ENERGY_POD], int(sim.ships[i].eliminated), sim.ships[i].inv[Rules.Item.ENGINE]])
 	var ship: ShipState = sim.ships[captain]
 	var own: PackedInt32Array = [ship.credits, int(ship.cargo), ship.colonists, int(ship.plague), ship.loan, ship.invested]
 	own.append_array(ship.inv)
@@ -156,7 +156,7 @@ static func apply_books(sim: GameSim, data: Array) -> void:
 		if typeof(data[i]) != TYPE_PACKED_INT32_ARRAY:
 			return
 	var ship: ShipState = sim.ships[sim.me]
-	if data[1].size() != sim.fallen.size() or data[2].size() != sim.empire_standing.size() or data[3].size() != sim.captains * 3 or data[4].size() != 6 + ship.inv.size():
+	if data[1].size() != sim.fallen.size() or data[2].size() != sim.empire_standing.size() or data[3].size() != sim.captains * 4 or data[4].size() != 6 + ship.inv.size():
 		return
 	sim.time = data[0]
 	sim.fallen = data[1]
@@ -164,9 +164,10 @@ static func apply_books(sim: GameSim, data: Array) -> void:
 	for i: int in sim.asteroids.size():
 		sim.asteroids[i].ore = data[6][i] * ORE_STEP
 	for i: int in sim.captains:
-		sim.ships[i].hulls = data[3][i * 3]
-		sim.ships[i].inv[Rules.Item.ENERGY_POD] = data[3][i * 3 + 1]
-		sim.ships[i].eliminated = data[3][i * 3 + 2] == 1
+		sim.ships[i].hulls = data[3][i * 4]
+		sim.ships[i].inv[Rules.Item.ENERGY_POD] = data[3][i * 4 + 1]
+		sim.ships[i].eliminated = data[3][i * 4 + 2] == 1
+		sim.ships[i].inv[Rules.Item.ENGINE] = data[3][i * 4 + 3]
 	var own: PackedInt32Array = data[4]
 	ship.credits = own[0]
 	ship.cargo = own[1]

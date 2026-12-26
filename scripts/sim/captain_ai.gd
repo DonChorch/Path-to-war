@@ -22,7 +22,7 @@ const SHOPPING: Array[Vector2i] = [
 	Vector2i(Rules.Item.TORPEDO, 60), Vector2i(Rules.Item.SHIELD, 2), Vector2i(Rules.Item.ENERGY_POD, 2), Vector2i(Rules.Item.CARGO_POD, 1),
 	Vector2i(Rules.Item.CHARGE_POD, 2), Vector2i(Rules.Item.MINE, 20), Vector2i(Rules.Item.SHIELD, 4), Vector2i(Rules.Item.ENERGY_POD, 5),
 	Vector2i(Rules.Item.PLASMA, 60), Vector2i(Rules.Item.CARGO_POD, 5), Vector2i(Rules.Item.NEUTRON, 4), Vector2i(Rules.Item.SHIELD, 5), Vector2i(Rules.Item.CHARGE_POD, 5),
-	Vector2i(Rules.Item.DETECTOR, 2),
+	Vector2i(Rules.Item.ENGINE, 2), Vector2i(Rules.Item.DETECTOR, 2),
 ]
 ## Segundos sin atacar por iniciativa propia, según la dificultad.
 const PEACE: PackedFloat32Array = [360.0, 180.0, 60.0]

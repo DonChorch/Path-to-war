@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Motor de impulso"
+help = "Cada nivel suma 1 punto a tu velocidad normal,
+también con escudos, y al tope del impulso."
+price = 30000
+max_carry = 3
+max_stock = 5
+min_development = 3000
+restock_rate = 711

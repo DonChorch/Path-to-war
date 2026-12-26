@@ -3,26 +3,18 @@ extends Control
 ## Portada y preparación de la partida.
 
 const LOGO: Texture2D = preload("res://resources/brand/logo.svg")
-const HELP: String = """Elige una raza y compite con hasta cinco facciones. Una facción cae sin naves o sin planetas afines. Ganas si quedas en pie, o con más puntuación al acabar el tiempo.
-
-GANAR PLANETAS
-· Invierte en uno indeciso hasta que se una a ti.
-· Coloniza uno vacío: hacen falta 200 colonos, que suben solos al orbitar planetas afines.
-· Si lo vacías con una bomba de neutrones queda arrasado: nadie lo habita por un segundo cada 2 habitantes.
-· Desde un planeta tuyo con todas las mejoras sobre 50 % y 2.000 habitantes puedes mandar un crucero de batalla con escoltas (pestaña Flotas): bombardea un planeta rival o corta sus rutas. Si cae el crucero, las escoltas se retiran. Todos los planetas se defienden solos.\n· Cada mundo tiene sus límites: los oceánicos no admiten industria pesada; en los helados y volcánicos casi no crece nada. Las manchas del radar son la zona de cada facción.
-· Bombardea uno hostil hasta despoblarlo y colonízalo.
-
-GANAR DINERO
-· Mina planetas vacíos y asteroides (E junto a la roca) y vende el mineral donde escaseen los recursos.
-· Un planeta con minería, puerto y fabricación al 25 % manda su propia nave a los asteroides. Con todas sus mejoras al tope, también mina planetas vacíos de tu zona.
-· Cada minuto cobras tributo de tus planetas.
-· Abre rutas entre tus planetas: los cargueros pagan y los desarrollan, pero te los pueden asaltar.
-
-CONTROLES
-· Moderno: WASD mueve y el ratón apunta. Clásico: A y D giran, W empuja, Espacio dispara al frente.
-· Mayús impulso · E orbitar · F escudos · 1-6 armas · clic en el radar: piloto automático
-· C sigilo · X disruptor · V antiplaga · G y clic en el radar: salto · Esc pausa
-· En la pausa puedes guardar la partida (solo un jugador)."""
+## Ícono, título y explicación corta.
+const HELP: Array[Array] = [
+	[&"target", "Objetivo", "Queda en pie, o suma más puntos al acabar el tiempo. Una facción cae sin naves o sin planetas."],
+	[&"mining", "Mina", "Planetas vacíos y asteroides. Vende donde escasee el mineral."],
+	[&"affinity", "Gana planetas", "Mejora uno indeciso hasta que se una a ti."],
+	[&"colonists", "Coloniza", "Junta 200 colonos orbitando un planeta tuyo y déjalos en uno vacío."],
+	[&"routes", "Comercia", "Una ruta entre dos planetas tuyos paga sola. Pueden asaltarla."],
+	[&"station", "Protégete", "Tu estación dispara y refuerza tus escudos en órbita."],
+	[&"fleets", "Ataca", "Con todo sobre 50 % y 2.000 habitantes, un planeta lanza flotas."],
+	[&"mine", "Cuidado", "Un remolino en el espacio es una mina camuflada."],
+]
+const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Esc pausa y guardar · clic en el radar: piloto automático"
 
 static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5]}
 
@@ -69,6 +61,9 @@ func _ready() -> void:
 	buttons.custom_minimum_size.x = 340.0
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
+	var first: Button = Ui.button("Primer vuelo", start_guided)
+	first.tooltip_text = "Aprende jugando: misiones cortas, mapa chico y un rival tranquilo."
+	buttons.add_child(first)
 	buttons.add_child(Ui.button("Nueva partida", _open.bind(1)))
 	var resume: Button = Ui.button("Cargar partida", _open.bind(5))
 	resume.disabled = not SavesPanel.any()
@@ -89,10 +84,26 @@ func _ready() -> void:
 	_show_news()
 	_build_setup()
 	_help = _page()
-	var help: VBoxContainer = Ui.dialog(_help, "Cómo se juega", 720.0)
-	var text: Label = Ui.label(HELP)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.add_child(text)
+	var help: VBoxContainer = Ui.dialog(_help, "Cómo se juega", 760.0)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 28)
+	grid.add_theme_constant_override(&"v_separation", 16)
+	help.add_child(grid)
+	for entry: Array in HELP:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 14)
+		row.add_child(Ui.picture(entry[0], 38.0, &"player"))
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override(&"separation", 0)
+		words.custom_minimum_size.x = 300.0
+		words.add_child(Ui.label(entry[1], &"LabelHeading"))
+		var line: Label = Ui.label(entry[2])
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_child(line)
+		row.add_child(words)
+		grid.add_child(row)
+	help.add_child(Ui.label(KEYS_HELP, &"LabelDim"))
 	help.add_child(Ui.button("Volver", _open.bind(0)))
 	_options = OptionsPanel.new()
 	add_child(_options)
@@ -261,9 +272,27 @@ func _open(page: int) -> void:
 
 func resume_match(saved: GameSim) -> void:
 	GameScreen.next_sim = saved
+	GameScreen.next_guided = false
 	# Para que «Reiniciar mapa» repita esta partida y no la anterior.
 	GameScreen.next_config = saved.config
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+
+## Mapa de práctica: chico, siempre el mismo, sin límite de tiempo y con un mercader que no busca pelea.
+func start_guided() -> void:
+	GameScreen.next_config = practice()
+	GameScreen.next_guided = true
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+
+static func practice() -> MatchConfig:
+	var config := MatchConfig.new()
+	config.seed_value = 5
+	config.difficulty = Rules.Difficulty.EASY
+	config.styles[1] = CaptainAI.Style.MERCHANT
+	config.races[1] = 1
+	config.map_size = Rules.MAP_SIZES[0]
+	return config
 
 
 func start() -> void:
@@ -278,4 +307,5 @@ func start() -> void:
 	config.races = PackedInt32Array(_last["races"])
 	config.alliance = _last["alliance"] == 1
 	GameScreen.next_config = config
+	GameScreen.next_guided = false
 	get_tree().change_scene_to_file("res://scenes/game.tscn")

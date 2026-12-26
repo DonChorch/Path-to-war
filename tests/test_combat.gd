@@ -24,7 +24,7 @@ func test_weapon_table_matches_original() -> void:
 	var prices: PackedInt32Array = []
 	for def: ItemDef in Catalog.ITEMS:
 		prices.append(def.price)
-	eq(prices, PackedInt32Array([110, 230, 1000, 100000, 200000, 25000, 53000, 147000, 27000, 1500000, 22350, 37500, 12500, 25000, 3000000, 45000]), "precios")
+	eq(prices, PackedInt32Array([110, 230, 1000, 100000, 200000, 25000, 53000, 147000, 27000, 1500000, 22350, 37500, 12500, 25000, 3000000, 45000, 30000]), "precios")
 
 
 func test_blast_falloff() -> void:

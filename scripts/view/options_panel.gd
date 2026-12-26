@@ -21,6 +21,11 @@ func _ready() -> void:
 		Settings.fullscreen = on
 		Settings.apply()))
 	column.add_child(Ui.toggle("Pausa táctica en órbita", Settings.pause_in_orbit, func(on: bool) -> void: Settings.pause_in_orbit = on))
+	var tips: CheckButton = Ui.toggle("Consejos en la partida", Settings.tips, func(on: bool) -> void:
+		Settings.tips = on
+		Settings.tips_seen.clear())
+	tips.tooltip_text = "Cada consejo sale una vez.\nApágalo y enciéndelo para volver a verlos."
+	column.add_child(tips)
 	column.add_child(Ui.button("Volver", close))
 
 

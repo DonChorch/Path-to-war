@@ -10,6 +10,9 @@ static var next_config: MatchConfig = MatchConfig.new()
 ## Partida cargada que hay que seguir en vez de crear una; la escribe el menú.
 static var next_sim: GameSim
 
+## La próxima partida empieza con misiones; la escribe el menú y la repite «Reiniciar mapa».
+static var next_guided: bool = false
+
 var sim: GameSim
 var player: ShipState
 var weapon: int = Rules.Weapon.LASER
@@ -50,10 +53,16 @@ func _ready() -> void:
 	_net = Net.link
 	if _net != null:
 		sim.me = _net.seat
+	elif next_guided and not resumed:
+		sim.mission = 0
 	player = sim.ships[sim.me]
 	world.setup(sim)
 	fx.setup(world)
 	hud.setup(sim)
+	hud.coach.world = world
+	hud.coach.skipped.connect(func() -> void:
+		get_viewport().gui_release_focus()
+		command(&"skip_missions", [], &"click"))
 	paint_sky(sky)
 	_build_pause()
 	sim.exploded.connect(_on_exploded)
@@ -103,6 +112,9 @@ func _process(dt: float) -> void:
 	fx.refresh(0.0 if frozen else dt)
 	hud.weapon = weapon
 	hud.minimap.waypoint = waypoint
+	hud.minimap.goal = hud.coach.goal()
+	world.goal = hud.minimap.goal
+	hud.orbit.wanted_tab = hud.coach.tab()
 
 
 # --- Entrada -----------------------------------------------------------------
