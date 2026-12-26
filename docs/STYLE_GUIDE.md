@@ -27,6 +27,8 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Margen exterior 16 px, separación 8 px, radio 6 px en paneles y 4 px en controles.
 - HUD en arcos compactos: energía, carga y escudo. Armas 1–6 abajo al centro. Radar abajo a la derecha.
 - El panel orbital ocupa un lateral y no tapa el centro del combate.
+- Íconos: `resources/icons/*.svg`, trazo blanco de 1,9 en cuadrícula de 24, con el color puesto por `Palette`. Un ítem, arma o categoría usa el ícono de su mismo nombre. Se importan con mipmaps.
+- Primero ícono y número; la explicación va al pasar el ratón. Las órdenes conservan una o dos palabras.
 - Todo se puede manejar con teclado y el foco siempre es visible.
 
 ## Movimiento y efectos

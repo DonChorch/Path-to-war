@@ -12,6 +12,9 @@ static var pause_in_orbit: bool = false
 static var player_name: String = "Piloto"
 static var last_invite: String = ""
 static var race: int = 0
+## Consejos en la partida, y cuáles ya se mostraron.
+static var tips: bool = true
+static var tips_seen: PackedStringArray = []
 ## Identifica a esta persona para recuperar su nave si se corta la red.
 static var token: String = ""
 
@@ -29,6 +32,8 @@ static func load_file(path: String = PATH) -> void:
 	last_invite = _read(file, "last_invite", last_invite)
 	race = clampi(_read(file, "race", race), 0, Catalog.RACES.size() - 1)
 	token = _read(file, "token", token)
+	tips = _read(file, "tips", tips)
+	tips_seen = _read(file, "tips_seen", tips_seen)
 
 
 static func save_file(path: String = PATH) -> void:
@@ -42,6 +47,8 @@ static func save_file(path: String = PATH) -> void:
 	file.set_value("game", "last_invite", last_invite)
 	file.set_value("game", "race", race)
 	file.set_value("game", "token", token)
+	file.set_value("game", "tips", tips)
+	file.set_value("game", "tips_seen", tips_seen)
 	var error: Error = file.save(path)
 	if error != OK:
 		push_warning("No se pudieron guardar los ajustes: %s" % error_string(error))

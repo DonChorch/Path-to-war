@@ -64,6 +64,8 @@ static func thaw(data: Dictionary) -> GameSim:
 	if config == null:
 		return null
 	var sim := GameSim.new(config)
+	# Las partidas de antes de las misiones no traen ninguna.
+	(data["sim"] as Dictionary).get_or_add("mission", Rules.NONE)
 	var good: bool = _fill(sim, data["sim"]) and data["planets"].size() == sim.planets.size()
 	sim.rng.state = data["rng"]
 	sim.ships.clear()

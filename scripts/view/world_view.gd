@@ -15,6 +15,8 @@ var sim: GameSim
 var focus: Vector2
 var _discs: Array[ColorRect] = []
 var _trails: Dictionary[int, PackedVector2Array] = {}
+## Adónde manda la misión, o `Vector2.INF`.
+var goal: Vector2 = Vector2.INF
 var _clock: float = 0.0
 ## Distorsiones de minas ajenas; se reutilizan.
 var _cloaks: Array[ColorRect] = []
@@ -160,6 +162,22 @@ func _draw() -> void:
 	for ship: ShipState in sim.ships:
 		if ship.alive and sim.ships[sim.me].sees(ship):
 			_draw_ship(ship, to_view(ship.pos))
+	if goal.is_finite() and sim.ships[sim.me].alive:
+		_draw_goal()
+
+
+## Flecha junto a la nave que apunta al objetivo; cerca, un anillo que late.
+func _draw_goal() -> void:
+	var way: Vector2 = Rules.delta(sim.ships[sim.me].pos, goal) / UNITS
+	var from: Vector2 = to_view(sim.ships[sim.me].pos)
+	var tint: Color = Palette.color(&"mineral", 0.7 + 0.3 * sin(_clock * 4.0))
+	if way.length() < 200.0:
+		draw_arc(from + way, 84.0, 0.0, TAU, 48, tint, 2.0, true)
+		return
+	var tip: Vector2 = from + way.normalized() * 104.0
+	for i: int in 2:
+		var at: Vector2 = tip - way.normalized() * 11.0 * i
+		draw_polyline(PackedVector2Array([at + way.normalized().rotated(2.5) * 18.0, at, at + way.normalized().rotated(-2.5) * 18.0]), tint, 3.0, true)
 
 
 ## Distancia del centro a la que algo deja de verse, en píxeles del mundo.

@@ -10,6 +10,8 @@ const INFLUENCE: Shader = preload("res://shaders/influence.gdshader")
 
 var sim: GameSim
 var waypoint: Vector2 = Vector2.INF
+## Adónde manda la misión, o `Vector2.INF`.
+var goal: Vector2 = Vector2.INF
 var _pings: Dictionary[int, float] = {}
 var _stains: PackedVector4Array = []
 var _ground := ColorRect.new()
@@ -138,6 +140,8 @@ func _draw() -> void:
 		var age: float = fposmod(_pings[id], 1.0)
 		draw_arc(to_map(sim.planets[id].pos), 5.0 + 16.0 * (1.0 - age), 0.0, TAU, 24, Palette.color(&"alert", age), 2.0, true)
 	var me: ShipState = sim.ships[sim.me]
+	if goal.is_finite():
+		draw_arc(to_map(goal), 9.0, 0.0, TAU, 24, Palette.color(&"mineral"), 2.0, true)
 	if waypoint.is_finite():
 		draw_dashed_line(to_map(me.pos), to_map(me.pos) + Rules.delta(me.pos, waypoint) / Rules.world * size, Palette.captain(sim.me, 0.6), 1.0, 4.0)
 	for ship: ShipState in sim.ships:

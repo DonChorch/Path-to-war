@@ -3,7 +3,7 @@
 - **Fase actual:** 9 cerrada: multijugador con anfitrión en su PC, 2 a 6 personas (2026-12-26).
 - **Hitos cerrados:** fases 0 a 9. Los 944 archivos originales conservan su hash.
 - **Bugs abiertos:** ninguno conocido.
-- **Última prueba (2026-12-26):** 100 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Última prueba (2026-12-26):** 106 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
@@ -12,6 +12,7 @@
 - Equilibrio de razas y rutas con una persona jugando. Entre bots, la facción del jugador ganó 3 de 30.
 - Rendimiento en equipos modestos.
 - `publicar.yml` completo: corre con la primera etiqueta `v*`. La actualización se probó con un servidor local, no con una publicación real.
+- «Primer vuelo» con alguien que nunca jugó: las misiones se completan en pruebas automáticas, no se midió si se entienden.
 - Dureza de las estaciones y precio del detector con una persona jugando.
 - Ritmo de las naves mineras con una persona jugando.
 

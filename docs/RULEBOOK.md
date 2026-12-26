@@ -15,6 +15,7 @@ Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tre
 ## 2. Vuelo (M, ADR-01)
 - Velocidad en puntos: 1 punto = 256 u/s (F).
 - Límite de crucero = 3 + módulos de energía; con escudos activos, máximo 5 (F).
+- M (ADR-30): motor de impulso, 3 niveles de 30.000 créditos. Cada uno suma 1 punto al crucero, también con escudos, y al tope del impulso (hasta 13).
 - Impulso: hasta 10 puntos; gasta 13 de energía/s por punto de exceso (F). No disponible con energía < 1.000.
 - Inercia: aceleración 3.000 u/s²; sin empuje la velocidad decae con constante 1,6/s; giro clásico 200°/s.
 - Órbita: caja de `radio·64` unidades (F). Se entra con una orden y se sale al empujar.
@@ -178,3 +179,8 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-27 (2026-12-26) Actualización automática.** A pedido. Al abrir, el juego exportado consulta la última publicación de GitHub, la baja, comprueba la firma RSA del autor sobre versión y contenido, cambia sus cuatro archivos y se reinicia, solo desde el menú. No vuelve a versiones anteriores. Sin internet se juega igual.
 - **ADR-28 (2026-12-26) Estaciones orbitales.** A pedido. El desarrollo se ve de lejos: `PlanetState.station()` da el nivel y la vista dibuja el modelo. Sin colisión ni efecto en las reglas, así que no cambia `Net.VERSION` ni las partidas guardadas.
 - **ADR-29 (2026-12-26) Estaciones que defienden, camuflaje y detector.** A pedido. Deja sin efecto lo de "sin efecto en las reglas" de ADR-28. El refuerzo divide el daño en vez de multiplicar capas: cada capa ya lo divide por 2, y 5 × 4,5 capas harían invulnerable a la nave. `Net.VERSION` 8. Las partidas guardadas de antes se siguen cargando.
+- **ADR-30 (2026-12-26) Aprender jugando.** A pedido.
+  - «Primer vuelo»: mapa chico fijo (semilla 5), rival mercader, dificultad fácil, sin límite de tiempo y nueve misiones con flecha y premio (`Missions`, `Rules.MISSION_PAY`). La misión vive en `GameSim.mission`, se guarda con la partida y se puede saltar. Fuera de ahí no hay misiones ni premios.
+  - Consejos (`Coach.TIPS`): salen una vez por persona, también en red; se apagan en Ajustes.
+  - Colonos: nacen en los planetas que prefieren a tu bando, `ventaja de afinidad / 512` cada 10 s, y esperan hasta 500 o 1 cada 8 habitantes. Antes subían solo al llegar; ahora también mientras se orbita.
+  - Motor de impulso (sección 2). `Net.VERSION` 9: cambian una regla y el libro de naves.

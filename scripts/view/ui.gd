@@ -3,6 +3,31 @@ extends RefCounted
 ## Atajos para armar la interfaz por código con el tema común.
 
 
+static var _icons: Dictionary[StringName, Texture2D] = {}
+
+
+## Ícono blanco de `resources/icons`; el color se lo da quien lo dibuja.
+static func icon(name: StringName) -> Texture2D:
+	if not _icons.has(name):
+		_icons[name] = load("res://resources/icons/%s.svg" % name)
+	return _icons[name]
+
+
+## Los ítems, armas y categorías se llaman igual que su ícono.
+static func item_icon(item: int) -> StringName:
+	return StringName((Rules.Item.keys()[item] as String).to_lower())
+
+
+static func picture(name: StringName, side: float, color: StringName = &"text") -> TextureRect:
+	var node: TextureRect = portrait(side)
+	node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	node.texture = icon(name)
+	node.modulate = Palette.color(color)
+	node.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return node
+
+
 static func label(text: String, variation: StringName = &"") -> Label:
 	var node := Label.new()
 	node.text = text
@@ -25,6 +50,16 @@ static func button(text: String, action: Callable) -> Button:
 	var node := Button.new()
 	node.text = text
 	node.pressed.connect(action)
+	return node
+
+
+## Botón con ícono; `help` sale al pasar el ratón.
+static func icon_button(name: StringName, text: String, help: String, action: Callable) -> Button:
+	var node: Button = button(text, action)
+	node.icon = icon(name)
+	node.add_theme_constant_override(&"icon_max_width", 20)
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.tooltip_text = help
 	return node
 
 

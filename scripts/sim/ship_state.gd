@@ -114,12 +114,17 @@ func notch() -> float:
 
 
 func cruise() -> float:
-	return minf(Rules.cruise_notch(inv[Rules.Item.ENERGY_POD], layers() > 0) * race.speed, Rules.MAX_NOTCH)
+	return minf(Rules.cruise_notch(inv[Rules.Item.ENERGY_POD], layers() > 0) * race.speed + inv[Rules.Item.ENGINE], top_notch())
+
+
+## Tope absoluto, con impulso.
+func top_notch() -> float:
+	return Rules.MAX_NOTCH + inv[Rules.Item.ENGINE]
 
 
 ## Tope de velocidad pedido ahora mismo, en puntos.
 func speed_limit() -> float:
-	return Rules.MAX_NOTCH if boost and energy >= Rules.LOW_ENERGY else cruise()
+	return top_notch() if boost and energy >= Rules.LOW_ENERGY else cruise()
 
 
 ## Integra el vuelo y su gasto. No sabe nada del mundo salvo que es toroidal.

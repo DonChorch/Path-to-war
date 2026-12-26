@@ -28,7 +28,7 @@ const ORDERS: Dictionary[StringName, Array] = {
 	&"enter_orbit": [], &"leave_orbit": [], &"shields": [], &"stealth": [], &"scream": [], &"antiplague": [],
 	&"warp": [TYPE_VECTOR2], &"mining": [], &"sell": [], &"buy": [TYPE_INT, TYPE_INT], &"invest": [TYPE_INT, TYPE_INT],
 	&"colonize": [TYPE_INT], &"borrow": [], &"repay": [], &"open_route": [TYPE_INT], &"close_route": [TYPE_INT],
-	&"attack_planet": [TYPE_INT], &"raid_routes": [TYPE_INT],
+	&"attack_planet": [TYPE_INT], &"raid_routes": [TYPE_INT], &"skip_missions": [],
 }
 
 var config: MatchConfig
@@ -49,6 +49,8 @@ var captains: int
 ## Bandos en juego y cuáles cayeron.
 var sides: int
 var fallen: PackedByteArray = []
+## Misión de `Missions.LIST` que toca, o NONE si no hay.
+var mission: int = Rules.NONE
 var _seconds: int = 0
 var _shot_count: int = 0
 
@@ -99,6 +101,7 @@ func tick(dt: float) -> void:
 			if ship.respawn_t <= 0.0:
 				_respawn(ship)
 	_tick_shots(dt)
+	Missions.check(self)
 	while _seconds < int(time) and not over:
 		_seconds += 1
 		_every_second()
@@ -223,6 +226,16 @@ func effective_layers(ship: ShipState) -> int:
 	return ship.layers() >> _screams_in(Rules.sector(ship.pos)) if ship.layers() > 0 else 0
 
 
+## Colonos que se ofrecen cada `Rules.PLANET_TURN` segundos, para el bando que el planeta prefiere.
+func colonist_rate(p: PlanetState) -> float:
+	return favourite(p).y / Rules.COLONIST_SHARE if p.empire > 0 else 0.0
+
+
+## Cuántos pueden estar esperando a la vez.
+func colonist_room(p: PlanetState) -> float:
+	return minf(500.0, p.population / 8.0)
+
+
 ## Cuántas veces más aguantan sus escudos por orbitar junto a una estación de su bando.
 func shelter(ship: ShipState) -> float:
 	var p: PlanetState = docked_planet(ship)
@@ -260,7 +273,13 @@ func order(captain: int, name: StringName, args: Array = []) -> bool:
 	for i: int in args.size():
 		if typeof(args[i]) != ORDERS[name][i]:
 			return false
-	var ship: ShipState = ships[captain]
+	var done: bool = _obey(ships[captain], name, args)
+	if done and captain == 0:
+		Missions.check(self, name, args)
+	return done
+
+
+func _obey(ship: ShipState, name: StringName, args: Array) -> bool:
 	match name:
 		&"enter_orbit":
 			return enter_orbit(ship)
@@ -300,7 +319,17 @@ func order(captain: int, name: StringName, args: Array = []) -> bool:
 			return attack_planet(ship, args[0])
 		&"raid_routes":
 			return raid_routes(ship, args[0])
+		&"skip_missions":
+			if ship.id == 0:
+				mission = Rules.NONE
+			return ship.id == 0
 	return false
+
+
+## Premio de una misión cumplida.
+func reward(ship: ShipState, amount: int) -> void:
+	_add_credits(ship, amount)
+	notice.emit(ship.id, "Misión cumplida: +%d créditos" % amount, &"mineral")
 
 
 ## Copia remota: mueve lo que se ve entre dos estados del anfitrión, sin aplicar reglas.
@@ -707,10 +736,19 @@ func _dock(ship: ShipState, p: PlanetState) -> void:
 			ship.plague += (p.plague - ship.plague) / 4.0
 		else:
 			p.plague += (ship.plague - p.plague) / 2.0
+	var boarded: int = _board(ship, p)
+	if boarded > 0:
+		notice.emit(ship.id, "Suben %d colonos" % boarded, &"text")
+
+
+## Sube a los colonos que esperan. Devuelve cuántos.
+func _board(ship: ShipState, p: PlanetState) -> int:
 	var boarding: int = mini(int(p.colonists), Rules.MAX_COLONISTS - ship.colonists)
-	if boarding > 0 and p.colonist_side == ship.side:
-		ship.colonists += boarding
-		p.colonists -= boarding
+	if boarding <= 0 or p.colonist_side != ship.side:
+		return 0
+	ship.colonists += boarding
+	p.colonists -= boarding
+	return boarding
 
 
 func damage_ship(ship: ShipState, raw: int, attacker: int) -> void:
@@ -776,7 +814,7 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 
 
 func _respawn(ship: ShipState) -> void:
-	var keep: PackedInt32Array = [Rules.Item.STEALTH, Rules.Item.SCREAM, Rules.Item.ANTIPLAGUE, Rules.Item.WARP, Rules.Item.GUIDE, Rules.Item.DETECTOR]
+	var keep: PackedInt32Array = [Rules.Item.STEALTH, Rules.Item.SCREAM, Rules.Item.ANTIPLAGUE, Rules.Item.WARP, Rules.Item.GUIDE, Rules.Item.DETECTOR, Rules.Item.ENGINE]
 	for i: int in ship.inv.size():
 		if config.difficulty == Rules.Difficulty.HARD:
 			ship.inv[i] = 0
@@ -1200,11 +1238,13 @@ func _planet_turn(p: PlanetState) -> void:
 	if p.empire == 0:
 		return
 	p.resources = minf(p.resources + floorf(p.levels[Rules.Cat.MINING] / 8192.0), Rules.MAX_RESOURCES)
-	var cap: float = minf(500.0, p.population / 8.0)
 	if liked.x >= 0.0 and p.colonist_side != int(liked.x):
 		p.colonist_side = int(liked.x)
 		p.colonists = 0.0
-	p.colonists = minf(p.colonists + liked.y / 512.0, cap)
+	p.colonists = minf(p.colonists + colonist_rate(p), colonist_room(p))
+	for i: int in captains:
+		if ships[i].alive and ships[i].orbit == p.id:
+			_board(ships[i], p)
 	if p.plague >= 1.0:
 		var toll: float = maxf(p.plague / 64.0, 1.0)
 		p.plague = minf(p.plague + toll, Rules.SCALE)
