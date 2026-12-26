@@ -1,0 +1,122 @@
+class_name Rules
+extends RefCounted
+## Constantes y fórmulas puras. Unidades del original; ver docs/RULEBOOK.md.
+
+enum Side { GREEN, RED }
+enum Cat { MINING, EDUCATION, PORT, MANUFACTURING, FARMING, DEFENSE }
+enum Item {
+	TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE, SHIELD, STEALTH, SCREAM, ANTIPLAGUE, WARP,
+	CARGO_POD, ENERGY_POD, CHARGE_POD, GUIDE, HULL,
+}
+enum Weapon { LASER, TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE }
+enum Difficulty { EASY, NORMAL, HARD }
+
+const NONE: int = -1
+const WORLD: float = 65536.0
+const SECTOR: float = 8192.0
+const PLANETS: int = 64
+const CAPTAINS: int = 4
+const MAX_SHIPS: int = 32
+const EMPIRES: int = 7
+const SCALE: float = 30000.0
+
+const SPEED_UNIT: float = 256.0
+const MAX_NOTCH: float = 10.0
+const BASE_NOTCH: float = 3.0
+const SHIELDED_NOTCH: float = 5.0
+const ACCEL: float = 3000.0
+const DRAG: float = 1.6
+const TURN_RATE: float = 3.49
+const OVERSPEED_COST: float = 13.0
+const LOW_ENERGY: float = 1000.0
+const BARRIER_DAMAGE: int = 8001
+
+const ENERGY_REGEN: float = 5.0
+const CHARGE_REGEN: float = 41.0
+const STEALTH_DRAIN: float = 66.0
+const SCREAM_DRAIN: float = 264.0
+const DEVICE_MIN_CHARGE: float = 660.0
+const STEALTH_SHIFT: float = 2.0
+const ANTIPLAGUE_TIME: float = 8.0
+const SHOT_COST: float = 166.0
+const WARP_COST: float = 543.0
+const SHIELD_POOL: float = 8000.0
+const SHIELD_REGEN: float = 133.0
+const MIN_DAMAGE: int = 20
+const BIG_HIT: int = 500
+
+const BLAST_BOX: float = 1000.0
+const AIM_RANGE: float = 6000.0
+const CONTACT: float = 120.0
+const MINE_CONTACT: float = 320.0
+const MINE_LIFE: float = 120.0
+const PLANET_LASER_POWER: int = 2000
+
+const START_CREDITS: int = 20000
+const START_HULLS: int = 5
+const RESPAWN_TIME: float = 3.0
+const MAX_CREDITS: int = 100000000
+const MAX_COLONISTS: int = 1999
+const MIN_COLONY: int = 200
+const LOAN_STEP: int = 100000
+const MINE_RATE: float = 999.0
+
+const MAX_RESOURCES: float = 32767.0
+const MAX_POPULATION: float = 100000.0
+const MAX_AFFINITY: float = 20000.0
+const ALIGNED: float = 5000.0
+const PLANET_LAYER_HEAT: float = 20000.0
+const PLANET_COOLING: float = 333.0
+const DISTRESS_POPULATION: float = 4000.0
+const REACT_MAX: float = 8.0
+const REACT_MIN: float = 0.25
+const REACT_RECOVER: float = 0.1
+
+const PLANET_TURN: int = 10
+const TAX_TURN: int = 60
+const SCORE_PER_PLANET: float = 2000.0
+
+
+static func wrap_pos(p: Vector2) -> Vector2:
+	return Vector2(fposmod(p.x, WORLD), fposmod(p.y, WORLD))
+
+
+## Vector más corto de `a` a `b` en el mundo toroidal.
+static func delta(a: Vector2, b: Vector2) -> Vector2:
+	return Vector2(wrapf(b.x - a.x, -WORLD / 2.0, WORLD / 2.0), wrapf(b.y - a.y, -WORLD / 2.0, WORLD / 2.0))
+
+
+static func in_box(a: Vector2, b: Vector2, half: float) -> bool:
+	var d: Vector2 = delta(a, b).abs()
+	return d.x < half and d.y < half
+
+
+static func sector(p: Vector2) -> int:
+	return int(p.x / SECTOR) % 8 + int(p.y / SECTOR) % 8 * 8
+
+
+static func quadrant(p: Vector2) -> int:
+	return int(p.x / (WORLD / 2.0)) % 2 + int(p.y / (WORLD / 2.0)) % 2 * 2
+
+
+static func blast(power: int, from: Vector2, to: Vector2) -> int:
+	if not in_box(from, to, BLAST_BOX):
+		return 0
+	return power / maxi(1, int(delta(from, to).length_squared()) >> 15)
+
+
+static func pod_capacity(pods: int) -> int:
+	return (maxi(pods, 0) + 1) * 1000 - 1
+
+
+static func cruise_notch(energy_pods: int, shielded: bool) -> float:
+	var notch: float = BASE_NOTCH + energy_pods
+	return minf(notch, SHIELDED_NOTCH) if shielded else notch
+
+
+static func side_sign(side: int) -> float:
+	return 1.0 if side == Side.GREEN else -1.0
+
+
+static func ore_price(resources: float) -> int:
+	return maxi(1, int((MAX_RESOURCES - resources) / 10.0))

@@ -1,0 +1,130 @@
+class_name ShipState
+extends RefCounted
+## Una nave capitana (id 0–3) o un dron (id 4–31).
+
+var id: int
+var side: int
+var empire: int
+var home: int = Rules.NONE
+var is_drone: bool = false
+## Capitán al que persigue un dron.
+var prey: int = Rules.NONE
+var think_t: float = 0.0
+
+var pos: Vector2
+var vel: Vector2
+var heading: float = 0.0
+## Empuje pedido, de longitud 0 a 1, en ejes del mundo.
+var thrust: Vector2
+var boost: bool = false
+
+var energy: float = 999.0
+var charge: float = 999.0
+var shield_pool: float = Rules.SHIELD_POOL
+var shields_up: bool = true
+var stealth: bool = false
+var stealth_t: float = 0.0
+var scream: bool = false
+var beam_t: float = 0.0
+var cooldowns: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+var inv: PackedInt32Array = []
+var credits: int = Rules.START_CREDITS
+var cargo: float = 0.0
+var colonists: int = 0
+var plague: float = 0.0
+var hulls: int = Rules.START_HULLS
+var loan: int = 0
+var invested: int = 0
+
+var orbit: int = Rules.NONE
+var mining: bool = false
+var alive: bool = true
+var respawn_t: float = 0.0
+var eliminated: bool = false
+## Daño reciente y quién lo causó, para la IA.
+var grudge: int = 0
+var grudge_id: int = Rules.NONE
+
+
+func _init() -> void:
+	inv.resize(Rules.Item.size())
+	inv[Rules.Item.SHIELD] = 1
+
+
+func max_energy() -> int:
+	return Rules.pod_capacity(inv[Rules.Item.ENERGY_POD])
+
+
+func max_charge() -> int:
+	return Rules.pod_capacity(inv[Rules.Item.CHARGE_POD])
+
+
+func max_cargo() -> int:
+	return Rules.pod_capacity(inv[Rules.Item.CARGO_POD])
+
+
+func hidden() -> bool:
+	return stealth and stealth_t <= 0.0
+
+
+## Capas propias activas, sin contar disruptores del sector.
+func layers() -> int:
+	if is_drone or not shields_up or mining or stealth or stealth_t > 0.0:
+		return 0
+	return inv[Rules.Item.SHIELD]
+
+
+func notch() -> float:
+	return vel.length() / Rules.SPEED_UNIT
+
+
+func cruise() -> float:
+	return Rules.cruise_notch(inv[Rules.Item.ENERGY_POD], layers() > 0)
+
+
+## Tope de velocidad pedido ahora mismo, en puntos.
+func speed_limit() -> float:
+	return Rules.MAX_NOTCH if boost and energy >= Rules.LOW_ENERGY else cruise()
+
+
+## Integra el vuelo y su gasto. No sabe nada del mundo salvo que es toroidal.
+func fly(dt: float) -> void:
+	var push: Vector2 = thrust.limit_length(1.0)
+	if push != Vector2.ZERO:
+		vel += push * Rules.ACCEL * dt
+	else:
+		vel *= exp(-Rules.DRAG * dt)
+		if vel.length_squared() < 16.0:
+			vel = Vector2.ZERO
+	var limit: float = speed_limit() * Rules.SPEED_UNIT
+	if vel.length() > limit:
+		vel = vel.normalized() * maxf(limit, vel.length() - Rules.ACCEL * 1.5 * dt)
+	pos = Rules.wrap_pos(pos + vel * dt)
+	var excess: float = notch() - cruise()
+	if excess > 0.0:
+		energy = maxf(energy - excess * Rules.OVERSPEED_COST * dt, 1.0)
+
+
+func regenerate(dt: float) -> void:
+	if (vel == Vector2.ZERO or orbit >= 0) and not mining and not is_drone:
+		energy = minf(energy + (inv[Rules.Item.ENERGY_POD] + 1) * Rules.ENERGY_REGEN * dt, max_energy())
+	var drain: float = (Rules.STEALTH_DRAIN if stealth else 0.0) + (Rules.SCREAM_DRAIN if scream else 0.0)
+	if drain == 0.0:
+		charge = minf(charge + Rules.CHARGE_REGEN * dt, max_charge())
+	else:
+		charge = maxf(charge - drain * dt, 0.0)
+		if charge < Rules.DEVICE_MIN_CHARGE:
+			set_stealth(false)
+			scream = false
+	stealth_t = maxf(stealth_t - dt, 0.0)
+	beam_t = maxf(beam_t - dt, 0.0)
+	shield_pool = minf(shield_pool + Rules.SHIELD_REGEN * dt, Rules.SHIELD_POOL)
+	for i: int in cooldowns.size():
+		cooldowns[i] = maxf(cooldowns[i] - dt, 0.0)
+
+
+func set_stealth(on: bool) -> void:
+	if on != stealth:
+		stealth = on
+		stealth_t = Rules.STEALTH_SHIFT
