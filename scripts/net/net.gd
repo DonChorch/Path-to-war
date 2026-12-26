@@ -11,7 +11,7 @@ signal port_opened(address: String, error: String)
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 2
+const VERSION: int = 3
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "pathtowar"
 const INVITE: String = "PATHTOWAR:"

@@ -66,7 +66,7 @@ func _get_tooltip(at: Vector2) -> String:
 	if not _known(p):
 		return "%s: sin explorar" % p.title
 	if p.empire == 0:
-		return "%s: deshabitado, %s t" % [p.title, Ui.number(p.resources)]
+		return "%s: %s, %s t" % [p.title, Hud.side_name(sim, p).to_lower(), Ui.number(p.resources)]
 	return "%s: %s. Desarrollo %d %%" % [p.title, Hud.side_name(sim, p), p.development() * 100.0 / Rules.SCALE]
 
 
@@ -84,6 +84,9 @@ func _draw() -> void:
 		var at: Vector2 = to_map(p.pos)
 		if not _known(p):
 			draw_circle(at, 1.6, Palette.color(&"text_dim", 0.6))
+		elif p.ruin_t > 0.0:
+			for arm: Vector2 in [Vector2(3.0, 3.0), Vector2(3.0, -3.0)]:
+				draw_line(at - arm, at + arm, Palette.color(&"alert"), 1.5, true)
 		elif p.empire == 0:
 			draw_circle(at, 2.0, Palette.color(&"mineral", 0.65))
 		else:

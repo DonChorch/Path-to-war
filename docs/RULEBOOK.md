@@ -47,6 +47,7 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 ## 6. Conquista (F, ADR-02)
 Hay dos caminos, y ninguno es automático:
 1. **Fuerza:** bombardear hasta población 0 y colonizar con al menos 200 colonos.
+   - **Ruina nuclear (ADR-18):** si el golpe final es una bomba de neutrones, nadie puede colonizar durante `población antes del impacto / 2` segundos. Una bomba mata 3.200 personas como máximo, así que el tope es de unos 27 minutos. Se puede minar mientras tanto.
 2. **Influencia:** invertir, comerciar tras un auxilio o curar la plaga hasta lograr 5.000 de ventaja.
 
 ## 7. Derrota y victoria (F)
@@ -127,3 +128,4 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 - **ADR-15 (2026-12-26) Multijugador.** A pedido. El anfitrión corre la única simulación con reglas (ENet, UDP 24680, 2 a 6 personas). Los clientes mandan mandos (30/s) y órdenes, que pasan por `GameSim.order`, y dibujan una copia que `coast` mueve entre estados (naves 20/s; economía 4/s; sucesos en orden y sin pérdida). La nave propia se predice. Las personas ocupan los primeros puestos; la partida sigue mientras quede una en pie. En Difícil la barrera daña a todas las personas. Sin pausa. Un corte pasa la nave a la IA y el regreso se reconoce por una ficha guardada en cada equipo. `Net.VERSION` sube con cada cambio de reglas o mensajes.
 - **ADR-16 (2026-12-26) Seguridad de red.** A pedido. DTLS de Godot con certificado nuevo por sala. La invitación lleva dirección, secreto de 128 bits y ese certificado, que el cliente exige: así se evita la suplantación. Expulsar renueva el secreto. En partida solo vuelve quien ya estaba, por su ficha. Los clientes no se hablan entre sí (`server_relay` apagado).
 - **ADR-17 (2026-12-26) Nombre.** El juego se llama **Path to War**. 
+- **ADR-18 (2026-12-26) Ruina nuclear.** A pedido; no está en el original. Solo cuenta la bomba de neutrones: vaciar con otras armas permite colonizar enseguida, y hay que elegir entre conquistar y arruinar. Constante `RUIN_PEOPLE_PER_SECOND`.

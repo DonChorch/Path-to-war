@@ -100,7 +100,7 @@ static func apply_fleet(sim: GameSim, data: PackedByteArray) -> void:
 # --- Economía: completa y menos frecuente ----------------------------------------
 
 static func pack_planet(p: PlanetState) -> PackedFloat32Array:
-	var out: PackedFloat32Array = [p.id, p.empire, p.visited, p.resources, p.population, p.plague, p.shields, p.colonists, p.colonist_side, float(p.distress)]
+	var out: PackedFloat32Array = [p.id, p.empire, p.visited, p.resources, p.population, p.plague, p.shields, p.colonists, p.colonist_side, float(p.distress), p.ruin_t]
 	out.append_array(p.standing)
 	out.append_array(p.levels)
 	out.append_array(p.stock)
@@ -108,10 +108,10 @@ static func pack_planet(p: PlanetState) -> PackedFloat32Array:
 
 
 static func apply_planet(sim: GameSim, data: PackedFloat32Array) -> void:
-	if data.size() != 10 + Rules.CAPTAINS + 6 + Rules.Item.size() or int(data[0]) < 0 or int(data[0]) >= sim.planets.size():
+	if data.size() != 11 + Rules.CAPTAINS + 6 + Rules.Item.size() or int(data[0]) < 0 or int(data[0]) >= sim.planets.size():
 		return
 	var p: PlanetState = sim.planets[int(data[0])]
-	var changed: bool = p.empire != int(data[1]) or p.visited != int(data[2])
+	var changed: bool = p.empire != int(data[1]) or p.visited != int(data[2]) or (p.ruin_t > 0.0) != (data[10] > 0.0)
 	p.empire = clampi(int(data[1]), 0, Rules.EMPIRES)
 	p.visited = int(data[2])
 	p.resources = data[3]
@@ -121,9 +121,10 @@ static func apply_planet(sim: GameSim, data: PackedFloat32Array) -> void:
 	p.colonists = data[7]
 	p.colonist_side = int(data[8])
 	p.distress = data[9] > 0.0
-	p.standing = data.slice(10, 10 + Rules.CAPTAINS)
-	p.levels = data.slice(10 + Rules.CAPTAINS, 16 + Rules.CAPTAINS)
-	p.stock = data.slice(16 + Rules.CAPTAINS)
+	p.ruin_t = data[10]
+	p.standing = data.slice(11, 11 + Rules.CAPTAINS)
+	p.levels = data.slice(11 + Rules.CAPTAINS, 17 + Rules.CAPTAINS)
+	p.stock = data.slice(17 + Rules.CAPTAINS)
 	if changed:
 		sim.planet_changed.emit(p.id)
 

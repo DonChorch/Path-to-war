@@ -372,7 +372,7 @@ func colonize(ship: ShipState, amount: int) -> bool:
 	var p: PlanetState = docked_planet(ship)
 	if p == null or amount < Rules.MIN_COLONY or amount > ship.colonists:
 		return false
-	if p.empire != 0 and p.empire != ship.empire:
+	if p.ruin_t > 0.0 or (p.empire != 0 and p.empire != ship.empire):
 		return false
 	ship.colonists -= amount
 	p.population = minf(p.population + amount, Rules.MAX_POPULATION)
@@ -869,6 +869,9 @@ func _strike_planet(p: PlanetState, raw: int, shot: ShotState) -> void:
 				p.shields -= 1
 				p.shield_heat = 0.0
 		# Primero la gente: si muere, los recursos recuperan el desarrollo aún intacto.
+		if shot.weapon == Rules.Weapon.NEUTRON and p.population - damage / 10.0 < 1.0:
+			p.ruin_t = p.population / Rules.RUIN_PEOPLE_PER_SECOND
+			_tell_visitors(p, "%s arrasado: inhabitable por %d s" % [p.title, ceili(p.ruin_t)], &"alert")
 		_grow(p, -damage / 10.0)
 		for c: int in p.levels.size():
 			p.levels[c] = maxf(p.levels[c] - damage, 0.0)
@@ -890,9 +893,13 @@ func _grow(p: PlanetState, change: float) -> void:
 func _ask_help(p: PlanetState) -> void:
 	if not p.distress:
 		p.distress = true
-		for i: int in config.humans:
-			if p.visited & 1 << i:
-				notice.emit(i, "%s pide auxilio" % p.title, &"alert")
+		_tell_visitors(p, "%s pide auxilio" % p.title, &"alert")
+
+
+func _tell_visitors(p: PlanetState, text: String, kind: StringName) -> void:
+	for i: int in config.humans:
+		if p.visited & 1 << i:
+			notice.emit(i, text, kind)
 
 
 func _every_second() -> void:
@@ -900,6 +907,11 @@ func _every_second() -> void:
 		p.shield_heat = maxf(p.shield_heat - Rules.PLANET_COOLING, 0.0)
 		p.react_every = minf(p.react_every + Rules.REACT_RECOVER, Rules.REACT_MAX)
 		p.react_t += 1.0
+		if p.ruin_t > 0.0:
+			p.ruin_t = maxf(p.ruin_t - 1.0, 0.0)
+			if p.ruin_t == 0.0:
+				planet_changed.emit(p.id)
+				_tell_visitors(p, "%s vuelve a ser habitable" % p.title, &"text")
 		if p.empire > 0 and p.react_t >= p.react_every:
 			_planet_reacts(p)
 	for i: int in captains:

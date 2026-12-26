@@ -68,6 +68,8 @@ func paint_planet(id: int) -> void:
 func _planet_color(p: PlanetState) -> Color:
 	if not p.visited & 1 << sim.me:
 		return Palette.color(&"neutral")
+	if p.ruin_t > 0.0:
+		return Palette.color(&"alert")
 	var captain: int = sim.owner_of(p)
 	if captain >= 0:
 		return Palette.captain(captain)

@@ -173,3 +173,10 @@ func test_public_address_answer() -> void:
 	eq(Net.read_public("8.8.4.4\n"), "8.8.4.4", "pública")
 	for bad: String in ["", "<html>", "192.168.1.1", "100.64.0.1", "999.1.1.1", "8.8.4.4 x", "2001:db8::1"]:
 		eq(Net.read_public(bad), "", "rechaza " + bad)
+
+
+func test_ruin_travels() -> void:
+	var pair: Array[GameSim] = _pair()
+	pair[0].planets[40].ruin_t = 77.0
+	NetSync.apply_planet(pair[1], NetSync.pack_planet(pair[0].planets[40]))
+	eq(pair[1].planets[40].ruin_t, 77.0, "la ruina llega a la copia")

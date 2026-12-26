@@ -55,6 +55,8 @@ static func captain_name(game: GameSim, id: int) -> String:
 
 
 static func side_name(game: GameSim, p: PlanetState) -> String:
+	if p.ruin_t > 0.0:
+		return "Arrasado, inhabitable %s" % Ui.clock(p.ruin_t)
 	if p.empire == 0:
 		return "Deshabitado"
 	var who: int = game.owner_of(p)

@@ -65,6 +65,11 @@ static func dialog(parent: Control, title: String, width: float = 440.0) -> VBox
 
 
 ## 1234567 → "1.234.567"
+## Minutos y segundos que faltan.
+static func clock(seconds: float) -> String:
+	return "%d:%02d" % [ceili(seconds) / 60, ceili(seconds) % 60]
+
+
 static func number(value: float) -> String:
 	var digits: String = str(absi(int(value)))
 	var out: String = ""
