@@ -2,6 +2,13 @@
 Una persona es el anfitrión: la partida corre en su PC. Entran hasta seis personas; la IA puede ocupar los puestos libres.
 Todos necesitan la **misma versión** de `path_to_war.exe`.
 
+## Por internet (Epic)
+1. El anfitrión elige **Multijugador → Crear partida por internet** y pulsa **Copiar invitación**.
+2. Cada amigo la pega en **Unirse a un amigo**. No hay que abrir puertos ni instalar nada.
+3. Todos necesitan la carpeta completa del juego: el `.exe` y las `.dll` que lo acompañan.
+
+Epic recibe el nombre de piloto y un identificador anónimo del equipo. No hace falta cuenta de Epic.
+
 ## Anfitrión
 1. *Multijugador* > escribe tu nombre > *Crear partida en este equipo*.
 2. Si Windows pregunta por el firewall, permite **redes privadas**. Las públicas solo si esa es tu red.

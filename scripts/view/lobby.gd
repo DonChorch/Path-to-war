@@ -1,4 +1,4 @@
-class_name Lobby
+class_name LobbyScreen
 extends Control
 ## Crear una partida en red, unirse a una y esperar en la sala.
 
@@ -24,6 +24,7 @@ var _web: HTTPRequest
 var _sharing: Array[Control] = []
 var _join: Button
 var _host: Button
+var _host_lan: Button
 var _people: VBoxContainer
 var _race: OptionButton
 var _controls: Array[OptionButton] = []
@@ -72,8 +73,11 @@ func _build_entry() -> void:
 	_title = _field(Settings.player_name, "Piloto", 16)
 	column.add_child(Ui.row("Tu nombre", _title))
 	column.add_child(Ui.label("Ser anfitrión", &"LabelHeading"))
-	_host = Ui.button("Crear partida en este equipo", _on_host)
+	_host = Ui.button("Crear partida por internet", _on_host_epic)
+	_host.tooltip_text = "Conecta por los servicios de Epic, sin abrir puertos ni instalar nada.\nEpic recibe tu nombre de piloto y un identificador anónimo de este equipo."
 	column.add_child(_host)
+	_host_lan = Ui.button("Crear partida en red local o virtual", _on_host)
+	column.add_child(_host_lan)
 	column.add_child(Ui.label("Unirse a un amigo", &"LabelHeading"))
 	_invite = _field(Settings.last_invite, "pega aquí el texto", Net.INVITE_MAX)
 	# Oculta: quien vea la pantalla no puede copiarla.
@@ -173,15 +177,43 @@ func _on_host() -> void:
 	_show_room()
 
 
+func _on_host_epic() -> void:
+	_remember()
+	_busy("Conectando con Epic…")
+	var problem: String = await Net.host_epic(get_tree())
+	if not is_inside_tree():
+		return
+	if problem != "":
+		_show_entry(problem)
+		return
+	_listen()
+	_where.text = "Copia la invitación y pásala solo a quienes quieras en la partida."
+	_show_room()
+
+
+func _busy(text: String) -> void:
+	_status.text = text
+	for button: Button in [_join, _host, _host_lan]:
+		button.disabled = true
+
+
 func _on_join() -> void:
 	_remember()
+	if Net.is_epic(Net.read_invite(Settings.last_invite)):
+		_busy("Conectando con el anfitrión por Epic…")
+		var problem: String = await Net.join_epic(get_tree(), Settings.last_invite)
+		if not is_inside_tree():
+			return
+		if problem != "":
+			_show_entry(problem)
+		else:
+			_listen()
+		return
 	if Net.join(get_tree(), Settings.last_invite) != OK:
 		_show_entry("Eso no es una invitación completa. Copia de nuevo todo el texto que te pasó el anfitrión.")
 		return
 	_listen()
-	_join.disabled = true
-	_host.disabled = true
-	_status.text = "Conectando con el anfitrión…"
+	_busy("Conectando con el anfitrión…")
 
 
 func _listen() -> void:
@@ -250,8 +282,8 @@ func _show_entry(text: String) -> void:
 	_entry.show()
 	_room.hide()
 	_status.text = text
-	_join.disabled = false
-	_host.disabled = false
+	for button: Button in [_join, _host, _host_lan]:
+		button.disabled = false
 	_host.grab_focus()
 
 
@@ -259,9 +291,8 @@ func _show_room() -> void:
 	var net: Net = Net.link
 	if net.players.is_empty():
 		# Volvió a una partida empezada: la lista llega cuando el anfitrión abra la sala.
-		_show_entry("Esperando a que el anfitrión vuelva a la sala…")
-		_join.disabled = true
-		_host.disabled = true
+		_show_entry("")
+		_busy("Esperando a que el anfitrión vuelva a la sala…")
 		return
 	if _entry.visible or not _room.visible:
 		_entry.hide()
@@ -292,8 +323,8 @@ func _show_room() -> void:
 	for control: OptionButton in _controls:
 		control.disabled = not net.hosting
 	for control: Control in _sharing:
-		control.visible = net.hosting
-	if net.hosting and _address.text == "":
+		control.visible = net.hosting and (not net.by_epic() or control in [_where, _copy])
+	if net.hosting and not net.by_epic() and _address.text == "":
 		_suggest_address()
 	_start.disabled = not net.can_start()
 	_start.text = "Despegar" if net.hosting else "Esperando a que el anfitrión empiece…"

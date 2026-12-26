@@ -261,7 +261,7 @@ func _client() -> bool:
 		6:
 			if _reason != "":
 				_check(_reason.contains("anfitrión"), "aviso de cierre: " + _reason)
-				_check(Lobby.last_error == _reason or Lobby.last_error == "", "vuelve al menú con el motivo")
+				_check(LobbyScreen.last_error == _reason or LobbyScreen.last_error == "", "vuelve al menú con el motivo")
 				return _finish()
 	return false
 

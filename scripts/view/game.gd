@@ -344,7 +344,7 @@ func leave() -> void:
 
 
 func _on_net_closed(reason: String) -> void:
-	Lobby.last_error = reason
+	LobbyScreen.last_error = reason
 	_to_menu()
 
 
