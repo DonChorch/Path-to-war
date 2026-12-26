@@ -16,6 +16,8 @@ const VERSION: int = 4
 const HOST_NAME: String = "pathtowar"
 const INVITE: String = "PATHTOWAR:"
 const INVITE_MAX: int = 4096
+## Marca de una invitación por Epic: en vez de dirección lleva el identificador del anfitrión.
+const EPIC: String = "eos:"
 const UNREACHABLE: String = "No se pudo conectar. Pide una invitación nueva y revisa que la dirección del anfitrión se alcance desde tu red."
 const FAST: float = 0.05
 const SLOW: float = 0.25
@@ -38,6 +40,9 @@ var seat: int = 0
 ## Lo conocen solo los invitados.
 var _secret: String = ""
 var _certificate: String = ""
+## Sala por Epic: identificador propio y nombre del canal, que hace de tercera clave.
+var _epic: String = ""
+var _socket: String = ""
 var _sim: GameSim
 var _events: Array[Array] = []
 var _inputs: Dictionary[int, Dictionary] = {}
@@ -97,8 +102,54 @@ static func join(tree: SceneTree, text: String) -> Error:
 	return OK
 
 
+## Abre una sala por Epic: sin puertos ni direcciones. Devuelve el problema, o vacío.
+static func host_epic(tree: SceneTree) -> String:
+	var problem: String = await Epic.login(tree, Settings.player_name)
+	if problem != "":
+		return problem
+	var peer := EOSGMultiplayerPeer.new()
+	var socket: String = Crypto.new().generate_random_bytes(16).hex_encode()
+	if peer.create_server(socket) != OK:
+		return "Epic no pudo abrir la sala."
+	_open(tree, peer)
+	link.hosting = true
+	link._epic = Epic.user(tree)
+	link._socket = socket
+	link._renew_secret()
+	link.players.append(link._person(1, Settings.player_name, Settings.race, Settings.token))
+	return ""
+
+
+static func join_epic(tree: SceneTree, text: String) -> String:
+	var invite_: Array = read_invite(text)
+	if not is_epic(invite_):
+		return "Eso no es una invitación por internet."
+	var problem: String = await Epic.login(tree, Settings.player_name)
+	if problem != "":
+		return problem
+	var peer := EOSGMultiplayerPeer.new()
+	if peer.create_client(invite_[2], str(invite_[0]).trim_prefix(EPIC)) != OK:
+		return "Epic no pudo iniciar la conexión."
+	_open(tree, peer)
+	link._secret = invite_[1]
+	# Más margen: si no hay camino directo, Epic prueba con su relé.
+	link._give_up(2.0)
+	return ""
+
+
+static func is_epic(invite_: Array) -> bool:
+	return not invite_.is_empty() and str(invite_[0]).begins_with(EPIC)
+
+
+func by_epic() -> bool:
+	return _epic != ""
+
+
 ## Texto que el anfitrión pasa a sus amigos: dirección, secreto de la sala y certificado.
+## Por Epic: identificador, secreto y canal.
 func invite(address: String) -> String:
+	if by_epic():
+		return INVITE + Marshalls.utf8_to_base64(JSON.stringify([EPIC + _epic, _secret, _socket]))
 	return INVITE + Marshalls.utf8_to_base64(JSON.stringify([address.strip_edges(), _secret, _certificate]))
 
 
@@ -120,6 +171,9 @@ static func read_invite(text: String) -> Array:
 	var data: Array = json.data
 	if data.size() != 3 or not data.all(func(part: Variant) -> bool: return part is String):
 		return []
+	if is_epic(data):
+		var plain: RegEx = RegEx.create_from_string("^[0-9a-f]{32}$")
+		return data if plain.search(str(data[0]).trim_prefix(EPIC)) != null and plain.search(data[2]) != null else []
 	return data if split_address(data[0])[1] > 0 and split_address(data[0])[0] != "" else []
 
 
@@ -140,8 +194,8 @@ func kick(who: int) -> void:
 
 
 ## El cliente no espera para siempre a un anfitrión que no contesta o no es quien dice.
-func _give_up() -> void:
-	await get_tree().create_timer(join_time).timeout
+func _give_up(margin: float = 1.0) -> void:
+	await get_tree().create_timer(join_time * margin).timeout
 	if link == self and players.is_empty() and not in_match:
 		_end(UNREACHABLE)
 
@@ -156,7 +210,7 @@ static func split_address(text: String) -> Array:
 	return [clean.get_slice(":", 0), port.to_int() if good else 0]
 
 
-static func _open(tree: SceneTree, peer: ENetMultiplayerPeer) -> void:
+static func _open(tree: SceneTree, peer: MultiplayerPeer) -> void:
 	if link != null:
 		link.leave()
 	Settings.ensure_token()
@@ -224,6 +278,10 @@ func _on_connected() -> void:
 func _on_peer_connected(peer: int) -> void:
 	if not hosting:
 		return
+	# ENet ya limita las conexiones; Epic no.
+	if multiplayer.get_peers().size() > Rules.CAPTAINS + 2:
+		_drop(peer)
+		return
 	await get_tree().create_timer(HELLO_TIME).timeout
 	if link == self and _seat_of(peer) < 0:
 		_drop(peer)
@@ -252,7 +310,7 @@ func _hand_to_ai(who: int) -> void:
 
 func _drop(peer: int) -> void:
 	if peer in multiplayer.get_peers():
-		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(peer)
+		multiplayer.multiplayer_peer.disconnect_peer(peer)
 
 
 func _reject(peer: int, reason: String) -> void:

@@ -180,3 +180,13 @@ func test_ruin_travels() -> void:
 	pair[0].planets[40].ruin_t = 77.0
 	NetSync.apply_planet(pair[1], NetSync.pack_planet(pair[0].planets[40]))
 	eq(pair[1].planets[40].ruin_t, 77.0, "la ruina llega a la copia")
+
+
+func test_epic_invites() -> void:
+	var good: Array = ["eos:" + "0a".repeat(16), "b".repeat(32), "c1".repeat(16)]
+	var text: String = Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify(good))
+	eq(Net.read_invite(text), good, "se lee entera")
+	ok(Net.is_epic(Net.read_invite(text)), "es por internet")
+	for bad: Array in [["eos:", good[1], good[2]], ["eos:../x", good[1], good[2]], [good[0], good[1], "corto"], [good[0], good[1]], [good[0] + "0", good[1], good[2]]]:
+		eq(Net.read_invite(Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify(bad))), [], "rechaza %s" % [bad])
+	ok(not Net.is_epic([]) and not Net.is_epic(["10.0.0.1:24680", "", ""]), "las de red local no lo son")

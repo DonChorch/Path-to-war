@@ -29,6 +29,7 @@ La suite sale con 0 solo si no hay fallos, `SCRIPT ERROR`, `Parse Error` ni `ERR
 - `scripts/sim/fleet_ai.gd`: vuelo y combate de las flotas; se lanzan con `attack_planet` y `raid_routes`.
 - `scripts/view/`: nodos que leen la simulación y dibujan. Nunca deciden reglas.
 - `scripts/net/`: `Net` (conexión, sala y mensajes) y `NetSync` (empaquetar y aplicar estado). El anfitrión decide; lo que llega de otros se valida siempre.
+- `scripts/net/epic.gd`: sesión anónima en Epic para jugar por internet. Las claves van en `eos_claves.cfg` (fuera de git; no mostrar sus valores). `run_tests.ps1 -Epic` lo prueba de verdad.
 - `scripts/core/`: paleta, ajustes, controles, audio y partidas guardadas.
 - `resources/`: tema, ítems y armas en `.tres`.
 - Órdenes de personas por `sim.order(capitán, nombre, datos)`; el capitán local es `sim.me`, nunca 0 fijo.

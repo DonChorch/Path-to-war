@@ -29,7 +29,7 @@ var _main: Control
 var _setup: Control
 var _help: Control
 var _options: OptionsPanel
-var _lobby: Lobby
+var _lobby: LobbyScreen
 var _saves: SavesPanel
 var _seed: LineEdit
 var _rival_rows: Array[Control] = []
@@ -89,10 +89,10 @@ func _ready() -> void:
 	add_child(_saves)
 	_saves.closed.connect(_open.bind(0))
 	_saves.loaded.connect(resume_match)
-	_lobby = Lobby.new()
+	_lobby = LobbyScreen.new()
 	add_child(_lobby)
 	_lobby.back.connect(_open.bind(0))
-	_open(4 if Net.link != null or Lobby.last_error != "" else 0)
+	_open(4 if Net.link != null or LobbyScreen.last_error != "" else 0)
 
 
 func _process(dt: float) -> void:
