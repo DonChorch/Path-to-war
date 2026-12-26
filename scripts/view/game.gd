@@ -7,6 +7,9 @@ const STEER_KEYS: Array[Key] = [KEY_W, KEY_A, KEY_S, KEY_D]
 ## Configuración de la próxima partida; la escribe el menú.
 static var next_config: MatchConfig = MatchConfig.new()
 
+## Partida cargada que hay que seguir en vez de crear una; la escribe el menú.
+static var next_sim: GameSim
+
 var sim: GameSim
 var player: ShipState
 var weapon: int = Rules.Weapon.LASER
@@ -21,6 +24,7 @@ var _zoom: float = 1.0
 var _pause: Control
 var _pause_first: Button
 var _options: OptionsPanel
+var _saves: SavesPanel
 ## Conexión de esta partida, o `null` si es de un jugador.
 var _net: Net
 
@@ -40,7 +44,9 @@ static func paint_sky(rect: ColorRect) -> void:
 
 func _ready() -> void:
 	Controls.setup()
-	sim = GameSim.new(next_config)
+	var resumed: bool = next_sim != null
+	sim = next_sim if resumed else GameSim.new(next_config)
+	next_sim = null
 	_net = Net.link
 	if _net != null:
 		sim.me = _net.seat
@@ -59,7 +65,7 @@ func _ready() -> void:
 	hud.minimap.picked.connect(_on_map_picked)
 	hud.orbit.wanted.connect(command)
 	hud.orbit.left.connect(_toggle_orbit)
-	hud.notify("Tu base es %s. Mina, comercia y gana planetas." % sim.planets[player.home].title, &"text")
+	hud.notify("Partida cargada." if resumed else "Tu base es %s. Mina, comercia y gana planetas." % sim.planets[player.home].title, &"text")
 	if _net != null:
 		_net.answered.connect(_on_answered)
 		_net.closed.connect(_on_net_closed)
@@ -156,7 +162,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
 		if get_viewport().gui_get_focus_owner() != null and not paused:
 			get_viewport().gui_release_focus()
-		elif not sim.over and not _options.visible:
+		elif not sim.over and not _options.visible and not (_saves != null and _saves.visible):
 			set_paused(not paused)
 		return
 	if paused:
@@ -301,11 +307,19 @@ func _build_pause() -> void:
 		_pause.hide()
 		_options.open()))
 	if _net == null:
+		_saves = SavesPanel.new()
+		_saves.sim = sim
+		_saves.closed.connect(set_paused.bind(true))
+		column.add_child(Ui.button("Guardar partida", func() -> void:
+			_pause.hide()
+			_saves.open()))
 		column.add_child(Ui.button("Reiniciar mapa", restart))
 	column.add_child(Ui.button("Menú principal" if _net == null else ("Cerrar la partida para todos" if _net.hosting else "Salir de la partida"), leave))
 	_pause.hide()
 	_options = OptionsPanel.new()
 	$Ui.add_child(_options)
+	if _saves != null:
+		$Ui.add_child(_saves)
 	_options.closed.connect(set_paused.bind(true))
 
 
