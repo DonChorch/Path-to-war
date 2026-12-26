@@ -11,6 +11,7 @@ Flujo de ramas, pedidos de cambios y publicación: `CONTRIBUTING.md`.
 - No copiar sprites, sonidos, música, textos ni código desensamblado del original.
 - El repositorio es público: ni claves, ni datos personales, ni direcciones de red en archivos o mensajes de commit.
 - Subir `Net.VERSION` si cambia un mensaje, `MatchConfig` o una regla de la partida en red.
+- Todo cambio que note el jugador sube `config/version` en `project.godot` y se anota en `docs/NOVEDADES.md`, antes de repartir un zip o subir a `desarrollo`: función nueva, segundo número; arreglo, tercero.
 - Trabajar en `desarrollo` o en una rama que salga de ahí. A `main` y a las etiquetas `v*` solo escribe el dueño: publicar instala la versión en todos los jugadores.
 - No gastar dinero real (servicios, recursos, API de pago) sin permiso explícito.
 
@@ -57,6 +58,7 @@ Primero no hacerlo; luego reutilizar; luego lo nativo de Godot; por último el m
 |---|---|
 | `docs/PROJECT_STATE.md` | Fase actual y próximo paso. **Leer primero.** |
 | `docs/RULEBOOK.md` | Reglas y fórmulas del remake. Fuente única de verdad. |
+| `docs/NOVEDADES.md` | Qué trae cada versión. |
 | `docs/MULTIPLAYER.md` | Guía para jugar en red. |
 | `docs/STYLE_GUIDE.md` | Paleta, formas, interfaz y efectos. |
 | `.claude/rules/` | Reglas cortas por área. |

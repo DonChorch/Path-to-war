@@ -61,3 +61,9 @@ func test_install_replaces_or_leaves_everything() -> void:
 	for file: String in Updater.FILES:
 		eq(FileAccess.get_file_as_string(DIR + "/" + file), "nuevo", "cambia " + file)
 	_clean()
+
+
+func test_news_match_version() -> void:
+	ok(Updater.number(Updater.current()) > 0, "la versión tiene la forma 1.2.3")
+	var news: String = FileAccess.get_file_as_string("res://docs/NOVEDADES.md")
+	eq(news.get_slice("\n## ", 1).get_slice("\n", 0).strip_edges(), Updater.current(), "la primera novedad es la de esta versión")

@@ -44,6 +44,7 @@ El camino es siempre `desarrollo` → `testing` → `main`. En `testing` solo en
    | Un mensaje de red, `MatchConfig` o una regla que afecte a la partida en red | `Net.VERSION`, una unidad más |
    | Un campo de la simulación | Avisa en el pedido: las partidas guardadas viejas dejan de abrir |
    | La interfaz | `docs/STYLE_GUIDE.md` y una captura en el pedido |
+   | Algo que el jugador nota | `config/version` en `project.godot` y `docs/NOVEDADES.md`: función nueva, segundo número; arreglo, tercero |
    | El estado general | `docs/PROJECT_STATE.md` |
 5. Abre el pedido de cambios **hacia `desarrollo`**. Se une cuando *Pruebas* está en verde.
 
@@ -55,8 +56,8 @@ El camino es siempre `desarrollo` → `testing` → `main`. En `testing` solo en
 
 ## Publicar una versión
 Solo el dueño. **Publicar instala la versión en la PC de todos los jugadores la próxima vez que abran el juego.**
-1. Sube `config/version` en `project.godot`, por ejemplo a `1.3.0`, y une `testing` en `main`.
-2. Crea la etiqueta con ese mismo número:
+1. Une `testing` en `main`. La versión ya viene puesta en `config/version` y explicada en `docs/NOVEDADES.md`.
+2. Crea la etiqueta con ese mismo número. Si no coincide, el pipeline se detiene:
    ```powershell
    git tag v1.2.0
    ```
