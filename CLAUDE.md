@@ -1,4 +1,4 @@
-# Warpath Modern
+# Path to War
 Remake en Godot 4.7 (GDScript tipado) de *Warpath* (1994): conquista espacial en tiempo real contra hasta cinco facciones rivales, solo o en red.
 Toma las **reglas** del original y tiene código, arte y sonido propios.
 La referencia de solo lectura es `../`; lo ya extraído de ella está en `docs/ORIGINAL_RE_SPEC.md`.

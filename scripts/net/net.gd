@@ -14,7 +14,7 @@ const PORT: int = 24680
 const VERSION: int = 2
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "warpath"
-const INVITE: String = "WARPATH:"
+const INVITE: String = "PATHTOWAR:"
 const INVITE_MAX: int = 4096
 const UNREACHABLE: String = "No se pudo conectar. Pide una invitación nueva y revisa que la dirección del anfitrión se alcance desde tu red."
 const FAST: float = 0.05
@@ -414,7 +414,7 @@ static func open_port() -> void:
 		if router.discover() != UPNP.UPNP_RESULT_SUCCESS or router.get_gateway() == null or not router.get_gateway().is_valid_gateway():
 			_port_result.call_deferred(null, "", "El router no puede abrir el puerto. Pasa si UPnP está apagado o si hay dos routers en cadena. Usen una red virtual o abre el UDP %d a mano." % PORT)
 			return
-		if router.add_port_mapping(PORT, PORT, "Warpath Modern", "UDP") != UPNP.UPNP_RESULT_SUCCESS:
+		if router.add_port_mapping(PORT, PORT, "Path to War", "UDP") != UPNP.UPNP_RESULT_SUCCESS:
 			_port_result.call_deferred(null, "", "El router rechazó abrir el puerto UDP %d." % PORT)
 			return
 		_port_result.call_deferred(router, router.query_external_address(), ""))

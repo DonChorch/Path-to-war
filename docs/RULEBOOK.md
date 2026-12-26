@@ -1,4 +1,4 @@
-# Reglamento de Warpath Modern
+# Reglamento de Path to War
 
 Fuente única de verdad. Si el código y este documento difieren, uno de los dos tiene un error.
 Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tres`.
@@ -126,3 +126,4 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 - **ADR-14 (2026-12-26) Naves 3D.** Mallas generadas por código en un visor transparente alineado con la cámara 2D. La simulación sigue siendo 2D.
 - **ADR-15 (2026-12-26) Multijugador.** A pedido. El anfitrión corre la única simulación con reglas (ENet, UDP 24680, 2 a 6 personas). Los clientes mandan mandos (30/s) y órdenes, que pasan por `GameSim.order`, y dibujan una copia que `coast` mueve entre estados (naves 20/s; economía 4/s; sucesos en orden y sin pérdida). La nave propia se predice. Las personas ocupan los primeros puestos; la partida sigue mientras quede una en pie. En Difícil la barrera daña a todas las personas. Sin pausa. Un corte pasa la nave a la IA y el regreso se reconoce por una ficha guardada en cada equipo. `Net.VERSION` sube con cada cambio de reglas o mensajes.
 - **ADR-16 (2026-12-26) Seguridad de red.** A pedido. DTLS de Godot con certificado nuevo por sala. La invitación lleva dirección, secreto de 128 bits y ese certificado, que el cliente exige: así se evita la suplantación. Expulsar renueva el secreto. En partida solo vuelve quien ya estaba, por su ficha. Los clientes no se hablan entre sí (`server_relay` apagado).
+- **ADR-17 (2026-12-26) Nombre.** El juego se llama **Path to War**. La carpeta y el repositorio siguen siendo `warpath_modern`; *Warpath* nombra solo al original de 1994.

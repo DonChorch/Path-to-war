@@ -47,7 +47,7 @@ func _ready() -> void:
 	column.position = Vector2(110.0, -190.0)
 	column.custom_minimum_size.x = 320.0
 	_main.add_child(column)
-	column.add_child(Ui.label("WARPATH", &"LabelTitle"))
+	column.add_child(Ui.label("PATH TO WAR", &"LabelTitle"))
 	column.add_child(Ui.label("Conquista, comercio y guerra en 64 mundos", &"LabelDim"))
 	column.add_child(Control.new())
 	column.add_child(Ui.button("Nueva partida", _open.bind(1)))
