@@ -1,6 +1,6 @@
 # Jugar en red
 Una persona es el anfitrión: la partida corre en su PC. Entran hasta seis personas; la IA puede ocupar los puestos libres.
-Todos necesitan la **misma versión** de `path_to_war_red.exe`.
+Todos necesitan la **misma versión** de `path_to_war.exe`.
 
 ## Anfitrión
 1. *Multijugador* > escribe tu nombre y, si juegan por internet, una clave > *Crear partida en este equipo*.

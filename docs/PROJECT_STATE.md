@@ -4,7 +4,7 @@
 - **Hitos cerrados:** fases 0 a 9. Los 944 archivos originales conservan su hash.
 - **Bugs abiertos:** ninguno conocido.
 - **Última prueba (2026-12-26):** 67 pruebas, humo de 600 fotogramas, partida en red con 4 procesos (80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
-- **Ejecutable:** `build/path_to_war_red.exe` (fuera de git, sin firma digital; `path_to_war.exe` es la versión anterior, sin red), exportado y arrancado el 2026-12-26.
+- **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** ninguno.
 
 ## Sin comprobar
