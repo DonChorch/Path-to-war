@@ -175,6 +175,9 @@ func _on_map_picked(pos: Vector2, planet: int) -> void:
 			fx.blast(player.pos, 90.0, Palette.color(&"shield"))
 		else:
 			sfx.play(&"deny")
+	elif sim.barrier_kills(player) and Rules.quadrant(player.pos) != Rules.quadrant(pos):
+		hud.notify("La barrera te destruiría: el piloto no cruza", &"alert")
+		sfx.play(&"deny")
 	elif player.alive and planet != player.orbit:
 		waypoint = pos
 		_waypoint_planet = planet

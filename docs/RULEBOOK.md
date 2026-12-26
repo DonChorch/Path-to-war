@@ -79,7 +79,7 @@ Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); conte
 | `ship_hit(ship_id, damage, shield_lost)` | una nave recibe daño |
 | `ship_destroyed(ship_id, killer_id)` | nave o dron destruido |
 | `ship_respawned(ship_id)` | un capitán reaparece |
-| `planet_hit(planet_id, attacker_id)` | un planeta recibe daño |
+| `planet_hit(planet_id, attacker_id)` | un planeta habitado va a recibir daño; se emite antes de aplicarlo |
 | `planet_changed(planet_id)` | cambia de dueño o de bando |
 | `notice(text, kind)` | aviso para el jugador local |
 | `game_over(winner_side, reason)` | fin de partida |
@@ -93,3 +93,5 @@ Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); conte
 - **ADR-06 (2026-12-26) Colisiones.** La simulación resuelve colisiones por distancia, sin cuerpos ni capas de física: el original es puntual y así el resultado es determinista. Quién golpea a quién se decide por bando.
 - **ADR-07 (2026-12-26) Red.** Fuera de alcance. Un jugador.
 - **ADR-08 (2026-12-26) Guía planetaria.** Con la guía, el radar muestra el bando de todos los planetas; sin ella, solo los visitados.
+- **ADR-09 (2026-12-26) Piloto automático.** Clic en el radar lleva la nave y la pone en órbita. En Difícil no cruza una barrera que la destruiría.
+- **ADR-10 (2026-12-26) Láser.** Se omite el gasto de carga del original mientras el láser está en vuelo; solo se cobra el disparo.

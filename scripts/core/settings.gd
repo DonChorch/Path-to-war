@@ -37,7 +37,9 @@ static func save_file(path: String = PATH) -> void:
 ## Aplica pantalla y volumen general.
 static func apply() -> void:
 	AudioServer.set_bus_volume_linear(0, volume)
-	if DisplayServer.get_name() != "headless":
+	# Solo si cambia: forzar el modo ventana desharía una ventana maximizada.
+	var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	if DisplayServer.get_name() != "headless" and is_full != fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
