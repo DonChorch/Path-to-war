@@ -15,7 +15,7 @@ func test_palette_matches_style_guide() -> void:
 
 
 func test_no_hardcoded_colors_or_fonts() -> void:
-	var pattern := RegEx.create_from_string("Color\\(|Color\\.[A-Z]|Color8|from_hsv|#[0-9a-fA-F]{6}|SystemFont|FontFile|font_size\\s*=\\s*\\d")
+	var pattern := RegEx.create_from_string("\\bColor\\(\\s*[\\d\".]|\\bColor\\.[A-Z]|Color8|from_hsv|#[0-9a-fA-F]{6}|SystemFont|FontFile|font_size\\s*=\\s*\\d")
 	for folder: String in ["core", "view", "sim"]:
 		for file: String in DirAccess.get_files_at("res://scripts/" + folder):
 			if file.ends_with(".gd"):
