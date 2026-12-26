@@ -47,7 +47,7 @@ func refresh(dt: float) -> void:
 	var reach: float = view.length() / zoom * 0.5 + 60.0
 	for ship: ShipState in _world.sim.ships:
 		var at: Vector2 = _world.to_view(ship.pos)
-		var shown: bool = ship.alive and at.length() < reach and (not ship.hidden() or ship.id == 0)
+		var shown: bool = ship.alive and at.length() < reach and (not ship.hidden() or ship.id == _world.sim.me)
 		if not shown:
 			if _models.has(ship.id):
 				_models[ship.id].hide()
@@ -71,6 +71,6 @@ func _model(ship: ShipState) -> MeshInstance3D:
 			_models[ship.id].queue_free()
 		_pilots[ship.id] = ship
 		_rolls.erase(ship.id)
-		_models[ship.id] = ShipForge.build(design_of(ship), Palette.captain(ship.trader_of if ship.trader_of >= 0 else (ship.side if ship.is_drone else ship.id)))
+		_models[ship.id] = ShipForge.build(design_of(ship), Palette.captain(ship.trader_of if ship.trader_of >= 0 else (_world.sim.head_of(ship.side) if ship.is_drone else ship.id)))
 		_stage.add_child(_models[ship.id])
 	return _models[ship.id]

@@ -8,7 +8,7 @@ function Invoke-Step([string]$name, [string]$arguments) {
     $code = $LASTEXITCODE
     $bad = $out | Select-String -Pattern 'SCRIPT ERROR', 'Parse Error', 'Assertion failed', '^\s*ERROR:', 'FALLO', 'ObjectDB instances leaked'
     if ($code -ne 0 -or $bad) { $out | Select-Object -Last 40; Write-Output "FALLA: $name (codigo $code)"; exit 1 }
-    $out | Select-String -Pattern '^(OK|HUMO|SIM|ESTRES)' | ForEach-Object { $_.Line }
+    $out | Select-String -Pattern '^(OK|HUMO|RED|SIM|ESTRES)' | ForEach-Object { $_.Line }
 }
 
 $cache = Join-Path $root '.godot\global_script_class_cache.cfg'
@@ -16,5 +16,6 @@ $newest = Get-ChildItem $root -Recurse -Include *.gd, *.tres, *.gdshader -File |
 if ($Import -or -not (Test-Path $cache) -or $newest.LastWriteTime -gt (Get-Item $cache).LastWriteTime) { Invoke-Step 'importacion' '--import' }
 Invoke-Step 'unitarias' '-s tests/run_tests.gd'
 if (Test-Path (Join-Path $root 'tests\smoke.gd')) { Invoke-Step 'humo' '--fixed-fps 60 -s tests/smoke.gd' }
+Invoke-Step 'red' '-s tests/net_play.gd'
 if ($Stress) { Invoke-Step 'estres' '-s tests/stress.gd' }
 Write-Output 'TODO VERDE'

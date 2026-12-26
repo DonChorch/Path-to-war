@@ -1,0 +1,151 @@
+extends TestCase
+## Red sin conexión: empaquetado, copia remota y datos hostiles.
+
+
+func _config(humans: int = 2, rivals: int = 3) -> MatchConfig:
+	var config := MatchConfig.new()
+	config.seed_value = 7
+	config.humans = humans
+	config.rivals = rivals
+	config.alliance = false
+	config.names = PackedStringArray(["Ana", "Beto"]).slice(0, humans)
+	return config
+
+
+## Anfitrión y copia del capitán 1.
+func _pair() -> Array[GameSim]:
+	var copy := GameSim.new(MatchConfig.unpack(_config().pack()))
+	copy.me = 1
+	return [GameSim.new(_config()), copy]
+
+
+func test_config_travels_and_rejects_junk() -> void:
+	var back: MatchConfig = MatchConfig.unpack(bytes_to_var(var_to_bytes(_config().pack())))
+	eq(back.pack(), _config().pack(), "la configuración llega igual")
+	ok(MatchConfig.unpack([]) == null, "vacía")
+	var bad: Array = _config().pack()
+	bad[4] = PackedInt32Array([1])
+	ok(MatchConfig.unpack(bad) == null, "estilos incompletos")
+	bad = _config().pack()
+	bad[0] = "x"
+	ok(MatchConfig.unpack(bad) == null, "tipo equivocado")
+
+
+func test_humans_have_no_brain_and_teams_split() -> void:
+	var sim := GameSim.new(_config(2, 3))
+	eq(sim.brains.size(), 2, "la IA solo lleva a los que no son personas")
+	eq(sim.sides, 4, "todos contra todos")
+	var coop: MatchConfig = _config(2, 3)
+	coop.alliance = true
+	sim = GameSim.new(coop)
+	eq(sim.sides, 2, "cooperativo: dos bandos")
+	eq([sim.ships[1].side, sim.ships[2].side, sim.head_of(1)], [0, 1, 2], "personas contra IA")
+
+
+func test_match_goes_on_while_a_human_stands() -> void:
+	var sim := GameSim.new(_config(2, 3))
+	sim.ships[0].hulls = 1
+	sim.ships[0].eliminated = true
+	sim.ships[0].alive = false
+	for _i: int in (Rules.PLANET_TURN + 1) * 10:
+		sim.tick(0.1)
+	ok(sim.fallen[0] == 1, "el primero cayó")
+	ok(not sim.over, "la partida sigue para el otro")
+
+
+func test_orders_reject_junk() -> void:
+	var sim := GameSim.new(_config())
+	var before: int = sim.ships[1].credits
+	for bad: Array in [[&"buy", []], [&"buy", ["1", 2]], [&"buy", [1, 1.5]], [&"warp", [Vector2(NAN, INF)]], [&"tick", [1.0]], [&"free", []],
+			[&"open_route", [9999]], [&"close_route", [-5]], [&"invest", [99, 1000]], [&"colonize", [-10]], [&"buy", [999, 1]], [&"buy", [0, -99999]]]:
+		ok(not sim.order(1, bad[0], bad[1]), "rechaza %s %s" % bad)
+	ok(not sim.order(-1, &"shields"), "capitán negativo")
+	ok(not sim.order(99, &"shields"), "capitán inexistente")
+	eq(sim.ships[1].credits, before, "sin efectos")
+	var shields: bool = sim.ships[1].shields_up
+	ok(sim.order(1, &"shields"), "orden válida")
+	eq(sim.ships[1].shields_up, not shields, "y se cumple")
+
+
+func test_fleet_and_planets_travel() -> void:
+	var pair: Array[GameSim] = _pair()
+	var host: GameSim = pair[0]
+	var copy: GameSim = pair[1]
+	for _i: int in 100:
+		host.tick(0.1)
+	host.ships[1].credits = 4321
+	NetSync.apply_fleet(copy, NetSync.pack_fleet(host))
+	NetSync.apply_books(copy, bytes_to_var(var_to_bytes(NetSync.pack_books(host, 1))))
+	for p: PlanetState in host.planets:
+		NetSync.apply_planet(copy, NetSync.pack_planet(p))
+	NetSync.apply_fleet(copy, NetSync.pack_fleet(host))
+	for i: int in host.captains:
+		eq(copy.ships[i].orbit, host.ships[i].orbit, "órbita %d" % i)
+		eq(copy.ships[i].alive, host.ships[i].alive, "vida %d" % i)
+	eq(copy.ships[1].credits, 4321, "créditos propios")
+	eq(copy.ships[1].inv, host.ships[1].inv, "inventario propio")
+	near(copy.time, host.time, "reloj")
+	for p: PlanetState in host.planets:
+		eq(copy.side_of(copy.planets[p.id]), host.side_of(p), "bando del planeta %d" % p.id)
+		eq(copy.planets[p.id].levels, p.levels, "mejoras del planeta %d" % p.id)
+
+
+func test_books_hide_other_captains() -> void:
+	var host := GameSim.new(_config())
+	host.ships[0].credits = 987654
+	ok(not str(NetSync.pack_books(host, 1)).contains("987654"), "los créditos ajenos no viajan")
+
+
+func test_copy_moves_like_host() -> void:
+	var pair: Array[GameSim] = _pair()
+	NetSync.apply_fleet(pair[1], NetSync.pack_fleet(pair[0]))
+	for sim: GameSim in pair:
+		sim.ships[1].thrust = Vector2.RIGHT
+	for _i: int in 60:
+		pair[0].tick(1.0 / 60.0)
+		pair[1].coast(1.0 / 60.0)
+	ok(Rules.delta(pair[0].ships[1].pos, pair[1].ships[1].pos).length() < 60.0, "misma física: %s y %s" % [pair[0].ships[1].pos, pair[1].ships[1].pos])
+
+
+func test_shots_and_helpers_follow_events() -> void:
+	var pair: Array[GameSim] = _pair()
+	var copy: GameSim = pair[1]
+	NetSync.apply_event(copy, [&"launched", 5, Rules.Weapon.TORPEDO, 0, 0, Vector2(100, 100), Vector2(500, 0), 2.0, false])
+	eq(copy.shots.size(), 1, "aparece")
+	copy.coast(1.0)
+	near(copy.shots[0].pos.x, 600.0, "avanza", 1.0)
+	NetSync.apply_event(copy, [&"shot_ended", 5])
+	eq(copy.shots.size(), 0, "desaparece")
+	NetSync.apply_event(copy, [&"helper", 9, 1, 1, 1, 1, 2, Vector2(50, 50)])
+	eq(copy.ships.size(), 10, "completa los huecos")
+	eq(copy.ships[9].route_to, 2, "carguero con ruta")
+	ok(copy.ships[9].race != null, "y con raza")
+
+
+func test_copy_survives_hostile_data() -> void:
+	var copy: GameSim = _pair()[1]
+	var random := RandomNumberGenerator.new()
+	random.seed = 3
+	for size: int in 200:
+		var noise: PackedByteArray = []
+		for _i: int in size:
+			noise.append(random.randi() % 256)
+		NetSync.apply_fleet(copy, noise)
+	for bad: Array in [[], [5], [&"queue_free"], [&"ship_hit", 999, 1, true], [&"exploded", Vector2.ZERO, 77, 1], [&"planet_changed", -4], [&"planet", PackedFloat32Array([1.0])],
+			[&"helper", 0, 0, 0, 0, 0, 0, Vector2.ZERO], [&"helper", 5000, 0, 0, 0, 0, 0, Vector2.ZERO], [&"launched", 1, 99, 0, 0, Vector2.ZERO, Vector2.ZERO, 1.0, false], [&"trade_done", 1, 900, 5]]:
+		NetSync.apply_event(copy, bad)
+	NetSync.apply_books(copy, [1, 2, 3])
+	NetSync.apply_books(copy, [])
+	eq(copy.ships.size(), copy.captains, "no crea naves")
+	eq(copy.shots.size(), 0, "ni disparos")
+	copy.coast(0.1)
+
+
+func test_names_and_addresses() -> void:
+	eq(Net.clean_name("  Ana\n "), "Ana", "limpia")
+	eq(Net.clean_name("\t"), "Piloto", "vacío")
+	eq(Net.clean_name("x".repeat(50)).length(), 16, "recorta")
+	for address: String in ["192.168.1.5", "10.0.0.1", "172.20.1.1", "100.80.1.1", "127.0.0.1", "", "::1"]:
+		ok(Net.is_private(address), address + " es privada")
+	for address: String in ["8.8.8.8", "172.40.1.1", "100.200.1.1"]:
+		ok(not Net.is_private(address), address + " es pública")

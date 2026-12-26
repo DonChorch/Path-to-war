@@ -10,10 +10,11 @@ step() {
   if [ $code -ne 0 ] || grep -qE 'SCRIPT ERROR|Parse Error|Assertion failed|^ *ERROR:|FALLO|ObjectDB instances leaked' <<<"$out"; then
     tail -40 <<<"$out"; echo "FALLA: $name (codigo $code)"; exit 1
   fi
-  grep -E '^(OK|HUMO|SIM|ESTRES)' <<<"$out"
+  grep -E '^(OK|HUMO|RED|SIM|ESTRES)' <<<"$out"
 }
 step importacion --import
 step unitarias -s tests/run_tests.gd
 [ -f "$root/tests/smoke.gd" ] && step humo --fixed-fps 60 -s tests/smoke.gd
+step red -s tests/net_play.gd
 [ "${1:-}" = "--stress" ] && step estres -s tests/stress.gd
 echo 'TODO VERDE'

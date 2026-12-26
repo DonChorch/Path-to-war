@@ -1,0 +1,233 @@
+extends SceneTree
+## Partida en red de verdad: este proceso es el anfitrión y lanza tres clientes por 127.0.0.1.
+## Uno pasa por un relé con retraso y pérdida, otro se corta y vuelve, el tercero trae mala clave.
+
+const PORT: int = 24791
+const RELAY: int = 24792
+const DELAY: int = 80
+const LOSS: float = 0.03
+
+var _role: String = "host"
+var _step: int = 0
+var _since: float = 0.0
+var _time: float = 0.0
+var _pids: Array[int] = []
+var _errors: PackedStringArray = []
+var _reason: String = ""
+var _pos: Vector2
+var _jump: float = 0.0
+var _shields: bool
+var _front := PacketPeerUDP.new()
+var _back := PacketPeerUDP.new()
+var _mail: Array[Array] = []
+
+
+## En `_initialize` la raíz todavía no está en el árbol.
+func _begin() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if not args.is_empty():
+		_role = args[0]
+	# Sin tocar los ajustes guardados de quien prueba.
+	Settings.token = "ficha-de-prueba-" + _role.left(4)
+	Settings.player_name = _role
+	Settings.volume = 0.0
+	if _role == "host":
+		_check(Net.host(self, "clave", PORT, "127.0.0.1") == OK, "crear")
+		_front.bind(RELAY, "127.0.0.1")
+		_back.connect_to_host("127.0.0.1", PORT)
+		for role: String in ["lag", "back1", "wrong"]:
+			_launch(role)
+	else:
+		_check(Net.join(self, "127.0.0.1", "otra" if _role == "wrong" else "clave", RELAY if _role == "lag" else PORT) == OK, "unirse")
+		Net.link.closed.connect(func(reason: String) -> void: _reason = reason)
+
+
+func _launch(role: String) -> void:
+	var log_file: String = ProjectSettings.globalize_path("user://net_%s.log" % role)
+	_pids.append(OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--log-file", log_file, "-s", "tests/net_play.gd", "--", role]))
+
+
+func _check(good: bool, text: String) -> void:
+	if not good:
+		_errors.append(text)
+		print("FALLO %s: %s" % [_role, text])
+
+
+func _next() -> void:
+	_step += 1
+	_since = 0.0
+
+
+func _process(dt: float) -> bool:
+	if _time == 0.0:
+		_begin()
+	_time += dt
+	_since += dt
+	if _time > 55.0:
+		_check(false, "se agotó el tiempo en el paso %d" % _step)
+		return _finish()
+	match _role:
+		"host":
+			_relay()
+			return _host()
+		"wrong":
+			if _reason != "":
+				_check(_reason.contains("Clave"), "motivo: " + _reason)
+				return _finish()
+			return false
+	return _client()
+
+
+func _finish() -> bool:
+	for pid: int in _pids:
+		if OS.is_process_running(pid):
+			OS.kill(pid)
+	if _role == "host" and _errors.is_empty():
+		print("RED bien: 4 procesos, corte, regreso y segunda partida en %.0f s" % _time)
+	quit(0 if _errors.is_empty() else 1)
+	return false
+
+
+## Relé UDP con retraso fijo y pérdida.
+func _relay() -> void:
+	while _front.get_available_packet_count() > 0:
+		var data: PackedByteArray = _front.get_packet()
+		_front.set_dest_address(_front.get_packet_ip(), _front.get_packet_port())
+		_mail.append([Time.get_ticks_msec() + DELAY, _back, data])
+	while _back.get_available_packet_count() > 0:
+		_mail.append([Time.get_ticks_msec() + DELAY, _front, _back.get_packet()])
+	while not _mail.is_empty() and _mail[0][0] <= Time.get_ticks_msec():
+		var letter: Array = _mail.pop_front()
+		if randf() > LOSS:
+			(letter[1] as PacketPeerUDP).put_packet(letter[2])
+
+
+func _host() -> bool:
+	var net: Net = Net.link
+	if net == null:
+		return _last()
+	var game := current_scene as GameScreen
+	var lag: int = -1
+	var back: int = -1
+	for i: int in net.players.size():
+		if net.players[i]["name"] == "lag":
+			lag = i
+		elif net.players[i]["name"].begins_with("back"):
+			back = i
+	match _step:
+		0:
+			if net.players.size() == 3 and not OS.is_process_running(_pids[2]):
+				_check(OS.get_process_exit_code(_pids[2]) == 0, "mala clave rechazada")
+				net.set_option("bots", 2)
+				net.start()
+				_next()
+		1:
+			if game != null and game.sim.time > 0.5 and net._present().size() == 2:
+				_check(game.sim.captains == 5 and game.sim.brains.size() == 2, "cinco capitanes, dos de IA")
+				_check(game.sim.ships[lag].pilot == "lag", "nombre en la nave")
+				_pos = game.sim.ships[lag].pos
+				# La tienda empieza vacía; el cliente compra cuando ve llegar esto.
+				game.sim.planets[game.sim.ships[lag].orbit].stock[Rules.Item.TORPEDO] = 50.0
+				_next()
+		2:
+			if Rules.delta(_pos, game.sim.ships[lag].pos).length() > 1500.0:
+				_next()
+		3:
+			if not net.players[back]["online"]:
+				_check(game.sim.brains.size() == 3, "la IA toma la nave")
+				_launch("back2")
+				_next()
+		4:
+			if net.players[back]["online"] and net.players[back]["loaded"]:
+				_check(game.sim.brains.size() == 2, "recupera la nave")
+				_check(net.players.size() == 3, "en su mismo puesto")
+				_next()
+		5:
+			if _since > 3.0:
+				game.sim.config.minutes = 1
+				game.sim.time = 60.0
+				_next()
+		6:
+			if game.sim.over and _since > 1.0:
+				game._to_menu()
+				_next()
+		7:
+			if game == null and _since > 2.0:
+				_check(net.players.size() == 3 and not net.in_match, "sala abierta de nuevo")
+				net.start()
+				_next()
+		8:
+			if game != null and game.sim.time > 1.0 and net._present().size() == 2:
+				_check(not game.sim.over, "segunda partida en marcha")
+				net.leave()
+				_next()
+	return false
+
+
+func _last() -> bool:
+	_check(_step == 9, "el anfitrión perdió la sala")
+	if _pids.any(func(pid: int) -> bool: return OS.is_process_running(pid)):
+		return false
+	for i: int in _pids.size():
+		_check(OS.get_process_exit_code(_pids[i]) == 0, "cliente %d salió bien" % i)
+	return _finish()
+
+
+func _client() -> bool:
+	var game := current_scene as GameScreen
+	match _step:
+		0:
+			if game != null and game.sim.time > 0.5 and game.player.alive and (_role != "lag" or game.sim.planets[game.player.home].stock[Rules.Item.TORPEDO] == 50.0):
+				_check(game.sim.me == Net.link.seat and game.player.id > 0, "pilota su puesto")
+				if _role == "back1":
+					# Corte sin despedida.
+					quit(0)
+					return false
+				if _role == "back2":
+					_step = 4
+					return false
+				_shields = game.player.shields_up
+				game.command(&"buy", [Rules.Item.TORPEDO, 5], &"coin")
+				game.command(&"shields", [], &"click")
+				_next()
+		1:
+			if _since > 1.0:
+				_check(game.player.shields_up != _shields, "la orden volvió cumplida")
+				_check(game.player.inv[Rules.Item.TORPEDO] == 5, "la compra llegó")
+				Input.action_press(&"right")
+				_pos = game.player.pos
+				_next()
+		2:
+			# Salto visible: lo que se movió de más respecto a su velocidad.
+			var moved: float = Rules.delta(_pos, game.player.pos).length()
+			_jump = maxf(_jump, moved - game.player.vel.length() * minf(_dt(), 0.1))
+			_pos = game.player.pos
+			if _since > 3.0:
+				Input.action_release(&"right")
+				Input.action_press(&"fire")
+				_next()
+		3:
+			if game.sim.shots.any(func(shot: ShotState) -> bool: return shot.owner == game.player.id):
+				Input.action_release(&"fire")
+				print("salto máximo %.0f unidades" % _jump)
+				_check(_jump < 250.0, "movimiento a saltos: %.0f" % _jump)
+				_next()
+			_check(_since < 5.0, "su disparo no aparece")
+		4:
+			if game != null and game.sim.over:
+				_check(game.paused, "ve el final")
+				game._to_menu()
+				_next()
+		5:
+			if game != null and game.sim.time > 0.5 and not game.sim.over and game.sim.time < 30.0:
+				_next()
+		6:
+			if _reason != "":
+				_check(_reason.contains("anfitrión"), "aviso de cierre: " + _reason)
+				_check(Lobby.last_error == _reason or Lobby.last_error == "", "vuelve al menú con el motivo")
+				return _finish()
+	return false
+
+
+func _dt() -> float:
+	return root.get_process_delta_time()

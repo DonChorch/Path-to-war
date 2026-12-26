@@ -1,0 +1,564 @@
+class_name Net
+extends Node
+## Partida en red: el anfitrión simula y manda; los demás envían órdenes y dibujan lo recibido.
+## Vive en la raíz mientras dura la conexión, así sobrevive al cambio de escena.
+
+signal lobby_changed
+## La conexión terminó; `reason` es para mostrar.
+signal closed(reason: String)
+signal answered(done: bool, sound: StringName)
+signal port_opened(address: String, error: String)
+
+const PORT: int = 24680
+## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
+const VERSION: int = 1
+const FAST: float = 0.05
+const SLOW: float = 0.25
+const LOAD_TIME: float = 12.0
+const HELLO_TIME: float = 6.0
+const ORDERS_PER_SECOND: int = 40
+
+## Conexión en curso, o `null`.
+static var link: Net
+
+var hosting: bool = false
+var in_match: bool = false
+## Una entrada por persona; la primera es el anfitrión: peer, name, race, token, online, loaded.
+var players: Array[Dictionary] = []
+var options: Dictionary = {"bots": 1, "alliance": false, "difficulty": 1, "minutes": 40}
+## Puesto propio en `players`, que es también el capitán que se pilota.
+var seat: int = 0
+
+var _password: String = ""
+var _sim: GameSim
+var _events: Array[Array] = []
+var _inputs: Dictionary[int, Dictionary] = {}
+var _orders: Dictionary[int, int] = {}
+var _fast: float = 0.0
+var _slow: float = 0.0
+var _turn: int = 0
+var _second: float = 0.0
+var _waited: float = 0.0
+var _router: UPNP
+
+
+# --- Conexión ------------------------------------------------------------------
+
+## `bind`: dirección donde escuchar; "*" acepta de cualquier red.
+static func host(tree: SceneTree, password: String, port: int = PORT, bind: String = "*") -> Error:
+	var peer := ENetMultiplayerPeer.new()
+	peer.set_bind_ip(bind)
+	var error: Error = peer.create_server(port, Rules.CAPTAINS + 2)
+	if error != OK:
+		return error
+	_open(tree, peer)
+	link.hosting = true
+	link._password = password
+	link.players.append(link._person(1, Settings.player_name, Settings.race, Settings.token))
+	return OK
+
+
+static func join(tree: SceneTree, address: String, password: String, port: int = PORT) -> Error:
+	var peer := ENetMultiplayerPeer.new()
+	var error: Error = peer.create_client(address, port)
+	if error != OK:
+		return error
+	_open(tree, peer)
+	link._password = password
+	return OK
+
+
+static func _open(tree: SceneTree, peer: ENetMultiplayerPeer) -> void:
+	if link != null:
+		link.leave()
+	Settings.ensure_token()
+	link = Net.new()
+	# El nombre fijo hace que los mensajes encuentren el mismo nodo en cada equipo.
+	link.name = "Net"
+	tree.root.add_child(link)
+	link.multiplayer.multiplayer_peer = peer
+	link.multiplayer.peer_connected.connect(link._on_peer_connected)
+	link.multiplayer.peer_disconnected.connect(link._on_peer_disconnected)
+	link.multiplayer.connected_to_server.connect(link._on_connected)
+	link.multiplayer.connection_failed.connect(link._end.bind("No se pudo conectar. Revisa la dirección y que el anfitrión tenga el puerto abierto."))
+	link.multiplayer.server_disconnected.connect(link._end.bind("Se cortó la conexión con el anfitrión."))
+
+
+static func is_client() -> bool:
+	return link != null and not link.hosting
+
+
+## Al salir de la partida o del juego, cierra lo que se abrió en el router.
+func _exit_tree() -> void:
+	if _router != null:
+		_router.delete_port_mapping(PORT, "UDP")
+
+
+func leave() -> void:
+	_end("")
+
+
+func _end(reason: String) -> void:
+	if link != self:
+		return
+	link = null
+	multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	name = "NetClosed"
+	queue_free()
+	closed.emit(reason)
+
+
+func _person(peer: int, title: String, race: int, token: String) -> Dictionary:
+	return {"peer": peer, "name": clean_name(title), "race": clampi(race, 0, Catalog.RACES.size() - 1), "token": token.left(64), "online": true, "loaded": false}
+
+
+static func clean_name(text: String) -> String:
+	var out: String = ""
+	for letter: String in text.strip_edges().left(16):
+		out += letter if letter.unicode_at(0) >= 32 and letter.unicode_at(0) != 127 else ""
+	return out if out != "" else "Piloto"
+
+
+func _seat_of(peer: int) -> int:
+	for i: int in players.size():
+		if players[i]["peer"] == peer and players[i]["online"]:
+			return i
+	return -1
+
+
+func _on_connected() -> void:
+	_hello.rpc_id(1, VERSION, _password, Settings.token, Settings.player_name, Settings.race)
+
+
+func _on_peer_connected(peer: int) -> void:
+	if not hosting:
+		return
+	await get_tree().create_timer(HELLO_TIME).timeout
+	if link == self and _seat_of(peer) < 0:
+		_drop(peer)
+
+
+func _on_peer_disconnected(peer: int) -> void:
+	var who: int = _seat_of(peer)
+	if not hosting or who < 0:
+		return
+	players[who]["online"] = false
+	players[who]["loaded"] = false
+	_inputs.erase(who)
+	if in_match:
+		if _sim != null and not _sim.over:
+			_hand_to_ai(who)
+	else:
+		players.remove_at(who)
+		_share_lobby()
+
+
+func _hand_to_ai(who: int) -> void:
+	_sim.ships[who].thrust = Vector2.ZERO
+	_sim.brains.append(CaptainAI.new(_sim.ships[who], CaptainAI.Style.SETTLER))
+	_sim.notice.emit(Rules.NONE, "%s se desconectó: la IA toma su nave" % players[who]["name"], &"alert")
+
+
+func _drop(peer: int) -> void:
+	if peer in multiplayer.get_peers():
+		(multiplayer.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(peer)
+
+
+func _reject(peer: int, reason: String) -> void:
+	_refuse.rpc_id(peer, reason)
+	# Un instante para que el motivo llegue antes que el corte.
+	await get_tree().create_timer(0.5).timeout
+	if link == self:
+		_drop(peer)
+
+
+@rpc("any_peer", "reliable")
+func _hello(version: int, password: String, token: String, title: String, race: int) -> void:
+	var peer: int = multiplayer.get_remote_sender_id()
+	if not hosting or _seat_of(peer) >= 0:
+		return
+	if version != VERSION:
+		_reject(peer, "Tu versión del juego no coincide con la del anfitrión.")
+		return
+	if password != _password:
+		_reject(peer, "Clave incorrecta.")
+		return
+	if in_match:
+		for i: int in range(1, players.size()):
+			if players[i]["token"] == token and token.length() >= 16:
+				if players[i]["online"]:
+					var old: int = players[i]["peer"]
+					_on_peer_disconnected(old)
+					_drop(old)
+				players[i]["peer"] = peer
+				players[i]["online"] = true
+				_begin.rpc_id(peer, GameScreen.next_config.pack(), i)
+				return
+		_reject(peer, "La partida ya empezó.")
+		return
+	if players.size() >= Rules.CAPTAINS:
+		_reject(peer, "La sala está llena.")
+		return
+	players.append(_person(peer, title, race, token))
+	_share_lobby()
+
+
+@rpc("authority", "reliable")
+func _refuse(reason: String) -> void:
+	_end(reason)
+
+
+# --- Sala ----------------------------------------------------------------------
+
+func set_option(key: String, value: Variant) -> void:
+	options[key] = value
+	_share_lobby()
+
+
+func pick_race(race: int) -> void:
+	Settings.race = race
+	if hosting:
+		players[0]["race"] = race
+		_share_lobby()
+	else:
+		_pick.rpc_id(1, race)
+
+
+@rpc("any_peer", "reliable")
+func _pick(race: int) -> void:
+	var who: int = _seat_of(multiplayer.get_remote_sender_id())
+	if hosting and not in_match and who >= 0 and race >= 0 and race < Catalog.RACES.size():
+		players[who]["race"] = race
+		_share_lobby()
+
+
+func _share_lobby() -> void:
+	options["bots"] = clampi(options["bots"], 1 if options["alliance"] or players.size() == 1 else 0, Rules.CAPTAINS - players.size())
+	# Los demás solo reciben nombre y raza; el token es secreto.
+	var list: Array = players.map(func(p: Dictionary) -> Array: return [p["name"], p["race"]])
+	for i: int in range(1, players.size()):
+		if players[i]["online"]:
+			_lobby.rpc_id(players[i]["peer"], list, options, i)
+	lobby_changed.emit()
+
+
+@rpc("authority", "reliable")
+func _lobby(list: Array, shared: Dictionary, my_seat: int) -> void:
+	in_match = false
+	players.clear()
+	for entry: Array in list:
+		players.append(_person(0, str(entry[0]), int(entry[1]), ""))
+	options = shared
+	seat = my_seat
+	lobby_changed.emit()
+
+
+## Hay al menos dos bandos. En cooperativo hace falta un rival.
+func can_start() -> bool:
+	return hosting and players.size() + int(options["bots"]) >= 2 and players.size() + int(options["bots"]) <= Rules.CAPTAINS and (int(options["bots"]) > 0 or not options["alliance"])
+
+
+func start() -> void:
+	if not can_start():
+		return
+	var config := MatchConfig.new()
+	config.seed_value = randi()
+	config.humans = players.size()
+	config.rivals = players.size() + int(options["bots"]) - 1
+	config.alliance = options["alliance"]
+	config.difficulty = options["difficulty"]
+	config.minutes = options["minutes"]
+	var spare: Array = range(Catalog.RACES.size())
+	for i: int in players.size():
+		config.names.append(players[i]["name"])
+		config.races[i] = players[i]["race"]
+		spare.erase(players[i]["race"])
+	spare.shuffle()
+	for i: int in range(players.size(), Rules.CAPTAINS):
+		config.races[i] = spare.pop_back() if not spare.is_empty() else randi() % Catalog.RACES.size()
+		config.styles[i] = randi() % CaptainAI.TRAITS.size()
+	in_match = true
+	for i: int in range(1, players.size()):
+		players[i]["loaded"] = false
+		_begin.rpc_id(players[i]["peer"], config.pack(), i)
+	_enter(config, 0)
+
+
+@rpc("authority", "reliable")
+func _begin(data: Array, my_seat: int) -> void:
+	var config: MatchConfig = MatchConfig.unpack(data)
+	if config == null or my_seat < 0 or my_seat >= config.humans:
+		_end("El anfitrión envió datos que no se entienden.")
+		return
+	in_match = true
+	_enter(config, my_seat)
+
+
+func _enter(config: MatchConfig, my_seat: int) -> void:
+	seat = my_seat
+	_sim = null
+	_events.clear()
+	_inputs.clear()
+	_waited = 0.0
+	GameScreen.next_config = config
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+
+## De vuelta en la sala tras una partida.
+func reopen() -> void:
+	_sim = null
+	if not hosting:
+		return
+	in_match = false
+	for i: int in range(players.size() - 1, 0, -1):
+		if not players[i]["online"]:
+			players.remove_at(i)
+	_share_lobby()
+
+
+## Pide al router que abra el puerto (UPnP). Puede tardar unos segundos.
+static func open_port() -> void:
+	WorkerThreadPool.add_task(func() -> void:
+		var router := UPNP.new()
+		if router.discover() != UPNP.UPNP_RESULT_SUCCESS or router.get_gateway() == null or not router.get_gateway().is_valid_gateway():
+			_port_result.call_deferred(null, "", "El router no responde a UPnP. Abre el puerto UDP %d a mano o usen una red virtual." % PORT)
+			return
+		if router.add_port_mapping(PORT, PORT, "Path to War", "UDP") != UPNP.UPNP_RESULT_SUCCESS:
+			_port_result.call_deferred(null, "", "El router rechazó abrir el puerto UDP %d." % PORT)
+			return
+		_port_result.call_deferred(router, router.query_external_address(), ""))
+
+
+static func _port_result(router: UPNP, address: String, error: String) -> void:
+	if link == null or not link.hosting:
+		if router != null:
+			router.delete_port_mapping(PORT, "UDP")
+		return
+	link._router = router
+	if error == "" and (address == "" or is_private(address)):
+		error = "El puerto quedó abierto, pero tu proveedor comparte la dirección pública (%s): usen una red virtual." % address
+	link.port_opened.emit(address, error)
+
+
+## Direcciones que no se alcanzan desde internet, incluida la de operador (100.64/10).
+static func is_private(address: String) -> bool:
+	var parts: PackedStringArray = address.split(".")
+	if parts.size() != 4:
+		return true
+	var a: int = parts[0].to_int()
+	var b: int = parts[1].to_int()
+	return a in [0, 10, 127] or (a == 192 and b == 168) or (a == 172 and b >= 16 and b < 32) or (a == 169 and b == 254) or (a == 100 and b >= 64 and b < 128)
+
+
+## Direcciones IPv4 de este equipo con el nombre de su red. Omite las internas de Hyper-V y WSL.
+static func own_addresses() -> PackedStringArray:
+	var found: PackedStringArray = []
+	for card: Dictionary in IP.get_local_interfaces():
+		var title: String = card["friendly"]
+		if title.begins_with("vEthernet"):
+			continue
+		for address: String in card["addresses"]:
+			if address.count(".") == 3 and not address.begins_with("127.") and not address.begins_with("169.254."):
+				found.append("%s (%s)" % [address, title])
+	return found
+
+
+# --- Partida -------------------------------------------------------------------
+
+## La pantalla de partida ya está lista.
+func attach(sim: GameSim) -> void:
+	_sim = sim
+	if not hosting:
+		_loaded.rpc_id(1)
+		return
+	for name_: StringName in NetSync.SIGNALS:
+		sim.connect(name_, _record.bind(name_))
+	sim.launched.connect(func(shot: ShotState) -> void: _events.append(NetSync.pack_shot(shot)))
+	sim.shot_ended.connect(_record.bind(&"shot_ended"))
+	sim.helper_added.connect(_on_helper_added)
+	# Quien se cayó mientras se cargaba.
+	for i: int in range(1, players.size()):
+		if not players[i]["online"]:
+			_hand_to_ai(i)
+
+
+func _on_helper_added(id: int) -> void:
+	_events.append(NetSync.pack_helper(_sim.ships[id]))
+
+
+## Las señales llegan con sus datos y, al final, el nombre enlazado.
+func _record(...args: Array) -> void:
+	var name_: StringName = args.pop_back()
+	if name_ == &"planet_changed":
+		_events.append([&"planet", NetSync.pack_planet(_sim.planets[args[0]])])
+	_events.append([name_] + args)
+
+
+@rpc("any_peer", "reliable")
+func _loaded() -> void:
+	var peer: int = multiplayer.get_remote_sender_id()
+	var who: int = _seat_of(peer)
+	if not hosting or not in_match or who < 1 or _sim == null:
+		# Quien carga más rápido que el anfitrión vuelve a avisar.
+		if hosting and in_match and who >= 1:
+			await get_tree().create_timer(0.2).timeout
+			if link == self and _seat_of(peer) == who:
+				_retry.rpc_id(peer)
+		return
+	if players[who]["loaded"]:
+		return
+	for i: int in range(_sim.brains.size() - 1, -1, -1):
+		if _sim.brains[i].ship.id == who:
+			_sim.brains.remove_at(i)
+			_sim.notice.emit(Rules.NONE, "%s volvió a su nave" % players[who]["name"], &"text")
+	var start_: Array[Array] = []
+	for p: PlanetState in _sim.planets:
+		start_.append([&"planet", NetSync.pack_planet(p)])
+	for i: int in range(_sim.captains, _sim.ships.size()):
+		if _sim.ships[i].alive:
+			start_.append(NetSync.pack_helper(_sim.ships[i]))
+	for shot: ShotState in _sim.shots:
+		start_.append(NetSync.pack_shot(shot))
+	# Lo pendiente ya está incluido en este estado.
+	_flush()
+	players[who]["loaded"] = true
+	_receive.rpc_id(peer, start_)
+	_books.rpc_id(peer, NetSync.pack_books(_sim, who), [])
+
+
+@rpc("authority", "reliable")
+func _retry() -> void:
+	if _sim != null:
+		_loaded.rpc_id(1)
+
+
+## El anfitrión espera a que carguen todos, hasta un límite.
+func waiting(dt: float) -> bool:
+	if not hosting or _waited >= LOAD_TIME:
+		return false
+	_waited += dt
+	for i: int in range(1, players.size()):
+		if players[i]["online"] and not players[i]["loaded"]:
+			return true
+	_waited = LOAD_TIME
+	return false
+
+
+## Anfitrión, antes de avanzar: aplica lo que pide cada persona.
+func drive(dt: float) -> void:
+	_second += dt
+	if _second >= 1.0:
+		_second = 0.0
+		_orders.clear()
+	for who: int in _inputs:
+		var ship: ShipState = _sim.ships[who]
+		var held: Dictionary = _inputs[who]
+		held["age"] += dt
+		# Sin noticias durante un segundo: suelta los mandos.
+		var fresh: bool = held["age"] < 1.0 and ship.alive
+		ship.thrust = held["thrust"] if fresh else Vector2.ZERO
+		ship.boost = held["boost"] and fresh
+		if fresh and ship.orbit < 0:
+			ship.heading = held["heading"]
+		if fresh and held["trigger"]:
+			_sim.fire(ship, held["weapon"], held["aim"])
+
+
+## Anfitrión, después de avanzar: reparte sucesos y estado.
+func broadcast(dt: float) -> void:
+	_flush()
+	_fast += dt
+	_slow += dt
+	if _fast >= FAST:
+		_fast = 0.0
+		var fleet: PackedByteArray = NetSync.pack_fleet(_sim)
+		for who: int in _present():
+			_move.rpc_id(players[who]["peer"], fleet)
+	if _slow >= SLOW:
+		_slow = 0.0
+		_turn = (_turn + 1) % 4
+		for who: int in _present():
+			var planets: Array[PackedFloat32Array] = []
+			for p: PlanetState in _sim.planets:
+				if p.id % 4 == _turn or p.id == _sim.ships[who].orbit:
+					planets.append(NetSync.pack_planet(p))
+			_books.rpc_id(players[who]["peer"], NetSync.pack_books(_sim, who), planets)
+
+
+func _present() -> PackedInt32Array:
+	var found: PackedInt32Array = []
+	for i: int in range(1, players.size()):
+		if players[i]["online"] and players[i]["loaded"]:
+			found.append(i)
+	return found
+
+
+func _flush() -> void:
+	if _events.is_empty():
+		return
+	for who: int in _present():
+		# Los avisos personales solo van a su destinatario.
+		var own: Array = _events.filter(func(e: Array) -> bool: return e[0] != &"notice" or e[1] == Rules.NONE or e[1] == who)
+		if not own.is_empty():
+			_receive.rpc_id(players[who]["peer"], own)
+	_events.clear()
+
+
+@rpc("authority", "reliable")
+func _receive(events: Array) -> void:
+	if _sim != null:
+		for event: Variant in events:
+			if event is Array:
+				NetSync.apply_event(_sim, event)
+
+
+@rpc("authority", "unreliable_ordered", "call_remote", 1)
+func _move(fleet: PackedByteArray) -> void:
+	if _sim != null:
+		NetSync.apply_fleet(_sim, fleet)
+
+
+@rpc("authority", "reliable")
+func _books(books: Array, planets: Array) -> void:
+	if _sim == null:
+		return
+	NetSync.apply_books(_sim, books)
+	for data: Variant in planets:
+		if data is PackedFloat32Array:
+			NetSync.apply_planet(_sim, data)
+
+
+## Cliente: manda los mandos unas 30 veces por segundo.
+func send_input(ship: ShipState, trigger: bool, weapon: int, aim: Vector2, dt: float) -> void:
+	_fast += dt
+	if _fast >= 0.033:
+		_fast = 0.0
+		_steer.rpc_id(1, ship.thrust, ship.heading, ship.boost, trigger, weapon, aim)
+
+
+@rpc("any_peer", "unreliable_ordered", "call_remote", 1)
+func _steer(thrust: Vector2, heading: float, boost: bool, trigger: bool, weapon: int, aim: Vector2) -> void:
+	var who: int = _seat_of(multiplayer.get_remote_sender_id())
+	if hosting and in_match and _sim != null and who >= 1 and players[who]["loaded"] and thrust.is_finite() and is_finite(heading) and aim.is_finite():
+		_inputs[who] = {"thrust": thrust.limit_length(1.0), "heading": heading, "boost": boost, "trigger": trigger, "weapon": weapon, "aim": aim, "age": 0.0}
+
+
+func send_order(name_: StringName, args: Array, sound: StringName) -> void:
+	_order.rpc_id(1, name_, args, sound)
+
+
+@rpc("any_peer", "reliable")
+func _order(name_: StringName, args: Array, sound: StringName) -> void:
+	var peer: int = multiplayer.get_remote_sender_id()
+	var who: int = _seat_of(peer)
+	if not hosting or not in_match or _sim == null or who < 1 or not players[who]["loaded"]:
+		return
+	_orders[who] = _orders.get(who, 0) + 1
+	if _orders[who] <= ORDERS_PER_SECOND:
+		_answer.rpc_id(peer, _sim.order(who, name_, args), sound)
+
+
+@rpc("authority", "reliable")
+func _answer(done: bool, sound: StringName) -> void:
+	answered.emit(done, sound)

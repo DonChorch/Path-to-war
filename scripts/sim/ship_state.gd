@@ -6,6 +6,8 @@ var id: int
 var side: int
 var empire: int
 var home: int = Rules.NONE
+## Nombre de la persona que la pilota, si juega en red.
+var pilot: String = ""
 var race: RaceDef = Catalog.RACES[0]
 ## Dron o carguero: sin equipo, sin escudos y sin reaparición.
 var is_drone: bool = false

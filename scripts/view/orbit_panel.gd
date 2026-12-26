@@ -2,7 +2,7 @@ class_name OrbitPanel
 extends PanelContainer
 ## Comercio y mejoras en órbita. Lateral: no tapa el combate.
 
-signal acted(done: bool, sound: StringName)
+signal wanted(name: StringName, args: Array, sound: StringName)
 signal left
 
 const REFRESH: float = 0.2
@@ -28,7 +28,7 @@ var _trade_note: Label
 
 func setup(game: GameSim) -> void:
 	sim = game
-	ship = sim.ships[0]
+	ship = sim.ships[sim.me]
 	custom_minimum_size = Vector2(392.0, 0.0)
 	var column := VBoxContainer.new()
 	add_child(column)
@@ -65,11 +65,11 @@ func _build_planet() -> void:
 	var box: VBoxContainer = _page("Planeta")
 	_facts = Ui.label("")
 	box.add_child(_facts)
-	_mine = Ui.button("", func() -> void: _act(sim.set_mining(ship, not ship.mining), &"click"))
-	_sell = Ui.button("", func() -> void: _act(sim.sell_ore(ship) > 0, &"coin"))
-	_settle = Ui.button("", func() -> void: _act(sim.colonize(ship, ship.colonists), &"dock"))
-	_borrow = Ui.button("Pedir préstamo de 100.000", func() -> void: _act(sim.borrow(ship), &"coin"))
-	_repay = Ui.button("Devolver 100.000", func() -> void: _act(sim.repay(ship), &"coin"))
+	_mine = Ui.button("", func() -> void: _act(&"mining", [], &"click"))
+	_sell = Ui.button("", func() -> void: _act(&"sell", [], &"coin"))
+	_settle = Ui.button("", func() -> void: _act(&"colonize", [ship.colonists], &"dock"))
+	_borrow = Ui.button("Pedir préstamo de 100.000", func() -> void: _act(&"borrow", [], &"coin"))
+	_repay = Ui.button("Devolver 100.000", func() -> void: _act(&"repay", [], &"coin"))
 	for node: Button in [_mine, _sell, _settle, _borrow, _repay]:
 		box.add_child(node)
 
@@ -83,7 +83,7 @@ func _build_upgrades() -> void:
 		head.add_child(name_)
 		var buttons: Array[Button] = []
 		for amount: int in [1000, 10000]:
-			var node: Button = Ui.button("+%s" % Ui.number(amount), func() -> void: _act(sim.invest(ship, c, amount) > 0, &"coin"))
+			var node: Button = Ui.button("+%s" % Ui.number(amount), func() -> void: _act(&"invest", [c, amount], &"coin"))
 			head.add_child(node)
 			buttons.append(node)
 		box.add_child(head)
@@ -101,13 +101,13 @@ func _build_trade() -> void:
 	_trade_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_trade_note)
 	for i: int in 6:
-		var offer: Button = Ui.button("", func() -> void: _act(sim.open_route(ship, _offers[i].get_meta(&"planet")), &"coin"))
+		var offer: Button = Ui.button("", func() -> void: _act(&"open_route", [_offers[i].get_meta(&"planet")], &"coin"))
 		offer.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		box.add_child(offer)
 		_offers.append(offer)
 	box.add_child(Ui.label("Tus rutas", &"LabelHeading"))
 	for i: int in Rules.MAX_ROUTES:
-		var route: Button = Ui.button("", func() -> void: _act(sim.close_route(ship, _routes[i].get_meta(&"trader")), &"click"))
+		var route: Button = Ui.button("", func() -> void: _act(&"close_route", [_routes[i].get_meta(&"trader")], &"click"))
 		route.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		route.tooltip_text = "Pulsa para cerrar la ruta"
 		box.add_child(route)
@@ -164,7 +164,7 @@ func _build_shop() -> void:
 		row.add_child(column)
 		var buttons: Array[Button] = []
 		for amount: int in ([1, 10] if def.max_carry >= 25 and i != Rules.Item.HULL else [1]):
-			var node: Button = Ui.button("+%d" % amount, func() -> void: _act(sim.buy(ship, i, amount), &"coin"))
+			var node: Button = Ui.button("+%d" % amount, func() -> void: _act(&"buy", [i, amount], &"coin"))
 			node.tooltip_text = def.help
 			row.add_child(node)
 			buttons.append(node)
@@ -172,8 +172,12 @@ func _build_shop() -> void:
 		_shop.append({"info": info, "buttons": buttons})
 
 
-func _act(done: bool, sound: StringName) -> void:
-	acted.emit(done, sound if done else &"deny")
+func _act(name_: StringName, args: Array, sound: StringName) -> void:
+	wanted.emit(name_, args, sound)
+
+
+## Vuelve a leer el planeta en el próximo fotograma.
+func refresh_soon() -> void:
 	_due = 0.0
 
 

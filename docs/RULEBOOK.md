@@ -52,7 +52,7 @@ Hay dos caminos, y ninguno es automático:
 ## 7. Derrota y victoria (F)
 - Energía 0: nave destruida. Reaparece a los 3 s en su base con ≥ 1 escudo si quedan cascos (5 de reserva).
 - Normal conserva equipo especial y la mitad del resto; difícil lo pierde todo.
-- Cae la facción sin capitanes o sin planetas afines; sus planetas quedan disponibles. La partida termina si cae el jugador o queda una sola en pie. Con límite de tiempo gana la mayor puntuación.
+- Cae la facción sin capitanes o sin planetas afines; sus planetas quedan disponibles. La partida termina si no queda ninguna persona en pie o queda una sola facción. Con límite de tiempo gana la mayor puntuación.
 - Puntuación = Σ población + Σ desarrollo/4 + 2.000 por planeta afín.
 
 ## 8. IA (M, ADR-04)
@@ -104,7 +104,9 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 | `planet_hit(planet_id, attacker_id)` | un planeta habitado va a recibir daño; se emite antes de aplicarlo |
 | `planet_changed(planet_id)` | cambia de dueño o de bando |
 | `trade_done(trader_id, planet_id, income)` | un carguero entrega y cobra |
-| `notice(text, kind)` | aviso para el jugador local |
+| `notice(captain, text, kind)` | aviso para ese capitán, o para todos con `Rules.NONE` |
+| `launched(shot)`, `shot_ended(id)` | nace o termina un proyectil |
+| `helper_added(ship_id)` | dron o carguero nuevo |
 | `game_over(winner_side, reason)` | fin de partida |
 
 ## 10. Decisiones (ADR)
@@ -114,7 +116,7 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 - **ADR-04 (2026-12-26) Personalidades.** El original usa la misma lógica para los tres rivales. Se diferencian con pesos sobre la misma máquina.
 - **ADR-05 (2026-12-26, opcional desde ADR-11) Bandos.** Como en el original, los rivales forman un solo bando (Rojo) contra el jugador (Verde). Los colores distinguen capitanes.
 - **ADR-06 (2026-12-26) Colisiones.** La simulación resuelve colisiones por distancia, sin cuerpos ni capas de física: el original es puntual y así el resultado es determinista. Quién golpea a quién se decide por bando.
-- **ADR-07 (2026-12-26) Red.** Fuera de alcance. Un jugador.
+- **ADR-07 (2026-12-26) Red.** Fuera de alcance. Un jugador. *Reemplazada por ADR-15.*
 - **ADR-08 (2026-12-26) Guía planetaria.** Con la guía, el radar muestra el bando de todos los planetas; sin ella, solo los visitados.
 - **ADR-09 (2026-12-26) Piloto automático.** Clic en el radar lleva la nave y la pone en órbita. En Difícil no cruza una barrera que la destruiría.
 - **ADR-10 (2026-12-26) Láser.** Se omite el gasto de carga del original mientras el láser está en vuelo; solo se cobra el disparo.
@@ -122,3 +124,4 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 - **ADR-12 (2026-12-26) Razas.** A pedido. Factores simples sobre reglas existentes; ninguna raza tiene órdenes propias.
 - **ADR-13 (2026-12-26) Comercio.** A pedido. El carguero existe en el mapa: se ve, se protege y se asalta.
 - **ADR-14 (2026-12-26) Naves 3D.** Mallas generadas por código en un visor transparente alineado con la cámara 2D. La simulación sigue siendo 2D.
+- **ADR-15 (2026-12-26) Multijugador.** A pedido. El anfitrión corre la única simulación con reglas (ENet, UDP 24680, 2 a 6 personas). Los clientes mandan mandos (30/s) y órdenes, que pasan por `GameSim.order`, y dibujan una copia que `coast` mueve entre estados (naves 20/s; economía 4/s; sucesos en orden y sin pérdida). La nave propia se predice. Las personas ocupan los primeros puestos; la partida sigue mientras quede una en pie. En Difícil la barrera daña a todas las personas. Sin pausa. Un corte pasa la nave a la IA y el regreso se reconoce por una ficha guardada en cada equipo. `Net.VERSION` sube con cada cambio de reglas o mensajes.

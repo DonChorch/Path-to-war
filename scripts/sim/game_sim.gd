@@ -11,13 +11,27 @@ signal ship_respawned(ship_id: int)
 signal planet_hit(planet_id: int, attacker_id: int)
 signal planet_changed(planet_id: int)
 signal trade_done(trader_id: int, planet_id: int, income: int)
-signal notice(text: String, kind: StringName)
+## `captain`: a quién va dirigido, o `Rules.NONE` para todos.
+signal notice(captain: int, text: String, kind: StringName)
+signal launched(shot: ShotState)
+signal shot_ended(shot_id: int)
+## Dron o carguero nuevo, ya completo.
+signal helper_added(ship_id: int)
 signal game_over(winner_side: int, reason: String)
 
 ## Sorteo de respuesta planetaria: 20 casos, los que faltan son drones.
 const PLANET_ARMS: PackedInt32Array = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4]
 
+## Órdenes que acepta `order` y los tipos exactos de sus datos.
+const ORDERS: Dictionary[StringName, Array] = {
+	&"enter_orbit": [], &"leave_orbit": [], &"shields": [], &"stealth": [], &"scream": [], &"antiplague": [],
+	&"warp": [TYPE_VECTOR2], &"mining": [], &"sell": [], &"buy": [TYPE_INT, TYPE_INT], &"invest": [TYPE_INT, TYPE_INT],
+	&"colonize": [TYPE_INT], &"borrow": [], &"repay": [], &"open_route": [TYPE_INT], &"close_route": [TYPE_INT],
+}
+
 var config: MatchConfig
+## Capitán que mira esta copia de la partida. No afecta a las reglas.
+var me: int = 0
 var rng := RandomNumberGenerator.new()
 var time: float = 0.0
 var over: bool = false
@@ -33,12 +47,13 @@ var captains: int
 var sides: int
 var fallen: PackedByteArray = []
 var _seconds: int = 0
+var _shot_count: int = 0
 
 
 func _init(match_config: MatchConfig) -> void:
 	config = match_config
 	captains = clampi(config.rivals, 1, Rules.CAPTAINS - 1) + 1
-	sides = 2 if config.alliance else captains
+	sides = 2 if config.alliance and config.humans < captains else captains
 	fallen.resize(sides)
 	rng.seed = config.seed_value
 	planets = Galaxy.generate(rng, captains)
@@ -47,7 +62,9 @@ func _init(match_config: MatchConfig) -> void:
 	for i: int in captains:
 		var ship := ShipState.new()
 		ship.id = i
-		ship.side = mini(i, sides - 1)
+		ship.side = i if sides == captains else int(i >= config.humans)
+		if i < config.names.size():
+			ship.pilot = config.names[i]
 		ship.race = Catalog.RACES[clampi(config.races[i], 0, Catalog.RACES.size() - 1)]
 		ship.empire = i + 1
 		ship.home = i
@@ -56,7 +73,7 @@ func _init(match_config: MatchConfig) -> void:
 		empire_standing[ship.empire * Rules.CAPTAINS + ship.side] = Rules.MAX_AFFINITY
 		treasury[ship.empire] = 100000.0
 		_dock(ship, planets[i])
-		if i > 0 or config.player_is_bot:
+		if i >= config.humans or config.player_is_bot:
 			brains.append(CaptainAI.new(ship, config.styles[i]))
 	for p: PlanetState in planets:
 		if p.empire > captains:
@@ -132,6 +149,11 @@ func owner_of(p: PlanetState) -> int:
 	return p.empire - 1 if p.empire > 0 and p.empire <= captains else Rules.NONE
 
 
+## Primer capitán del bando: le da color y nombre.
+func head_of(side: int) -> int:
+	return side if side < 1 or sides == captains else config.humans
+
+
 func hostile_to(ship: ShipState, p: PlanetState) -> bool:
 	var side: int = side_of(p)
 	return side != ship.side and (side != Rules.NONE or standing(p, ship.side) <= -Rules.ALIGNED)
@@ -178,6 +200,74 @@ func count_planets(side: int) -> int:
 
 
 # --- Órdenes -----------------------------------------------------------------
+
+## Entrada única para interfaz y red: comprueba capitán, nombre y tipos antes de obedecer.
+func order(captain: int, name: StringName, args: Array = []) -> bool:
+	if over or captain < 0 or captain >= captains or not ORDERS.has(name) or args.size() != ORDERS[name].size():
+		return false
+	for i: int in args.size():
+		if typeof(args[i]) != ORDERS[name][i]:
+			return false
+	var ship: ShipState = ships[captain]
+	match name:
+		&"enter_orbit":
+			return enter_orbit(ship)
+		&"leave_orbit":
+			leave_orbit(ship)
+			return true
+		&"shields":
+			ship.shields_up = not ship.shields_up
+			return true
+		&"stealth":
+			return toggle_stealth(ship)
+		&"scream":
+			return toggle_scream(ship)
+		&"antiplague":
+			return use_antiplague(ship)
+		&"warp":
+			return warp(ship, args[0])
+		&"mining":
+			return set_mining(ship, not ship.mining)
+		&"sell":
+			return sell_ore(ship) > 0
+		&"buy":
+			return buy(ship, args[0], args[1])
+		&"invest":
+			return invest(ship, args[0], args[1]) > 0
+		&"colonize":
+			return colonize(ship, args[0])
+		&"borrow":
+			return borrow(ship)
+		&"repay":
+			return repay(ship)
+		&"open_route":
+			return open_route(ship, args[0])
+		&"close_route":
+			return close_route(ship, args[0])
+	return false
+
+
+## Copia remota: mueve lo que se ve entre dos estados del anfitrión, sin aplicar reglas.
+func coast(dt: float) -> void:
+	time += dt
+	for ship: ShipState in ships:
+		if not ship.alive:
+			continue
+		if ship.is_drone:
+			ship.pos = Rules.wrap_pos(ship.pos + ship.vel * dt)
+			continue
+		if ship.orbit >= 0 and ship.thrust != Vector2.ZERO:
+			leave_orbit(ship)
+		if ship.orbit >= 0:
+			_circle(ship, dt)
+		else:
+			ship.fly(dt)
+		ship.regenerate(dt)
+	for shot: ShotState in shots:
+		if not shot.armed:
+			shot.pos = Rules.wrap_pos(shot.pos + shot.vel * minf(dt, maxf(shot.life, 0.0)))
+			shot.armed = shot.weapon == Rules.Weapon.MINE and shot.life <= dt
+		shot.life -= dt
 
 func fire(ship: ShipState, weapon: int, target: Vector2) -> bool:
 	if weapon < 0 or weapon >= Catalog.WEAPONS.size() or not target.is_finite():
@@ -366,6 +456,7 @@ func open_route(ship: ShipState, to: int) -> bool:
 	trader.route_to = to
 	trader.energy = Rules.TRADER_ENERGY
 	_load(trader)
+	helper_added.emit(trader.id)
 	return true
 
 
@@ -414,7 +505,7 @@ func _shift(values: PackedFloat32Array, base: int, side: int, amount: float) -> 
 
 
 func _barrier_active(ship: ShipState) -> bool:
-	return ship.id == 0 and config.difficulty == Rules.Difficulty.HARD
+	return ship.id < config.humans and config.difficulty == Rules.Difficulty.HARD
 
 
 # --- Naves -------------------------------------------------------------------
@@ -434,12 +525,23 @@ func _tick_ship(ship: ShipState, dt: float) -> void:
 		var before: int = Rules.quadrant(ship.pos)
 		ship.fly(dt)
 		if _barrier_active(ship) and Rules.quadrant(ship.pos) != before:
-			notice.emit("Barrera de energía", &"alert")
+			notice.emit(ship.id, "Barrera de energía", &"alert")
 			damage_ship(ship, Rules.BARRIER_DAMAGE, Rules.NONE)
 	ship.regenerate(dt)
 
 
 func _tick_orbit(ship: ShipState, dt: float) -> void:
+	_circle(ship, dt)
+	var p: PlanetState = planets[ship.orbit]
+	if ship.mining:
+		var tons: float = minf(minf(Rules.MINE_RATE * dt, p.resources), ship.max_cargo() - ship.cargo)
+		ship.cargo += tons
+		p.resources -= tons
+		if p.empire > 0 or p.resources < 1.0 or ship.cargo >= ship.max_cargo():
+			ship.mining = false
+
+
+func _circle(ship: ShipState, dt: float) -> void:
 	var p: PlanetState = planets[ship.orbit]
 	var arm: Vector2 = Rules.delta(p.pos, ship.pos)
 	if arm.length_squared() < 1.0:
@@ -448,12 +550,6 @@ func _tick_orbit(ship: ShipState, dt: float) -> void:
 	ship.pos = Rules.wrap_pos(p.pos + arm)
 	ship.heading = arm.angle() + PI / 2.0
 	ship.vel = Vector2.ZERO
-	if ship.mining:
-		var tons: float = minf(minf(Rules.MINE_RATE * dt, p.resources), ship.max_cargo() - ship.cargo)
-		ship.cargo += tons
-		p.resources -= tons
-		if p.empire > 0 or p.resources < 1.0 or ship.cargo >= ship.max_cargo():
-			ship.mining = false
 
 
 func _dock(ship: ShipState, p: PlanetState) -> void:
@@ -508,8 +604,7 @@ func damage_ship(ship: ShipState, raw: int, attacker: int) -> void:
 			ship.energy = minf(ship.energy, ship.max_energy())
 			ship.charge = minf(ship.charge, ship.max_charge())
 			ship.cargo = minf(ship.cargo, ship.max_cargo())
-			if ship.id == 0:
-				notice.emit("Perdiste: " + Catalog.ITEMS[pod].title, &"alert")
+			notice.emit(ship.id, "Perdiste: " + Catalog.ITEMS[pod].title, &"alert")
 
 
 func _destroy(ship: ShipState, attacker: int) -> void:
@@ -524,16 +619,15 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 		elif ship.is_drone:
 			bounty = 7000 + int(favourite(planets[ship.home]).y / 2.0)
 		_add_credits(ships[attacker], bounty)
-		if attacker == 0:
-			notice.emit("Recompensa: %d créditos" % bounty, &"mineral")
+		notice.emit(attacker, "Recompensa: %d créditos" % bounty, &"mineral")
 	ship_destroyed.emit(ship.id, attacker)
 	if ship.is_drone:
 		ship.eliminated = true
-		if ship.trader_of == 0:
-			notice.emit("Destruyeron tu carguero a %s" % planets[ship.route_to].title, &"alert")
+		if ship.trader_of != Rules.NONE:
+			notice.emit(ship.trader_of, "Destruyeron tu carguero a %s" % planets[ship.route_to].title, &"alert")
 	elif ship.hulls <= 0:
 		ship.eliminated = true
-		notice.emit("%s: capitán sin naves" % ship.race.title, &"text")
+		notice.emit(Rules.NONE, "%s: capitán sin naves" % (ship.pilot if ship.pilot != "" else ship.race.title), &"text")
 	else:
 		ship.hulls -= 1
 
@@ -607,6 +701,7 @@ func _launch_drone(p: PlanetState, prey: ShipState) -> bool:
 		return false
 	drone.prey = prey.id
 	drone.energy = clampf(p.development(), 500.0, 2000.0)
+	helper_added.emit(drone.id)
 	return true
 
 
@@ -639,8 +734,7 @@ func _tick_drone(drone: ShipState, dt: float) -> void:
 func _tick_trader(ship: ShipState, dt: float) -> void:
 	var to: PlanetState = planets[ship.route_to]
 	if side_of(to) != ship.side or side_of(planets[ship.route_from]) != ship.side:
-		if ship.trader_of == 0:
-			notice.emit("Ruta perdida: %s ya no es de tu facción" % (to.title if side_of(to) != ship.side else planets[ship.route_from].title), &"alert")
+		notice.emit(ship.trader_of, "Ruta perdida: %s ya no es de tu facción" % (to.title if side_of(to) != ship.side else planets[ship.route_from].title), &"alert")
 		_retire(ship)
 		return
 	if ship.think_t > 0.0:
@@ -694,7 +788,10 @@ func _launch(owner: int, side: int, weapon: int, power: int, from: Vector2, targ
 	shot.pos = from
 	shot.vel = path.normalized() * Catalog.WEAPONS[weapon].speed
 	shot.life = path.length() / Catalog.WEAPONS[weapon].speed
+	_shot_count += 1
+	shot.id = _shot_count
 	shots.append(shot)
+	launched.emit(shot)
 
 
 func _tick_shots(dt: float) -> void:
@@ -742,6 +839,7 @@ func _touched(shot: ShotState, from: Vector2, to: Vector2) -> bool:
 
 
 func _explode(shot: ShotState) -> void:
+	shot_ended.emit(shot.id)
 	exploded.emit(shot.pos, shot.weapon, shot.power)
 	if shot.weapon != Rules.Weapon.PLAGUE:
 		for ship: ShipState in ships.duplicate():
@@ -792,8 +890,9 @@ func _grow(p: PlanetState, change: float) -> void:
 func _ask_help(p: PlanetState) -> void:
 	if not p.distress:
 		p.distress = true
-		if p.visited & 1:
-			notice.emit("%s pide auxilio" % p.title, &"alert")
+		for i: int in config.humans:
+			if p.visited & 1 << i:
+				notice.emit(i, "%s pide auxilio" % p.title, &"alert")
 
 
 func _every_second() -> void:
@@ -899,7 +998,7 @@ func _collect_taxes() -> void:
 			_add_credits(ship, int(income / payees.size()))
 
 
-## Un bando cae sin capitanes o sin planetas afines. Termina si cae el jugador o queda uno solo.
+## Un bando cae sin capitanes o sin planetas afines. Termina si no queda ninguna persona o queda uno solo.
 func _check_end() -> void:
 	var reason: String = ""
 	for side: int in sides:
@@ -912,7 +1011,10 @@ func _check_end() -> void:
 		if lost != "":
 			reason = lost
 			_fall(side)
-	if fallen[0] or fallen.count(0) == 1:
+	var people: int = 0
+	for i: int in config.humans:
+		people += int(not fallen[ships[i].side])
+	if people == 0 or fallen.count(0) == 1:
 		_finish(leader(), reason)
 	elif config.minutes > 0 and time >= config.minutes * 60.0:
 		_finish(leader(), "fin del tiempo")
@@ -935,7 +1037,8 @@ func _fall(side: int) -> void:
 	for ship: ShipState in ships:
 		if ship.side == side and not ship.eliminated:
 			_retire(ship)
-	notice.emit("%s: facción derrotada" % ships[side].race.title, &"mineral")
+	var head: ShipState = ships[head_of(side)]
+	notice.emit(Rules.NONE, "%s: facción derrotada" % (head.pilot if head.pilot != "" else head.race.title), &"mineral")
 	for p: PlanetState in planets:
 		if p.empire > 0:
 			planet_changed.emit(p.id)

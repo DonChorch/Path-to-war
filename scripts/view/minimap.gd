@@ -26,7 +26,7 @@ func _process(dt: float) -> void:
 
 
 func _on_planet_hit(id: int, _attacker: int) -> void:
-	if sim.side_of(sim.planets[id]) == Rules.Side.GREEN:
+	if sim.side_of(sim.planets[id]) == sim.ships[sim.me].side:
 		ping(id)
 
 
@@ -71,7 +71,7 @@ func _get_tooltip(at: Vector2) -> String:
 
 
 func _known(p: PlanetState) -> bool:
-	return p.visited & 1 or sim.ships[0].inv[Rules.Item.GUIDE] > 0
+	return p.visited & 1 << sim.me or sim.ships[sim.me].inv[Rules.Item.GUIDE] > 0
 
 
 func _draw() -> void:
@@ -87,23 +87,23 @@ func _draw() -> void:
 		elif p.empire == 0:
 			draw_circle(at, 2.0, Palette.color(&"mineral", 0.65))
 		else:
-			WorldView.draw_emblem(self, at, 4.5, sim.owner_of(p), sim.side_of(p))
-		if p.distress and p.visited & 1:
+			WorldView.draw_emblem(self, at, 4.5, sim.owner_of(p), sim.head_of(sim.side_of(p)))
+		if p.distress and p.visited & 1 << sim.me:
 			draw_arc(at, 7.0, 0.0, TAU, 16, Palette.color(&"alert", 0.8), 1.0, true)
 	for id: int in _pings:
 		var age: float = fposmod(_pings[id], 1.0)
 		draw_arc(to_map(sim.planets[id].pos), 5.0 + 16.0 * (1.0 - age), 0.0, TAU, 24, Palette.color(&"alert", age), 2.0, true)
-	var me: ShipState = sim.ships[0]
+	var me: ShipState = sim.ships[sim.me]
 	if waypoint.is_finite():
-		draw_dashed_line(to_map(me.pos), to_map(me.pos) + Rules.delta(me.pos, waypoint) / Rules.WORLD * size, Palette.color(&"player", 0.6), 1.0, 4.0)
+		draw_dashed_line(to_map(me.pos), to_map(me.pos) + Rules.delta(me.pos, waypoint) / Rules.WORLD * size, Palette.captain(sim.me, 0.6), 1.0, 4.0)
 	for ship: ShipState in sim.ships:
 		if ship.alive and ship.trader_of >= 0:
-			if ship.trader_of == 0:
-				draw_line(to_map(ship.pos), to_map(ship.pos) + Rules.delta(ship.pos, sim.planets[ship.route_to].pos) / Rules.WORLD * size, Palette.captain(0, 0.25), 1.0)
+			if ship.trader_of == sim.me:
+				draw_line(to_map(ship.pos), to_map(ship.pos) + Rules.delta(ship.pos, sim.planets[ship.route_to].pos) / Rules.WORLD * size, Palette.captain(sim.me, 0.25), 1.0)
 			draw_rect(Rect2(to_map(ship.pos) - Vector2.ONE * 1.5, Vector2.ONE * 3.0), Palette.captain(ship.trader_of))
 	for i: int in sim.captains:
 		var ship: ShipState = sim.ships[i]
-		if ship.alive and (i == 0 or not ship.hidden()):
+		if ship.alive and (i == sim.me or not ship.hidden()):
 			var tip: Vector2 = Vector2.from_angle(ship.heading)
 			var at: Vector2 = to_map(ship.pos)
 			var color: Color = Palette.captain(i)

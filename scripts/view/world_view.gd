@@ -18,7 +18,7 @@ var _fleet := FleetView.new()
 
 func setup(game: GameSim) -> void:
 	sim = game
-	focus = sim.ships[0].pos
+	focus = sim.ships[sim.me].pos
 	for p: PlanetState in sim.planets:
 		var disc := ColorRect.new()
 		disc.size = Vector2.ONE * p.radius * 15.5
@@ -66,12 +66,12 @@ func paint_planet(id: int) -> void:
 
 
 func _planet_color(p: PlanetState) -> Color:
-	if not p.visited & 1:
+	if not p.visited & 1 << sim.me:
 		return Palette.color(&"neutral")
 	var captain: int = sim.owner_of(p)
 	if captain >= 0:
 		return Palette.captain(captain)
-	return Palette.captain(sim.side_of(p))
+	return Palette.captain(sim.head_of(sim.side_of(p)))
 
 
 func refresh(dt: float, center: Vector2) -> void:
@@ -100,7 +100,7 @@ func _draw() -> void:
 	if sim == null:
 		return
 	_draw_barriers()
-	for trader: ShipState in sim.routes_of(0):
+	for trader: ShipState in sim.routes_of(sim.me):
 		_draw_lane(trader)
 	var reach: float = get_viewport_rect().size.length() / maxf(get_viewport_transform().get_scale().x, 0.1) * 0.6
 	for p: PlanetState in sim.planets:
@@ -111,7 +111,7 @@ func _draw() -> void:
 	for shot: ShotState in sim.shots:
 		_draw_shot(shot, to_view(shot.pos))
 	for ship: ShipState in sim.ships:
-		if ship.alive and (not ship.hidden() or ship.id == 0):
+		if ship.alive and (not ship.hidden() or ship.id == sim.me):
 			_draw_ship(ship, to_view(ship.pos))
 
 
@@ -133,9 +133,9 @@ func _draw_planet(p: PlanetState, at: Vector2) -> void:
 	var ring: float = p.reach() / UNITS
 	draw_arc(at, ring, 0.0, TAU, 64, Color(color, 0.22), 1.0, true)
 	_draw_traffic(p, at)
-	if not p.visited & 1:
+	if not p.visited & 1 << sim.me:
 		return
-	draw_emblem(self, at + Vector2(0.0, -ring - 13.0), 5.0, sim.owner_of(p), sim.side_of(p))
+	draw_emblem(self, at + Vector2(0.0, -ring - 13.0), 5.0, sim.owner_of(p), sim.head_of(sim.side_of(p)))
 	for i: int in p.shields:
 		draw_arc(at, ring * 0.72 + i * 3.5, _clock * 0.2 + i, _clock * 0.2 + i + TAU * 0.8, 48, Palette.color(&"shield", 0.45), 1.5, true)
 	if p.distress:
@@ -159,15 +159,16 @@ func _draw_traffic(p: PlanetState, at: Vector2) -> void:
 func _draw_lane(trader: ShipState) -> void:
 	var from: Vector2 = to_view(trader.pos)
 	var to: Vector2 = from + Rules.delta(trader.pos, sim.planets[trader.route_to].pos) / UNITS
-	draw_dashed_line(from, to, Palette.captain(0, 0.22), 1.5, 14.0)
+	draw_dashed_line(from, to, Palette.captain(sim.me, 0.22), 1.5, 14.0)
 
 
+## `captain`: dueño, con su figura. Sin dueño, un anillo del color de `friend`.
 ## Forma del bando: el color nunca es la única señal.
-static func draw_emblem(on: CanvasItem, at: Vector2, size: float, captain: int, side: int) -> void:
+static func draw_emblem(on: CanvasItem, at: Vector2, size: float, captain: int, friend: int) -> void:
 	var sides: int = [4, 3, 4, 6, 5, 3][captain] if captain >= 0 else 0
 	var color: Color = Palette.captain(captain)
 	if sides == 0:
-		color = Palette.captain(side)
+		color = Palette.captain(friend)
 		on.draw_arc(at, size, 0.0, TAU, 20, color, 1.6, true)
 		return
 	var points: PackedVector2Array = []
@@ -178,7 +179,7 @@ static func draw_emblem(on: CanvasItem, at: Vector2, size: float, captain: int, 
 
 
 func _draw_ship(ship: ShipState, at: Vector2) -> void:
-	var color: Color = Palette.captain(ship.trader_of if ship.trader_of >= 0 else (ship.side if ship.is_drone else ship.id))
+	var color: Color = Palette.captain(ship.trader_of if ship.trader_of >= 0 else (sim.head_of(ship.side) if ship.is_drone else ship.id))
 	var ghost: float = 0.35 if ship.stealth else 1.0
 	_draw_trail(ship, color, ghost)
 	if ship.vel != Vector2.ZERO or ship.thrust != Vector2.ZERO:
@@ -192,6 +193,9 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		draw_set_transform(Vector2.ZERO)
 	if ship.is_drone:
 		return
+	if ship.pilot != "" and ship.id != sim.me:
+		var font: Font = ThemeDB.get_project_theme().get_font(&"font", &"LabelDim")
+		draw_string(font, at + Vector2(-60.0, 60.0), ship.pilot, HORIZONTAL_ALIGNMENT_CENTER, 120.0, ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim"), color)
 	draw_circle(at, 34.0, Color(color, 0.05 * ghost))
 	var layers: int = sim.effective_layers(ship)
 	for i: int in layers:
@@ -219,7 +223,7 @@ func _draw_trail(ship: ShipState, color: Color, ghost: float) -> void:
 
 
 func _draw_shot(shot: ShotState, at: Vector2) -> void:
-	var color: Color = Palette.captain(shot.side)
+	var color: Color = Palette.captain(sim.head_of(shot.side))
 	var ahead: Vector2 = shot.vel.normalized()
 	match shot.weapon:
 		Rules.Weapon.LASER:
