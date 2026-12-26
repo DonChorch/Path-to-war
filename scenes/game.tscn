@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://scripts/view/game.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/view/world_view.gd" id="2"]
 [ext_resource type="Shader" path="res://shaders/space_parallax.gdshader" id="3"]
+[ext_resource type="Script" path="res://scripts/view/fx.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/view/hud.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/view/sfx.gd" id="6"]
 
 [sub_resource type="ShaderMaterial" id="sky"]
 shader = ExtResource("3")
@@ -24,3 +27,19 @@ mouse_filter = 2
 script = ExtResource("2")
 
 [node name="Camera" type="Camera2D" parent="."]
+
+[node name="Fx" type="Node2D" parent="World"]
+script = ExtResource("4")
+
+[node name="Ui" type="CanvasLayer" parent="."]
+
+[node name="Hud" type="Control" parent="Ui"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("5")
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("6")

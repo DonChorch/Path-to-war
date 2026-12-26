@@ -1,0 +1,172 @@
+class_name OrbitPanel
+extends PanelContainer
+## Comercio y mejoras en órbita. Lateral: no tapa el combate.
+
+signal acted(done: bool, sound: StringName)
+signal left
+
+const REFRESH: float = 0.2
+const COLONY_STEP: int = 200
+
+var sim: GameSim
+var ship: ShipState
+var _planet_id: int = Rules.NONE
+var _due: float = 0.0
+var _title: Label
+var _facts: Label
+var _mine: Button
+var _sell: Button
+var _settle: Button
+var _borrow: Button
+var _repay: Button
+var _tabs: TabContainer
+var _shop: Array[Dictionary] = []
+var _upgrades: Array[Dictionary] = []
+
+
+func setup(game: GameSim) -> void:
+	sim = game
+	ship = sim.ships[0]
+	custom_minimum_size = Vector2(392.0, 0.0)
+	var column := VBoxContainer.new()
+	add_child(column)
+	_title = Ui.label("", &"LabelHeading")
+	column.add_child(_title)
+	_tabs = TabContainer.new()
+	_tabs.custom_minimum_size.y = 330.0
+	column.add_child(_tabs)
+	_build_planet()
+	_build_upgrades()
+	_build_shop()
+	column.add_child(Ui.button("Partir (E)", func() -> void: left.emit()))
+	hide()
+
+
+func _page(name_: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = name_
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	_tabs.add_child(scroll)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
+		margin.add_theme_constant_override(side, 10)
+	scroll.add_child(margin)
+	var box := VBoxContainer.new()
+	margin.add_child(box)
+	return box
+
+
+func _build_planet() -> void:
+	var box: VBoxContainer = _page("Planeta")
+	_facts = Ui.label("")
+	box.add_child(_facts)
+	_mine = Ui.button("", func() -> void: _act(sim.set_mining(ship, not ship.mining), &"click"))
+	_sell = Ui.button("", func() -> void: _act(sim.sell_ore(ship) > 0, &"coin"))
+	_settle = Ui.button("", func() -> void: _act(sim.colonize(ship, ship.colonists), &"dock"))
+	_borrow = Ui.button("Pedir préstamo de 100.000", func() -> void: _act(sim.borrow(ship), &"coin"))
+	_repay = Ui.button("Devolver 100.000", func() -> void: _act(sim.repay(ship), &"coin"))
+	for node: Button in [_mine, _sell, _settle, _borrow, _repay]:
+		box.add_child(node)
+
+
+func _build_upgrades() -> void:
+	var box: VBoxContainer = _page("Mejoras")
+	for c: int in Catalog.CATEGORIES.size():
+		var head := HBoxContainer.new()
+		var name_: Label = Ui.label(Catalog.CATEGORIES[c])
+		name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(name_)
+		var buttons: Array[Button] = []
+		for amount: int in [1000, 10000]:
+			var node: Button = Ui.button("+%s" % Ui.number(amount), func() -> void: _act(sim.invest(ship, c, amount) > 0, &"coin"))
+			head.add_child(node)
+			buttons.append(node)
+		box.add_child(head)
+		var bar := ProgressBar.new()
+		bar.max_value = Rules.SCALE
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 6.0
+		box.add_child(bar)
+		_upgrades.append({"bar": bar, "buttons": buttons})
+
+
+func _build_shop() -> void:
+	var box: VBoxContainer = _page("Tienda")
+	for i: int in Catalog.ITEMS.size():
+		var def: ItemDef = Catalog.ITEMS[i]
+		var row := HBoxContainer.new()
+		row.tooltip_text = def.help
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.add_theme_constant_override(&"separation", 0)
+		var name_: Label = Ui.label(def.title)
+		var info: Label = Ui.label("", &"LabelDim")
+		column.add_child(name_)
+		column.add_child(info)
+		row.add_child(column)
+		var buttons: Array[Button] = []
+		for amount: int in ([1, 10] if def.max_carry >= 25 and i != Rules.Item.HULL else [1]):
+			var node: Button = Ui.button("+%d" % amount, func() -> void: _act(sim.buy(ship, i, amount), &"coin"))
+			node.tooltip_text = def.help
+			row.add_child(node)
+			buttons.append(node)
+		box.add_child(row)
+		_shop.append({"info": info, "buttons": buttons})
+
+
+func _act(done: bool, sound: StringName) -> void:
+	acted.emit(done, sound if done else &"deny")
+	_due = 0.0
+
+
+func _process(dt: float) -> void:
+	if sim == null:
+		return
+	var p: PlanetState = sim.docked_planet(ship)
+	visible = p != null
+	_due -= dt
+	if p == null or (_due > 0.0 and p.id == _planet_id):
+		return
+	_due = REFRESH
+	if p.id != _planet_id:
+		_planet_id = p.id
+		_tabs.current_tab = 0
+	_refresh(p)
+
+
+func _refresh(p: PlanetState) -> void:
+	var trades: bool = sim.trades_with(ship, p)
+	_title.text = p.title
+	var lines: PackedStringArray = [Hud.side_name(sim, p), "Recursos: %s t" % Ui.number(p.resources)]
+	if p.empire > 0:
+		var goal: String = "" if sim.side_of(p) == ship.side else ". Se une a ti en %s" % Ui.number(Rules.ALIGNED)
+		lines.append("Afinidad: %s%s" % [Ui.number(sim.total_affinity(p)), goal])
+		lines.append("Población: %s de %s" % [Ui.number(p.population), Ui.number(maxf(p.max_population(), p.population))])
+		lines.append("Desarrollo: %d %%   Escudos: %d   Plaga: %d %%" % [p.development() * 100.0 / Rules.SCALE, p.shields, p.plague * 100.0 / Rules.SCALE])
+	_facts.text = "\n".join(lines)
+	_mine.visible = p.empire == 0
+	_mine.text = "Detener minería" if ship.mining else "Minar (escudos abajo)"
+	_mine.disabled = not ship.mining and (p.resources < 1.0 or ship.cargo >= ship.max_cargo())
+	_sell.visible = p.empire > 0
+	_sell.text = "Vender mineral a %s por 100 t" % Ui.number(Rules.ore_price(p.resources))
+	_sell.disabled = not trades or ship.cargo < 1.0
+	_settle.visible = p.empire == 0 or p.empire == ship.empire
+	_settle.text = "Dejar %s colonos (mínimo %d)" % [Ui.number(ship.colonists), Rules.MIN_COLONY]
+	_settle.disabled = ship.colonists < Rules.MIN_COLONY
+	_borrow.disabled = ship.loan + Rules.LOAN_STEP > ship.invested
+	_repay.visible = ship.loan > 0
+	_repay.disabled = ship.credits < Rules.LOAN_STEP
+	for c: int in _upgrades.size():
+		(_upgrades[c]["bar"] as ProgressBar).value = p.levels[c]
+		for node: Button in _upgrades[c]["buttons"]:
+			node.disabled = not trades or ship.loan > 0 or ship.credits <= 0 or p.levels[c] >= Rules.SCALE
+	for i: int in _shop.size():
+		var def: ItemDef = Catalog.ITEMS[i]
+		var owned: int = ship.hulls if i == Rules.Item.HULL else ship.inv[i]
+		(_shop[i]["info"] as Label).text = "%s cr · hay %d · llevas %d/%d" % [Ui.number(def.price), int(p.stock[i]), owned, def.max_carry]
+		var amount: int = 1
+		for node: Button in _shop[i]["buttons"]:
+			node.disabled = not trades or p.stock[i] < amount or ship.credits < def.price * amount or owned + amount > def.max_carry
+			amount = 10

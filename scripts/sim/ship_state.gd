@@ -106,6 +106,18 @@ func fly(dt: float) -> void:
 		energy = maxf(energy - excess * Rules.OVERSPEED_COST * dt, 1.0)
 
 
+## Piloto automático: empuja hacia `goal` y frena para quedar a `stand` unidades.
+func steer_to(goal: Vector2, stand: float) -> void:
+	var way: Vector2 = Rules.delta(pos, goal)
+	var gap: float = way.length() - stand
+	var wanted: Vector2 = way.normalized() * clampf(gap * 2.0, -600.0, cruise() * Rules.SPEED_UNIT)
+	if stand > 0.0 and absf(gap) < 600.0:
+		# Rodea al blanco en vez de quedarse quieto.
+		wanted = way.normalized().orthogonal() * cruise() * Rules.SPEED_UNIT * 0.8
+	thrust = ((wanted - vel) / 400.0).limit_length(1.0)
+	heading = way.angle() if stand > 0.0 else vel.angle()
+
+
 func regenerate(dt: float) -> void:
 	if (vel == Vector2.ZERO or orbit >= 0) and not mining and not is_drone:
 		energy = minf(energy + (inv[Rules.Item.ENERGY_POD] + 1) * Rules.ENERGY_REGEN * dt, max_energy())
