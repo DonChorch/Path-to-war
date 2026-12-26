@@ -11,6 +11,8 @@ jobs:
       stress: true
   windows:
     needs: pruebas
+    # Guarda los secretos: solo las etiquetas v* pueden leerlos.
+    environment: publicacion
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -23,8 +25,9 @@ jobs:
         env:
           EOS_CLAVES: ${{ secrets.EOS_CLAVES }}
         run: |
-          if ($env:EOS_CLAVES) { Set-Content eos_claves.cfg $env:EOS_CLAVES }
-          else { Write-Output '::warning::Sin el secreto EOS_CLAVES: esta version no juega por internet.' }
+          # Esta version les llega sola a todos: sin claves los dejaria sin juego por internet.
+          if (-not $env:EOS_CLAVES) { throw 'Falta el secreto EOS_CLAVES' }
+          Set-Content eos_claves.cfg $env:EOS_CLAVES
       - name: Exportar
         run: |
           New-Item -ItemType Directory -Force build/PathToWar | Out-Null
@@ -36,9 +39,15 @@ jobs:
           $p = Start-Process build/PathToWar/path_to_war.exe '--headless --quit-after 200' -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'No termina' }
           if ($p.ExitCode -ne 0) { throw "Salio con $($p.ExitCode)" }
+      - name: Empaquetar y firmar
+        env:
+          FIRMA: ${{ secrets.FIRMA }}
+        run: |
+          Compress-Archive build/PathToWar build/PathToWar.zip
+          & $env:GODOT --headless --path . -s scripts/sign_update.gd -- "$PWD/build/PathToWar.zip" $env:GITHUB_REF_NAME.TrimStart('v') | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo firmar' }
       - name: Borrador de publicación
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Compress-Archive build/PathToWar build/PathToWar.zip
-          gh release create $env:GITHUB_REF_NAME build/PathToWar.zip --draft --generate-notes --title "Path to War $env:GITHUB_REF_NAME"
+          gh release create $env:GITHUB_REF_NAME build/PathToWar.zip build/PathToWar.zip.firma --draft --generate-notes --title "Path to War $env:GITHUB_REF_NAME"

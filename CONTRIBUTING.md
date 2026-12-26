@@ -23,8 +23,17 @@ No hacen falta claves. Sin `eos_claves.cfg` solo deja de funcionar «Crear parti
 - La IA no gasta dinero ni créditos (sonidos, imágenes, API de pago) sin permiso del dueño del proyecto.
 - Nada de material del juego de 1994: ni archivos, ni sonidos, ni textos, ni código desensamblado.
 
-## De la idea a `main`
-1. Rama corta desde `main`: `juego/…`, `red/…`, `arte/…`, `arreglo/…`.
+## Ramas
+| Rama | Para qué | Quién escribe |
+|---|---|---|
+| `desarrollo` | Donde se junta el trabajo de todos | Colaboradores, por pedido de cambios |
+| `testing` | Lo que se está probando jugando, antes de publicar | Colaboradores, por pedido desde `desarrollo` |
+| `main` | Lo publicable | Solo Jorge Gustavo Bozzarello |
+
+El camino es siempre `desarrollo` → `testing` → `main`. En `testing` solo entran arreglos, y cada uno vuelve a `desarrollo`.
+
+## De la idea a `desarrollo`
+1. Rama corta desde `desarrollo`: `juego/…`, `red/…`, `arte/…`, `arreglo/…`.
 2. Un tema por rama. Toda regla nueva lleva su prueba en `tests/`.
 3. Corre la suite. Suma `-Stress` si tocaste `scripts/sim/`.
 4. Actualiza lo que corresponda:
@@ -36,25 +45,44 @@ No hacen falta claves. Sin `eos_claves.cfg` solo deja de funcionar «Crear parti
    | Un campo de la simulación | Avisa en el pedido: las partidas guardadas viejas dejan de abrir |
    | La interfaz | `docs/STYLE_GUIDE.md` y una captura en el pedido |
    | El estado general | `docs/PROJECT_STATE.md` |
-5. Abre el pedido de cambios. Se une cuando *Pruebas* está en verde y el dueño lo aprueba.
+5. Abre el pedido de cambios **hacia `desarrollo`**. Se une cuando *Pruebas* está en verde.
 
 ## Pipelines
 | Flujo | Cuándo corre | Qué hace |
 |---|---|---|
-| `pruebas.yml` | En cada pedido de cambios y en `main` | Importa, unitarias, humo y partida en red con 7 procesos |
-| `publicar.yml` | Al subir una etiqueta `v*` | Pruebas, estrés, exporta el `.exe`, arma el `.zip` y crea un **borrador** de publicación |
+| `pruebas.yml` | En cada pedido de cambios y en las tres ramas | Importa, unitarias, humo y partida en red con 7 procesos |
+| `publicar.yml` | Al subir una etiqueta `v*` | Pruebas, estrés, exporta el `.exe`, arma y firma el `.zip` y crea un **borrador** de publicación |
 
 ## Publicar una versión
-Solo el dueño del proyecto:
-```powershell
-git tag v1.1.0
-```
-```powershell
-git push origin v1.1.0
-```
-Después se revisa el borrador en *Releases*, se prueba el `.zip` y recién ahí se publica. Todos los jugadores necesitan la misma `Net.VERSION`.
+Solo el dueño. **Publicar instala la versión en la PC de todos los jugadores la próxima vez que abran el juego.**
+1. Sube `config/version` en `project.godot`, por ejemplo a `1.2.0`, y une `testing` en `main`.
+2. Crea la etiqueta con ese mismo número:
+   ```powershell
+   git tag v1.2.0
+   ```
+   ```powershell
+   git push origin v1.2.0
+   ```
+3. En *Releases* aparece un borrador. Baja el `.zip`, pruébalo y pulsa *Publish release*. Hasta ese momento nadie se actualiza.
 
-Para que ese `.exe` juegue por internet, el dueño carga el contenido de `eos_claves.cfg` en *Settings > Secrets and variables > Actions* con el nombre `EOS_CLAVES`. Las claves quedan dentro del ejecutable, como en todo juego que usa Epic.
+Si una versión sale mal, se publica otra con número mayor: el juego nunca vuelve atrás.
+
+### Preparar GitHub, una sola vez
+Todo en *Settings* del repositorio, con la cuenta del dueño:
+1. *Rules > Rulesets > New ruleset > Import a ruleset*: importa los tres archivos de `.github/reglas/`. Los colaboradores se invitan con permiso *Write*, nunca *Admin*.
+2. *Environments > New environment*, con el nombre `publicacion`. En *Deployment branches and tags* elige *Selected* y agrega la etiqueta `v*`.
+3. En ese entorno, *Add secret* dos veces, pegando el contenido completo de cada archivo:
+
+   | Secreto | Archivo del equipo del dueño |
+   |---|---|
+   | `EOS_CLAVES` | `eos_claves.cfg` |
+   | `FIRMA` | `firma.key` |
+
+Van en el entorno y no en los secretos generales: esos los puede leer cualquier rama de un colaborador.
+
+Las claves de Epic quedan dentro del ejecutable, como en todo juego que usa ese servicio.
 
 ## Claves
-`eos_claves.cfg` y `elevenlabs_clave.cfg` están fuera de git. No las pegues en pedidos, incidencias ni conversaciones con una IA. Si una se filtra, se reemplaza en el portal del servicio: borrarla del repositorio no alcanza.
+`eos_claves.cfg`, `elevenlabs_clave.cfg` y `firma.key` están fuera de git. No las pegues en pedidos, incidencias ni conversaciones con una IA. Si una se filtra, se reemplaza en el portal del servicio: borrarla del repositorio no alcanza.
+
+`firma.key` prueba que una actualización es del autor. Quien la tenga puede instalar programas en la PC de los jugadores; si se pierde, las versiones repartidas dejan de actualizarse. Hay que guardar una copia fuera del equipo.
