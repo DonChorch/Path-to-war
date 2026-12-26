@@ -1,0 +1,23 @@
+name: Pruebas
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      stress:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  suite:
+    # Windows: el complemento de Epic solo trae bibliotecas para ese sistema.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Godot
+        run: ./scripts/ci_godot.ps1
+      - name: Suite
+        run: ./scripts/run_tests.ps1 -Import -Stress:$${{ inputs.stress == true }}

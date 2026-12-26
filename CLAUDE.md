@@ -1,13 +1,16 @@
 # Path to War
 Remake en Godot 4.7 (GDScript tipado) de un clásico de 1994: conquista espacial en tiempo real contra hasta cinco facciones rivales, solo o en red.
 Toma las **reglas** del original y tiene código, arte y sonido propios.
-La referencia de solo lectura es `../`.
+La referencia de solo lectura es `../` y solo existe en el equipo del autor.
+Flujo de ramas, pedidos de cambios y publicación: `CONTRIBUTING.md`.
 
 ## Reglas duras
 - `../` es de solo lectura: no modificar, mover, renombrar ni crear archivos ahí.
 - No ejecutar los binarios antiguos sin confirmación explícita de un entorno aislado.
 - No analizar ni tocar registro, activación, licencias ni límites shareware.
 - No copiar sprites, sonidos, música, textos ni código desensamblado del original.
+- El repositorio es público: ni claves, ni datos personales, ni direcciones de red en archivos o mensajes de commit.
+- Subir `Net.VERSION` si cambia un mensaje, `MatchConfig` o una regla de la partida en red.
 - No gastar dinero real (servicios, recursos, API de pago) sin permiso explícito.
 
 ## Comandos
@@ -26,7 +29,7 @@ La suite sale con 0 solo si no hay fallos, `SCRIPT ERROR`, `Parse Error` ni `ERR
 
 ## Arquitectura
 - `scripts/sim/`: simulación pura (`RefCounted`), sin nodos, en **unidades del original**. Corre igual en pantalla y headless.
-- `scripts/sim/fleet_ai.gd`: vuelo y combate de las flotas; se lanzan con `attack_planet` y `raid_routes`.
+- `scripts/sim/fleet_ai.gd`: vuelo y combate de las flotas; se lanzan con `attack_planet` y `raid_routes`. `miner_ai.gd`: naves mineras de los planetas.
 - `scripts/view/`: nodos que leen la simulación y dibujan. Nunca deciden reglas.
 - `scripts/net/`: `Net` (conexión, sala y mensajes) y `NetSync` (empaquetar y aplicar estado). El anfitrión decide; lo que llega de otros se valida siempre.
 - `scripts/net/epic.gd`: sesión anónima en Epic para jugar por internet. Las claves van en `eos_claves.cfg` (fuera de git; no mostrar sus valores). `run_tests.ps1 -Epic` lo prueba de verdad.

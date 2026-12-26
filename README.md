@@ -1,7 +1,7 @@
 ![Path to War](docs/logo.png)
 
 # Path to War
-Remake en Godot 4.7 de un clásico de 1994: comercia, coloniza y combate por 64 planetas contra hasta cinco facciones, con seis razas y rutas comerciales.
+Un tributo a un clásico de 1994, hecho en Godot 4.7: comercia, coloniza y combate por 64 planetas contra hasta cinco facciones, con seis razas y rutas comerciales.
 Usa las reglas del original; el código, el arte y el sonido son propios.
 
 ## Jugar
@@ -21,4 +21,8 @@ Instala las plantillas desde *Editor > Administrar plantillas de exportación*, 
 godot --headless --path . --export-release "Windows Desktop"
 ```
 
-Reglas en `docs/RULEBOOK.md`; estado en `docs/PROJECT_STATE.md`.
+## Colaborar
+Empieza por [CONTRIBUTING.md](CONTRIBUTING.md): preparación, trabajo con asistentes de IA, pruebas y publicación. Reglas en `docs/RULEBOOK.md`; estado en `docs/PROJECT_STATE.md`.
+
+## Autoría
+© 2026 Jorge Gustavo Bozzarello (Argentina). Todos los derechos reservados. El juego original pertenece a sus titulares; este proyecto no está afiliado a ellos ni incluye material suyo. Detalle en [LICENSE](LICENSE).
