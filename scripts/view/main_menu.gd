@@ -19,7 +19,8 @@ GANAR DINERO
 CONTROLES
 · Moderno: WASD mueve y el ratón apunta. Clásico: A y D giran, W empuja, Espacio dispara al frente.
 · Mayús impulso · E orbitar · F escudos · 1-6 armas · clic en el radar: piloto automático
-· C sigilo · X disruptor · V antiplaga · G y clic en el radar: salto · Esc pausa"""
+· C sigilo · X disruptor · V antiplaga · G y clic en el radar: salto · Esc pausa
+· En la pausa puedes guardar la partida (solo un jugador)."""
 
 static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5]}
 
@@ -28,6 +29,7 @@ var _setup: Control
 var _help: Control
 var _options: OptionsPanel
 var _lobby: Lobby
+var _saves: SavesPanel
 var _seed: LineEdit
 var _rival_rows: Array[Control] = []
 var _time: float = 0.0
@@ -65,6 +67,9 @@ func _ready() -> void:
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
 	buttons.add_child(Ui.button("Nueva partida", _open.bind(1)))
+	var resume: Button = Ui.button("Cargar partida", _open.bind(5))
+	resume.disabled = not SavesPanel.any()
+	buttons.add_child(resume)
 	buttons.add_child(Ui.button("Multijugador", _open.bind(4)))
 	buttons.add_child(Ui.button("Cómo se juega", _open.bind(2)))
 	buttons.add_child(Ui.button("Ajustes", _open.bind(3)))
@@ -79,6 +84,10 @@ func _ready() -> void:
 	_options = OptionsPanel.new()
 	add_child(_options)
 	_options.closed.connect(_open.bind(0))
+	_saves = SavesPanel.new()
+	add_child(_saves)
+	_saves.closed.connect(_open.bind(0))
+	_saves.loaded.connect(resume_match)
 	_lobby = Lobby.new()
 	add_child(_lobby)
 	_lobby.back.connect(_open.bind(0))
@@ -220,6 +229,9 @@ func _open(page: int) -> void:
 	if page == 3:
 		_options.open()
 		return
+	if page == 5:
+		_saves.open()
+		return
 	if page == 4:
 		_lobby.open()
 		return
@@ -227,6 +239,13 @@ func _open(page: int) -> void:
 	var first: Control = [_main, _setup, _help][page].find_next_valid_focus()
 	if first != null:
 		first.grab_focus()
+
+
+func resume_match(saved: GameSim) -> void:
+	GameScreen.next_sim = saved
+	# Para que «Reiniciar mapa» repita esta partida y no la anterior.
+	GameScreen.next_config = saved.config
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
 func start() -> void:

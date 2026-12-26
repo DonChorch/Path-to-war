@@ -28,7 +28,7 @@ La suite sale con 0 solo si no hay fallos, `SCRIPT ERROR`, `Parse Error` ni `ERR
 - `scripts/sim/`: simulación pura (`RefCounted`), sin nodos, en **unidades del original**. Corre igual en pantalla y headless.
 - `scripts/view/`: nodos que leen la simulación y dibujan. Nunca deciden reglas.
 - `scripts/net/`: `Net` (conexión, sala y mensajes) y `NetSync` (empaquetar y aplicar estado). El anfitrión decide; lo que llega de otros se valida siempre.
-- `scripts/core/`: paleta, ajustes, controles y audio.
+- `scripts/core/`: paleta, ajustes, controles, audio y partidas guardadas.
 - `resources/`: tema, ítems y armas en `.tres`.
 - Órdenes de personas por `sim.order(capitán, nombre, datos)`; el capitán local es `sim.me`, nunca 0 fijo.
 - Órdenes hacia abajo (`sim.fire(...)`), señales hacia arriba (`sim.exploded`).
