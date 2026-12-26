@@ -15,6 +15,9 @@ No hacen falta claves. Sin `eos_claves.cfg` solo deja de funcionar «Crear parti
 
 ## Trabajar con un asistente de IA
 - Claude Code lee `CLAUDE.md`; otros asistentes, `AGENTS.md`. Ambos llevan a las mismas reglas.
+- Skills del proyecto, que Claude Code carga al abrir la carpeta:
+  - `seguridad-desarrollo` (en `.claude/skills/`): para cambios en la red, invitaciones, claves o datos que llegan de otros. Otros asistentes pueden leer su `SKILL.md`.
+  - [Ponytail](https://github.com/DietrichGebert/ponytail): el mínimo código que resuelve bien la tarea. Claude Code ofrece instalarlo al confiar en la carpeta; si no aparece: `claude plugin marketplace add DietrichGebert/ponytail` y `claude plugin install ponytail@ponytail`.
 - Pídele que lea `docs/PROJECT_STATE.md` y la sección de `docs/RULEBOOK.md` que toque.
 - Quien abre el pedido de cambios responde por el código, lo haya escrito una persona o una IA. Léelo antes de pedir revisión.
 - La IA no gasta dinero ni créditos (sonidos, imágenes, API de pago) sin permiso del dueño del proyecto.
