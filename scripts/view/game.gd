@@ -21,6 +21,11 @@ var paused: bool = false
 var waypoint: Vector2 = Vector2.INF
 var _waypoint_planet: int = Rules.NONE
 var _shake: float = 0.0
+## Instante congelado que da peso a un gran impacto; en red no se usa.
+var _freeze: float = 0.0
+var _flash := ColorRect.new()
+## De dónde vino la última explosión: el escudo ondula desde ahí.
+var _last_blast: Vector2
 ## Punto que sigue la cámara.
 var _eye: Vector2
 ## Como `_eye`, pero sin saltar al cruzar el borde: el fondo no se corta.
@@ -54,6 +59,7 @@ func _ready() -> void:
 	sim = next_sim if resumed else GameSim.new(next_config)
 	next_sim = null
 	_net = Net.link
+	Balance.apply(Settings.tuning if BalancePanel.available() else {})
 	if _net != null:
 		sim.me = _net.seat
 	elif next_guided and not resumed:
@@ -61,6 +67,15 @@ func _ready() -> void:
 	player = sim.ships[sim.me]
 	world.setup(sim)
 	fx.setup(world)
+	fx.razed.connect(_on_razed)
+	fx.hold_filled.connect(func() -> void:
+		sfx.play(&"coin")
+		hud.notify("Bodega llena: vende el mineral", &"mineral"))
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.color = Palette.color(&"text", 0.0)
+	$Ui.add_child(_flash)
+	$Ui.move_child(_flash, 0)
 	hud.setup(sim)
 	hud.coach.world = world
 	hud.coach.skipped.connect(func() -> void:
@@ -102,7 +117,7 @@ func _process(dt: float) -> void:
 		_net.send_input(player, trigger, weapon, aim(), dt)
 		if not frozen:
 			sim.coast(minf(dt, 0.1))
-	elif not frozen:
+	elif not frozen and _freeze <= 0.0:
 		if trigger:
 			sim.fire(player, weapon, aim())
 		if _net != null:
@@ -110,6 +125,7 @@ func _process(dt: float) -> void:
 		sim.tick(minf(dt, 0.1))
 	if _net != null and _net.hosting:
 		_net.broadcast(dt)
+	_freeze -= dt
 	var before: Vector2 = _eye
 	_eye = _watched().pos
 	_sky_eye += Rules.delta(before, _eye)
@@ -272,6 +288,7 @@ func _move_camera(dt: float) -> void:
 	var wanted: float = 1.75 if player.orbit >= 0 else clampf(1.15 - player.notch() * 0.05, 0.65, 1.15)
 	_zoom = lerpf(_zoom, wanted, 1.0 - exp(-2.5 * dt))
 	_shake = maxf(_shake - dt * 1.8, 0.0)
+	_flash.color.a = maxf(_flash.color.a - dt * 1.1, 0.0)
 	camera.zoom = Vector2.ONE * _zoom
 	camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 14.0 * _shake * _shake * Settings.shake
 	var stars: ShaderMaterial = sky.material
@@ -286,19 +303,54 @@ func _nearness(pos: Vector2) -> float:
 
 
 func _on_exploded(pos: Vector2, kind: int, power: int) -> void:
+	_last_blast = pos
 	var near: float = _nearness(pos)
 	if near <= 0.0:
 		return
 	var color: Color = Palette.color([&"player", &"mineral", &"alert", &"rival_c", &"text", &"energy"][kind])
-	fx.blast(pos, [14.0, 34.0, 44.0, 60.0, 110.0, 70.0][kind], color)
-	if kind != Rules.Weapon.LASER:
+	fx.blast(pos, [14.0, 34.0, 44.0, 60.0, 110.0, 70.0][kind], color, kind)
+	if kind == Rules.Weapon.NEUTRON:
+		_nuke(pos, power, near)
+	elif kind != Rules.Weapon.LASER:
 		_shake = minf(_shake + near * clampf(power / 5000.0, 0.15, 1.0), 1.0)
-		sfx.play(&"nuke" if kind == Rules.Weapon.NEUTRON else &"boom", near * clampf(power / 4000.0, 0.35, 1.0))
+		sfx.play(&"boom", near * clampf(power / 4000.0, 0.35, 1.0))
+
+
+func _nuke(pos: Vector2, power: int, near: float) -> void:
+	var target: PlanetState = null
+	for p: PlanetState in sim.planets:
+		if Rules.blast(power, pos, p.pos) > 100 and (target == null or Rules.delta(pos, p.pos).length() < Rules.delta(pos, target.pos).length()):
+			target = p
+	fx.nuke(pos, target)
+	_shake = maxf(_shake, 0.4 + 0.6 * near)
+	sfx.play(&"nuke", near if target == null else maxf(near, 0.6))
+	if target != null:
+		_blaze(0.3 + 0.4 * near)
+		_freeze = 0.07
+		sfx.play(&"boom_big", maxf(near, 0.6), 0.7)
+
+
+func _on_razed(pos: Vector2) -> void:
+	var near: float = maxf(_nearness(pos), 0.6)
+	_shake = 1.0
+	_blaze(0.8 * near)
+	_freeze = 0.12
+	sfx.play(&"nuke", near, 0.75)
+	sfx.play(&"boom_big", near, 0.5)
+
+
+## Destello de pantalla, con un golpe de cámara. Nunca más de dos por segundo, y se regula con la sacudida.
+func _blaze(strength: float) -> void:
+	if _flash.color.a <= 0.05:
+		_flash.color.a = strength * Settings.shake
+	_zoom *= 1.0 + 0.06 * strength * Settings.shake
 
 
 func _on_fired(id: int, kind: int) -> void:
 	var near: float = _nearness(sim.ships[id].pos if id >= 0 else sim.planets[-id - 1].pos)
 	sfx.play([&"laser", &"torpedo", &"mine", &"plasma", &"neutron", &"plague"][kind], near * 0.7)
+	if id >= 0 and near > 0.0:
+		fx.flash(sim.ships[id], Palette.captain(sim.head_of(sim.ships[id].side)), [9.0, 14.0, 9.0, 20.0, 30.0, 16.0][kind])
 
 
 func _on_trade_done(trader_id: int, planet_id: int, _income: int) -> void:
@@ -309,6 +361,10 @@ func _on_trade_done(trader_id: int, planet_id: int, _income: int) -> void:
 func _on_ship_hit(id: int, damage: int, shield_lost: bool) -> void:
 	if sim.ships[id].trader_of == sim.me:
 		hud.minimap.ping(sim.ships[id].route_to)
+	if shield_lost or sim.effective_layers(sim.ships[id]) > 0:
+		world.fleet.strike(sim.ships[id], _last_blast, damage)
+	if shield_lost and _nearness(sim.ships[id].pos) > 0.0:
+		fx.blast(sim.ships[id].pos, 52.0, Palette.color(&"shield"))
 	if id != sim.me:
 		return
 	_shake = minf(_shake + damage / 2500.0, 1.0)
@@ -324,9 +380,18 @@ func _on_notice(captain: int, _text: String, kind: StringName) -> void:
 
 
 func _on_ship_destroyed(id: int, _killer: int) -> void:
-	var near: float = _nearness(sim.ships[id].pos)
-	fx.blast(sim.ships[id].pos, 90.0, Palette.color(&"mineral"))
-	var big: bool = id == sim.me or sim.ships[id].flagship == id
+	var ship: ShipState = sim.ships[id]
+	var near: float = _nearness(ship.pos)
+	var big: bool = not ship.is_drone or ship.flagship == id
+	if near > 0.0:
+		world.fleet.wreck(ship)
+		if big:
+			fx.nova(ship.pos, Palette.captain(sim.head_of(ship.side)))
+			_shake = maxf(_shake, 0.3 + 0.7 * near)
+			_blaze(0.45 * near)
+			sfx.play(&"nuke", near * 0.7, 1.2)
+		else:
+			fx.blast(ship.pos, 90.0, Palette.color(&"mineral"), Rules.Weapon.MINE)
 	sfx.play(&"boom_big" if big else &"boom", near)
 	if id == sim.me:
 		_shake = 1.0
@@ -352,6 +417,13 @@ func _build_pause() -> void:
 			_pause.hide()
 			_saves.open()))
 		column.add_child(Ui.button("Reiniciar mapa", restart))
+	if BalancePanel.available():
+		var tuner := BalancePanel.new()
+		tuner.closed.connect(set_paused.bind(true))
+		$Ui.add_child(tuner)
+		column.add_child(Ui.button("Balance del combate", func() -> void:
+			_pause.hide()
+			tuner.open()))
 	column.add_child(Ui.button("Menú principal" if _net == null else ("Cerrar la partida para todos" if _net.hosting else "Salir de la partida"), leave))
 	_pause.hide()
 	_options = OptionsPanel.new()

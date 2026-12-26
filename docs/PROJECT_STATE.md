@@ -3,14 +3,16 @@
 - **Fase actual:** 9 cerrada: multijugador con anfitrión en su PC, 2 a 6 personas (2026-12-26).
 - **Hitos cerrados:** fases 0 a 9. Los 944 archivos originales conservan su hash.
 - **Bugs abiertos:** ninguno conocido.
-- **Última prueba (2026-12-26):** 122 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Última prueba (2026-12-26):** 125 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
 ## Sin comprobar
 - Red entre equipos distintos, por internet, y la apertura del puerto por UPnP: solo se probó en `127.0.0.1`.
 - Equilibrio de razas y rutas con una persona jugando. Entre bots, la facción del jugador ganó 3 de 30.
-- Rendimiento en equipos modestos.
+- Rendimiento en equipos modestos, sobre todo con varias explosiones nucleares juntas.
+- Efectos de la 1.5.0 vistos por una persona jugando: se miraron en capturas, sin escuchar los sonidos.
+- Ventaja del Mercader entre bots: gana 24 de 30 partidas (ADR-34).
 - Equilibrio de la diplomacia y de la recompensa del líder con una persona jugando: solo se miraron partidas entre bots.
 - «Primer vuelo» con alguien que nunca jugó: las misiones se completan en pruebas automáticas, no se midió si se entienden.
 - Dureza de las estaciones y precio del detector con una persona jugando.

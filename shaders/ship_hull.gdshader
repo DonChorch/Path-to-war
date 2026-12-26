@@ -1,11 +1,17 @@
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_disabled;
 // Casco: paneles en espacio de modelo, franjas de la facción y luces.
 // COLOR del vértice: r = franja, g = luz propia, b = pieza oscura.
 uniform vec4 metal : source_color;
 uniform vec4 shade : source_color;
 uniform vec4 accent : source_color;
 uniform float ghost = 0.0;
+// Pedazo del casco que se dibuja, o -1 para la nave entera; `cuts` son los centros de los pedazos.
+uniform int shard = -1;
+uniform vec2 cuts[4];
+// Metal al rojo de una rotura reciente, de 0 a 1.
+uniform float heat = 0.0;
+uniform vec4 molten : source_color;
 varying vec3 model_pos;
 
 float hash(vec2 p) {
@@ -21,6 +27,22 @@ void vertex() {
 void fragment() {
 	if (ghost > 0.0 && hash(floor(FRAGCOORD.xy)) < ghost) {
 		discard;
+	}
+	float torn = 0.0;
+	if (shard >= 0) {
+		// Bordes mellados: el pedazo más cercano, con ruido.
+		vec2 place = model_pos.xz + (vec2(hash(floor(model_pos.xz * 0.5)), hash(floor(model_pos.zx * 0.5) + 9.0)) - 0.5) * 3.0;
+		float mine = distance(place, cuts[shard]);
+		float other = 1e6;
+		for (int i = 0; i < 4; i++) {
+			if (i != shard) {
+				other = min(other, distance(place, cuts[i]));
+			}
+		}
+		if (mine > other) {
+			discard;
+		}
+		torn = 1.0 - smoothstep(0.0, 5.0, other - mine);
 	}
 	// Filas de paneles desfasadas, como ladrillos: evita el aspecto de cuadrícula.
 	float row = floor(model_pos.z * 0.3 + 0.5);
@@ -38,4 +60,9 @@ void fragment() {
 	METALLIC = 0.45;
 	ROUGHNESS = 0.38;
 	EMISSION = accent.rgb * (COLOR.g * 1.1 + rim * 0.5 + COLOR.r * 0.12) + vec3(COLOR.g * 0.35) + mix(accent.rgb, vec3(1.0), 0.5) * window * 0.7;
+	if (shard >= 0) {
+		// Sin energía: casco quemado y roturas al rojo.
+		ALBEDO *= 0.65;
+		EMISSION = molten.rgb * heat * (torn * 1.8 + (FRONT_FACING ? 0.0 : 0.7));
+	}
 }

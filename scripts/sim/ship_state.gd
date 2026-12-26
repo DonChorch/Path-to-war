@@ -159,7 +159,7 @@ func regenerate(dt: float) -> void:
 	burning = boost and orbit < 0 and not mining and thrust != Vector2.ZERO and charge > (0.0 if burning else Rules.BOOST_MIN_CHARGE)
 	var drain: float = (Rules.BOOST_DRAIN if burning else 0.0) + (Rules.STEALTH_DRAIN if stealth else 0.0) + (Rules.SCREAM_DRAIN if scream else 0.0)
 	if drain == 0.0:
-		charge = minf(charge + Rules.CHARGE_REGEN * race.regen * dt, max_charge())
+		charge = minf(charge + Rules.CHARGE_REGEN * Balance.of(Balance.Part.RECHARGE) * race.regen * dt, max_charge())
 	else:
 		charge = maxf(charge - drain * dt, 0.0)
 		if charge < Rules.DEVICE_MIN_CHARGE:
@@ -167,7 +167,7 @@ func regenerate(dt: float) -> void:
 			scream = false
 	stealth_t = maxf(stealth_t - dt, 0.0)
 	beam_t = maxf(beam_t - dt, 0.0)
-	shield_pool = minf(shield_pool + Rules.SHIELD_REGEN * dt, Rules.SHIELD_POOL)
+	shield_pool = minf(shield_pool + Rules.SHIELD_REGEN * Balance.of(Balance.Part.SHIELD_REGEN) * dt, Rules.SHIELD_POOL)
 	for i: int in cooldowns.size():
 		cooldowns[i] = maxf(cooldowns[i] - dt, 0.0)
 

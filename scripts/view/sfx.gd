@@ -44,14 +44,14 @@ func _ready() -> void:
 
 
 ## `loudness` de 0 a 1. El tono varía un poco para que no canse.
-func play(name_: StringName, loudness: float = 1.0) -> void:
+func play(name_: StringName, loudness: float = 1.0, pitch: float = 1.0) -> void:
 	if loudness < 0.03:
 		return
 	var voice: AudioStreamPlayer = _voices[_next]
 	_next = (_next + 1) % VOICES
 	voice.stream = stream(name_)
 	voice.volume_linear = loudness * GAIN[name_]
-	voice.pitch_scale = randf_range(0.94, 1.06)
+	voice.pitch_scale = pitch * randf_range(0.94, 1.06)
 	voice.play()
 
 

@@ -35,7 +35,12 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 
 ## Movimiento y efectos
 - Entrada de paneles ≤ 180 ms. Nada parpadea a más de 3 Hz.
-- Sacudida de cámara regulable de 0 a 100 %.
+- Sacudida de cámara y destellos de pantalla regulables juntos de 0 a 100 %. Un destello no se repite hasta apagarse: como mucho dos por segundo.
+- Bomba nuclear en un planeta, en dos actos: impacto (`shock.gdshader` + quemadura en `planet.gdshader`) y, a los 0,45 s, la onda que lo consume si quedó arrasado. Pérdida: «−N» con el ícono de colonos en `mineral`. Fuego en `rival_e`, `mineral` y `text`.
+- Explosión de nodriza o crucero: supernova del color de su capitán (`Fx.nova`). El resto, estallido de metralla.
+- Escombros: el mismo casco cortado en 4 por `ship_hull.gdshader`, quemado y con bordes al rojo. Duran 45 s, hasta 48 pedazos; solo se ven, no chocan.
+- Escudo: burbuja ovalada (`shield.gdshader`), un contorno por capa; el de afuera se apaga al gastarse. Ondas desde el lado del impacto.
+- Cada arma se reconoce por su forma, no solo por el color: láser, raya; torpedo, cohete con humo; mina, púas; plasma, orbe con descargas; neutrones, núcleo con anillos; plaga, nube.
 - Resplandor por halos aditivos suaves, no por posproceso.
 - Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, cuatro capas de estrellas y una nebulosa en cuatro profundidades (gas lejano, filamentos, polvo que tapa, jirones cercanos). El gas sale de `resources/nebula.png`, que crea `scripts/make_nebula.py` sin costo. Siempre más oscuro que naves y planetas.
 
@@ -52,6 +57,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Radar: `influence.gdshader` pinta la zona de cada facción según los planetas **explorados**; crece al ganarlos y con su desarrollo.
 - Tipos de mundo: mar, hielo, lava, tono y saturación salen de cada `resources/worlds/*.tres`.
 - Flotas, imagen de cada una en `resources/fleets/*.webp` (`RaceDef.fleet_art`), con marcas marfil para no confundirse con un color de facción.
+- Población: barra de 72 × 6 sobre el emblema de los planetas visitados, con el número. Llena es la mayor población vista en la partida; `energy` sobre 60 %, `mineral` sobre 30 %, `alert` por debajo.
 - Planetas: `planet.gdshader` pasa de mundo natural a ciudad planetaria según `urban` (desarrollo). Luces en `city`.
 - Emblemas: rombo, triángulo, cuadrado, hexágono, pentágono y triángulo invertido.
 - Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.

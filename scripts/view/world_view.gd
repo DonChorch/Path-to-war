@@ -20,7 +20,11 @@ var goal: Vector2 = Vector2.INF
 var _clock: float = 0.0
 ## Distorsiones de minas ajenas; se reutilizan.
 var _cloaks: Array[ColorRect] = []
-var _fleet := FleetView.new()
+var fleet := FleetView.new()
+## La mayor población que se le vio a cada planeta: es la barra llena.
+var _peak: Dictionary[int, float] = {}
+## Segundos desde la última bomba nuclear en cada planeta.
+var _burns: Dictionary[int, float] = {}
 
 
 func setup(game: GameSim) -> void:
@@ -35,14 +39,15 @@ func setup(game: GameSim) -> void:
 		var material_ := ShaderMaterial.new()
 		material_.shader = PLANET_SHADER
 		material_.set_shader_parameter(&"seed", float(p.look_seed))
+		material_.set_shader_parameter(&"blaze", Palette.color(&"mineral"))
 		disc.material = material_
 		add_child(disc)
 		_discs.append(disc)
 		paint_planet(p.id)
 	sim.planet_changed.connect(paint_planet)
-	add_child(_fleet)
-	move_child(_fleet, 0)
-	_fleet.setup(self)
+	add_child(fleet)
+	move_child(fleet, 0)
+	fleet.setup(self)
 
 
 ## Posición en píxeles, por el camino más corto desde el foco.
@@ -80,6 +85,19 @@ func paint_planet(id: int) -> void:
 	material_.set_shader_parameter(&"steel", Palette.color(&"hull"))
 
 
+## Radio del disco que se ve, en píxeles.
+static func disc_radius(p: PlanetState) -> float:
+	return p.radius * 6.2
+
+
+## Un frente de fuego recorre el planeta desde `hit` (en radios del disco) hasta `size` radianes.
+func burn(id: int, hit: Vector2, size: float) -> void:
+	_burns[id] = 0.0
+	var look: ShaderMaterial = _discs[id].material
+	look.set_shader_parameter(&"hit", hit)
+	look.set_shader_parameter(&"hit_size", size)
+
+
 func planet_color(p: PlanetState) -> Color:
 	if not p.visited & 1 << sim.me:
 		return Palette.color(&"neutral")
@@ -107,9 +125,17 @@ func refresh(dt: float, center: Vector2) -> void:
 			trail.resize(trail.size() - 1)
 		_trails[ship.id] = trail
 	for p: PlanetState in sim.planets:
+		_peak[p.id] = maxf(_peak.get(p.id, 0.0), p.population) if p.empire > 0 else 0.0
 		_discs[p.id].position = to_view(p.pos) - _discs[p.id].size / 2.0
 		(_discs[p.id].material as ShaderMaterial).set_shader_parameter(&"urban", urbanity(p))
-	_fleet.refresh(dt)
+		var look: ShaderMaterial = _discs[p.id].material
+		look.set_shader_parameter(&"ember", clampf(p.ruin_t / 8.0, 0.0, 1.0))
+		if _burns.has(p.id):
+			_burns[p.id] += dt
+			if _burns[p.id] > 25.0:
+				_burns.erase(p.id)
+			look.set_shader_parameter(&"hit_age", _burns.get(p.id, -1.0))
+	fleet.refresh(dt)
 	_place_cloaks()
 	queue_redraw()
 
@@ -207,10 +233,26 @@ func _draw_planet(p: PlanetState, at: Vector2) -> void:
 	if not p.visited & 1 << sim.me:
 		return
 	draw_emblem(self, at + Vector2(0.0, -ring - 13.0), 5.0, sim.owner_of(p), sim.head_of(sim.side_of(p)))
+	if p.empire > 0:
+		_draw_people(p, at + Vector2(0.0, -ring - 30.0))
 	for i: int in p.shields:
 		draw_arc(at, ring * 0.72 + i * 3.5, _clock * 0.2 + i, _clock * 0.2 + i + TAU * 0.8, 48, Palette.color(&"shield", 0.45), 1.5, true)
 	if p.distress:
 		draw_arc(at, ring + 5.0 + 4.0 * sin(_clock * 4.0), 0.0, TAU, 48, Palette.color(&"alert", 0.8), 2.0, true)
+
+
+## Población: barra que se vacía bajo ataque y cuántos quedan. En cero, el planeta se puede colonizar.
+func _draw_people(p: PlanetState, at: Vector2) -> void:
+	var left: float = clampf(p.population / maxf(_peak.get(p.id, 0.0), 1.0), 0.0, 1.0)
+	var color: Color = Palette.color(&"energy" if left > 0.6 else (&"mineral" if left > 0.3 else &"alert"))
+	var bar := Rect2(at - Vector2(36.0, 3.0), Vector2(72.0, 6.0))
+	draw_rect(bar, Palette.color(&"space", 0.75))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), color)
+	draw_rect(bar, Color(color, 0.6), false, 1.0)
+	var font: Font = ThemeDB.get_project_theme().get_font(&"font", &"LabelDim")
+	var px: int = ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim")
+	var text: String = "%s hab.%s" % [Ui.number(p.population), " · plaga" if p.plague >= 1.0 else ""]
+	draw_string(font, at + Vector2(-90.0, -9.0), text, HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, color)
 
 
 ## Tráfico orbital: crece con el desarrollo hasta envolver el planeta.
@@ -274,11 +316,6 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 			draw_string(font, at + Vector2(-60.0, 76.0), "vale %s" % Ui.number(sim.captain_bounty(ship.side)), HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, Palette.color(&"mineral"))
 	if ship.id == sim.me and ship.detector() > 0.0:
 		_draw_scan(at, ship.detector() / UNITS)
-	draw_circle(at, 34.0, Color(color, 0.05 * ghost))
-	var layers: int = sim.effective_layers(ship)
-	for i: int in layers:
-		var spent: float = ship.shield_pool / Rules.SHIELD_POOL if i == layers - 1 else 1.0
-		draw_arc(at, 38.0 + i * 3.5, 0.0, TAU, 40, Palette.color(&"shield", 0.18 + 0.5 * spent), 0.4 + sim.shelter(ship), true)
 	if ship.scream:
 		var wave: float = fposmod(_clock * 90.0, 90.0)
 		draw_arc(at, wave, 0.0, TAU, 40, Palette.color(&"mineral", 0.5 * (1.0 - wave / 90.0)), 2.0, true)
@@ -297,14 +334,44 @@ func _draw_scan(at: Vector2, radius: float) -> void:
 		draw_arc(at, radius, turn, turn + PI / count, 3, Palette.color(&"energy", 0.3), 1.5, true)
 
 
-## Haz de minería hasta el planeta o la roca que tiene al lado.
+## Rayo de minería: calienta un punto, saltan chispas y los trozos de mineral vuelan a la nave.
 func _draw_beam(ship: ShipState, at: Vector2) -> void:
 	var p: PlanetState = sim.planet_at(ship.pos)
 	var rock: AsteroidState = sim.asteroid_at(ship.pos)
 	if p == null and rock == null:
 		return
-	var goal: Vector2 = to_view(p.pos if p != null else rock.pos)
-	draw_line(at, goal + Vector2.from_angle(_clock * 5.0) * 8.0, Palette.color(&"mineral", 0.7), 2.0, true)
+	var core: Vector2 = to_view(p.pos if p != null else rock.pos)
+	# Justo encima no hay hacia dónde tirar el rayo.
+	if at.distance_to(core) < 12.0:
+		return
+	var out: Vector2 = (at - core).normalized()
+	var side: Vector2 = out.orthogonal()
+	var spot: Vector2 = core + out * minf(disc_radius(p) * 0.2 if p != null else 0.0, at.distance_to(core) * 0.4)
+	spot += side * 7.0 * sin(_clock * 1.7) + out * 3.0 * sin(_clock * 2.9)
+	var ore: Color = Palette.color(&"mineral")
+	var hot: Color = Palette.color(&"rival_e")
+	var pulse: float = 0.85 + 0.15 * sin(_clock * 16.0)
+	for layer: int in 3:
+		var wide: float = [5.0, 2.6, 1.0][layer] * pulse
+		draw_primitive(PackedVector2Array([at + side * wide * 0.5, at - side * wide * 0.5, spot - side * wide, spot + side * wide]), PackedColorArray([Color(ore.lightened(layer * 0.4), [0.18, 0.45, 0.95][layer])]), PackedVector2Array())
+	Fx.halo(self, spot, 34.0 * pulse, Color(hot, 0.75))
+	Fx.halo(self, spot, 13.0, Palette.color(&"text", 0.95))
+	for i: int in 14:
+		var life: float = fposmod(_clock * (1.3 + 0.07 * (i % 5)) + i * 0.37, 1.0)
+		var way: Vector2 = out.rotated(1.25 * sin(i * 12.9 + floorf(_clock * 1.3 + i * 0.37)))
+		var tip: Vector2 = spot + way * (6.0 + 34.0 * (1.0 - pow(1.0 - life, 2.0)))
+		draw_line(tip - way * 7.0 * (1.0 - life), tip, Color(ore.lerp(hot, life), 1.0 - life), 1.6, true)
+	for i: int in 7:
+		var way: float = fposmod(_clock * 0.75 + i / 7.0, 1.0)
+		# Suben curvándose y aceleran al llegar.
+		var here: Vector2 = spot.lerp(at, way * way) + side * sin(way * PI) * 13.0 * sin(i * 2.6 + 0.8)
+		var size: float = (2.2 + 1.3 * (i % 3)) * clampf(way * 6.0, 0.2, 1.0) * (1.0 - 0.5 * way)
+		var chunk: PackedVector2Array = []
+		for k: int in 4:
+			chunk.append(here + Vector2.from_angle(_clock * 3.0 + i + TAU * k / 4.0) * size * (0.75 + 0.25 * sin(k * 2.3 + i)))
+		Fx.halo(self, here, size * 3.0, Color(ore, 0.5))
+		draw_primitive(chunk, PackedColorArray([ore.lerp(Palette.color(&"hull_dark"), 0.25 * (i % 3))]), PackedVector2Array())
+	Fx.halo(self, at, 11.0 * pulse, Color(ore, 0.6))
 
 
 func _draw_trail(ship: ShipState, color: Color, ghost: float) -> void:
@@ -320,17 +387,54 @@ func _draw_trail(ship: ShipState, color: Color, ghost: float) -> void:
 func _draw_shot(shot: ShotState, at: Vector2) -> void:
 	var color: Color = Palette.captain(sim.head_of(shot.side))
 	var ahead: Vector2 = shot.vel.normalized()
+	var side: Vector2 = ahead.orthogonal()
+	var beat: float = _clock * 9.0 + shot.id
 	match shot.weapon:
 		Rules.Weapon.LASER:
-			draw_line(at - ahead * 46.0, at, Color(color, 0.35), 5.0, true)
-			draw_line(at - ahead * 46.0, at, color.lightened(0.6), 2.0, true)
+			_draw_tail(at, ahead, 62.0, 5.0, color)
+			draw_line(at - ahead * 34.0, at, color.lightened(0.8), 2.2, true)
+			Fx.halo(self, at, 13.0, Color(color.lightened(0.4), 0.9))
 		Rules.Weapon.MINE:
 			var pulse: float = 0.5 + 0.5 * sin(_clock * 6.0) if shot.armed else 1.0
+			Fx.halo(self, at, 18.0, Palette.color(&"alert", 0.55 * pulse))
+			for i: int in 6:
+				var spike: Vector2 = Vector2.from_angle(_clock * 0.5 + TAU * i / 6.0)
+				draw_line(at + spike * 6.0, at + spike * 10.5, color, 1.6, true)
 			draw_arc(at, 7.0, 0.0, TAU, 6, color, 2.0, true)
 			draw_circle(at, 2.5, Color(Palette.color(&"alert"), pulse))
-		_:
-			var size: float = [0.0, 3.0, 0.0, 5.0, 7.0, 6.0][shot.weapon]
-			var core: Color = Palette.color(&"energy") if shot.weapon == Rules.Weapon.PLAGUE else color
-			draw_line(at - ahead * size * 6.0, at, Color(core, 0.35), size, true)
-			draw_circle(at, size * 2.2, Color(core, 0.2))
-			draw_circle(at, size, core.lightened(0.5))
+		Rules.Weapon.TORPEDO:
+			# Cohete: cuerpo, llama y humo.
+			for i: int in 6:
+				Fx.halo(self, at - ahead * (16.0 + i * 11.0) + side * 2.0 * sin(beat + i * 2.0), 6.0 + i * 1.8, Palette.color(&"hull", 0.34 - 0.05 * i))
+			_draw_tail(at - ahead * 5.0, ahead, 24.0 + 5.0 * sin(beat * 3.0), 4.0, Palette.color(&"rival_e"))
+			draw_colored_polygon(PackedVector2Array([at + ahead * 8.0, at + side * 2.8 + ahead * 2.0, at + side * 2.8 - ahead * 7.0, at - side * 2.8 - ahead * 7.0, at - side * 2.8 + ahead * 2.0]), color.lightened(0.35))
+		Rules.Weapon.PLASMA:
+			_draw_tail(at, ahead, 54.0, 9.0, color)
+			Fx.halo(self, at, 25.0 + 2.0 * sin(beat), Color(color, 0.9))
+			for i: int in 3:
+				var arc: float = beat * (0.7 + 0.25 * i) + i * 2.1
+				draw_arc(at, 9.0 + 2.0 * i, arc, arc + 1.5, 10, color.lightened(0.6), 1.5, true)
+			draw_circle(at, 5.0, color.lightened(0.8))
+		Rules.Weapon.NEUTRON:
+			# Se distingue de lejos: núcleo blanco, anillos que giran y una estela larga.
+			_draw_tail(at, ahead, 150.0, 13.0, Palette.color(&"rival_e"))
+			_draw_tail(at, ahead, 90.0, 6.0, Palette.color(&"text"))
+			Fx.halo(self, at, 46.0 + 5.0 * sin(beat), Palette.color(&"rival_e", 0.85))
+			for i: int in 2:
+				draw_set_transform(at, beat * 0.35 * (1.0 if i else -1.0) + i, Vector2(1.0, 0.38))
+				draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 32, color.lightened(0.3), 2.0, true)
+			draw_set_transform(Vector2.ZERO)
+			Fx.halo(self, at, 17.0, Palette.color(&"text"))
+			draw_circle(at, 5.5, Palette.color(&"text"))
+		Rules.Weapon.PLAGUE:
+			var sick: Color = Palette.color(&"energy")
+			for i: int in 7:
+				var sway: Vector2 = side * sin(beat * 0.6 + i * 1.9) * (3.0 + i) - ahead * i * 7.0
+				Fx.halo(self, at + sway, 13.0 - i, Color(sick, 0.6 - 0.07 * i))
+			draw_circle(at, 3.5, sick.lightened(0.5))
+
+
+## Estela que se afina y se apaga hacia atrás.
+func _draw_tail(at: Vector2, ahead: Vector2, length: float, width: float, color: Color) -> void:
+	var side: Vector2 = ahead.orthogonal() * width / 2.0
+	draw_primitive(PackedVector2Array([at + side, at - side, at - ahead * length]), PackedColorArray([color, color, Color(color, 0.0)]), PackedVector2Array())

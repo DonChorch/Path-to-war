@@ -1,27 +1,84 @@
 class_name Fx
 extends Node2D
-## Ondas expansivas y chispas. Hija de `WorldView`; posiciones de simulación.
+## Explosiones, chispas y números que saltan. Hija de `WorldView`; posiciones de simulación.
 
-const BURSTS: int = 12
+## Un planeta fue arrasado: `game.gd` pone cámara y sonido.
+signal razed(pos: Vector2)
+signal hold_filled
+
+const BURSTS: int = 16
+const SHOCKS: int = 4
+const SHOCK_SHADER: Shader = preload("res://shaders/shock.gdshader")
+## Segundos entre el impacto y la onda que consume un planeta arrasado.
+const RAZE_DELAY: float = 0.45
+const NUKE_TIME: float = 3.2
+const DIG_BEAT: float = 0.6
+## Formas de `_draw_ring` que no son de un arma.
+const MUZZLE: int = -2
+const STAR: int = -3
+const REMNANT: int = -4
+
+static var _glow: GradientTexture2D
 
 var _world: WorldView
 var _rings: Array[Dictionary] = []
 var _bursts: Array[GPUParticles2D] = []
 var _places: Array[Vector2] = []
 var _next: int = 0
+var _shocks: Array[ColorRect] = []
+## Onda en curso de cada `_shocks`: `pos`, `age`, `time`.
+var _waves: Array[Dictionary] = []
+var _next_shock: int = 0
+var _copy := BackBufferCopy.new()
+var _nukes: Array[Dictionary] = []
+var _pops: Array[Dictionary] = []
+var _text := Node2D.new()
+var _cargo: float = 0.0
+var _dig_t: float = 0.0
+
+
+## Mancha de luz suave, para halos y chispas.
+static func glow() -> GradientTexture2D:
+	if _glow == null:
+		_glow = GradientTexture2D.new()
+		_glow.fill = GradientTexture2D.FILL_RADIAL
+		_glow.fill_from = Vector2(0.5, 0.5)
+		_glow.fill_to = Vector2(0.5, 0.0)
+		_glow.width = 64
+		_glow.height = 64
+		_glow.gradient = Gradient.new()
+		_glow.gradient.set_color(0, Palette.color(&"text"))
+		_glow.gradient.set_color(1, Palette.color(&"text", 0.0))
+		_glow.gradient.add_point(0.35, Palette.color(&"text", 0.35))
+	return _glow
+
+
+static func halo(on: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
+	on.draw_texture_rect(glow(), Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)
 
 
 func setup(world: WorldView) -> void:
 	_world = world
-	var glow := GradientTexture2D.new()
-	glow.fill = GradientTexture2D.FILL_RADIAL
-	glow.fill_from = Vector2(0.5, 0.5)
-	glow.fill_to = Vector2(0.5, 0.0)
-	glow.width = 12
-	glow.height = 12
-	glow.gradient = Gradient.new()
-	glow.gradient.set_color(0, Palette.color(&"text"))
-	glow.gradient.set_color(1, Palette.color(&"text", 0.0))
+	_cargo = world.sim.ships[world.sim.me].cargo
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	material = add
+	_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	_copy.hide()
+	add_child(_copy)
+	for i: int in SHOCKS:
+		var rect := ColorRect.new()
+		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var look := ShaderMaterial.new()
+		look.shader = SHOCK_SHADER
+		look.set_shader_parameter(&"hot", Palette.color(&"text"))
+		look.set_shader_parameter(&"warm", Palette.color(&"rival_e"))
+		look.set_shader_parameter(&"smoke", Palette.color(&"hull_dark"))
+		rect.material = look
+		rect.hide()
+		add_child(rect)
+		_shocks.append(rect)
+		_waves.append({})
 	var motion := ParticleProcessMaterial.new()
 	motion.spread = 180.0
 	motion.gravity = Vector3.ZERO
@@ -29,8 +86,8 @@ func setup(world: WorldView) -> void:
 	motion.initial_velocity_max = 190.0
 	motion.damping_min = 60.0
 	motion.damping_max = 160.0
-	motion.scale_min = 0.3
-	motion.scale_max = 1.1
+	motion.scale_min = 0.06
+	motion.scale_max = 0.2
 	var fade := CurveTexture.new()
 	fade.curve = Curve.new()
 	fade.curve.add_point(Vector2(0.0, 1.0))
@@ -39,43 +96,243 @@ func setup(world: WorldView) -> void:
 	for i: int in BURSTS:
 		var burst := GPUParticles2D.new()
 		burst.process_material = motion
-		burst.texture = glow
-		burst.amount = 36
-		burst.lifetime = 0.8
+		burst.material = add
+		burst.texture = glow()
+		burst.amount = 48
+		burst.lifetime = 0.9
 		burst.explosiveness = 0.95
 		burst.one_shot = true
 		burst.emitting = false
 		add_child(burst)
 		_bursts.append(burst)
 		_places.append(Vector2.ZERO)
+	_text.draw.connect(_draw_pops)
+	_text.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(_text)
 
 
-## `size` en píxeles.
-func blast(pos: Vector2, size: float, color: Color) -> void:
-	_rings.append({"pos": pos, "size": size, "color": color, "age": 0.0})
+## `size` en píxeles. `weapon` da la forma; sin arma, onda simple.
+func blast(pos: Vector2, size: float, color: Color, weapon: int = Rules.NONE) -> void:
+	_rings.append({"pos": pos, "size": size, "color": color, "age": 0.0, "weapon": weapon, "turn": randf() * TAU, "rate": 1.1 if weapon == Rules.Weapon.PLAGUE else 1.7})
+	if weapon != Rules.Weapon.LASER:
+		_sparks(pos, size, color)
+
+
+## Fogonazo en la boca del arma.
+func flash(ship: ShipState, color: Color, size: float) -> void:
+	_rings.append({"pos": ship.pos, "size": size, "color": color, "age": 0.35, "weapon": MUZZLE, "turn": ship.heading, "rate": 3.4})
+
+
+## Número o palabra que sube y se apaga.
+func pop(pos: Vector2, text: String, color: Color, big: bool = false) -> void:
+	_pops.append({"pos": pos, "text": text, "color": color, "age": 0.0, "big": big})
+
+
+## Pequeña supernova: destello en cruz, onda que curva el espacio y una nube que tarda en apagarse.
+func nova(pos: Vector2, color: Color) -> void:
+	_shock(pos, 330.0, 2.0)
+	_rings.append({"pos": pos, "size": 300.0, "color": color, "age": 0.0, "weapon": STAR, "turn": randf() * TAU, "rate": 1.0})
+	_rings.append({"pos": pos, "size": 130.0, "color": color, "age": 0.0, "weapon": REMNANT, "turn": randf() * TAU, "rate": 0.14})
+	for i: int in 3:
+		_sparks(pos, 100.0 + 60.0 * i, color if i else Palette.color(&"mineral"))
+
+
+## Bomba nuclear. `p`: planeta alcanzado, o `null` en el vacío. Llamar antes de que baje su población.
+func nuke(pos: Vector2, p: PlanetState) -> void:
+	if p == null:
+		_shock(pos, 190.0, 1.5)
+		return
+	var arm: Vector2 = Rules.delta(p.pos, pos) / WorldView.UNITS / WorldView.disc_radius(p)
+	arm = arm.limit_length(0.75)
+	var spot: Vector2 = Rules.wrap_pos(p.pos + arm * WorldView.disc_radius(p) * WorldView.UNITS)
+	_world.burn(p.id, arm, 1.5)
+	_shock(spot, WorldView.disc_radius(p) * 3.6, 2.2)
+	for i: int in 3:
+		_sparks(spot, 90.0 + 60.0 * i, Palette.color(&"mineral" if i else &"text"))
+	_nukes.append({"planet": p.id, "age": 0.0, "before": p.population, "fallen": p.ruin_t > 0.0 or p.empire == 0})
+
+
+func _sparks(pos: Vector2, size: float, color: Color) -> void:
 	var burst: GPUParticles2D = _bursts[_next]
 	_places[_next] = pos
 	_next = (_next + 1) % BURSTS
 	burst.modulate = color.lightened(0.4)
-	burst.scale = Vector2.ONE * clampf(size / 60.0, 0.4, 2.5)
+	burst.scale = Vector2.ONE * clampf(size / 60.0, 0.4, 3.5)
 	burst.restart()
+
+
+func _shock(pos: Vector2, radius: float, time: float) -> void:
+	_waves[_next_shock] = {"pos": pos, "age": 0.0, "time": time}
+	var rect: ColorRect = _shocks[_next_shock]
+	_next_shock = (_next_shock + 1) % SHOCKS
+	rect.size = Vector2.ONE * radius * 2.0
+	# La más nueva tapa a las anteriores; los textos, a todas.
+	rect.move_to_front()
+	_text.move_to_front()
+	(rect.material as ShaderMaterial).set_shader_parameter(&"seed", randf() * 50.0)
 
 
 func refresh(dt: float) -> void:
 	for ring: Dictionary in _rings:
-		ring["age"] += dt * 1.7
+		ring["age"] += dt * float(ring["rate"])
 	_rings = _rings.filter(func(ring: Dictionary) -> bool: return ring["age"] < 1.0)
 	for i: int in BURSTS:
 		_bursts[i].position = _world.to_view(_places[i])
+	var bending: bool = false
+	for i: int in SHOCKS:
+		var wave: Dictionary = _waves[i]
+		if not wave.is_empty():
+			wave["age"] += dt / float(wave["time"])
+			if wave["age"] >= 1.0:
+				wave.clear()
+		_shocks[i].visible = not wave.is_empty()
+		if _shocks[i].visible:
+			bending = true
+			_shocks[i].position = _world.to_view(wave["pos"]) - _shocks[i].size / 2.0
+			(_shocks[i].material as ShaderMaterial).set_shader_parameter(&"age", wave["age"])
+	_copy.visible = bending
+	for hit: Dictionary in _nukes:
+		hit["age"] += dt
+		var p: PlanetState = _world.sim.planets[hit["planet"]]
+		if not hit["fallen"] and p.ruin_t > 0.0 and hit["age"] >= RAZE_DELAY:
+			_raze(p)
+			# Las demás bombas en curso sobre este planeta no lo arrasan otra vez.
+			for other: Dictionary in _nukes:
+				other["fallen"] = other["fallen"] or other["planet"] == p.id
+	_nukes = _nukes.filter(func(hit: Dictionary) -> bool: return hit["age"] < NUKE_TIME)
+	for note: Dictionary in _pops:
+		note["age"] += dt / (2.4 if note["big"] else 1.1)
+	_pops = _pops.filter(func(note: Dictionary) -> bool: return note["age"] < 1.0)
+	_watch_hold(dt)
 	queue_redraw()
+	_text.queue_redraw()
+
+
+func _raze(p: PlanetState) -> void:
+	_world.burn(p.id, Vector2.ZERO, 3.6)
+	_shock(p.pos, WorldView.disc_radius(p) * 7.0, 2.8)
+	for i: int in 4:
+		_sparks(p.pos, 130.0 + 40.0 * i, Palette.color([&"text", &"mineral", &"rival_e", &"alert"][i]))
+	pop(p.pos, "ARRASADO", Palette.color(&"alert"), true)
+	razed.emit(p.pos)
+
+
+## Lo que entra en la bodega propia mientras se mina.
+func _watch_hold(dt: float) -> void:
+	var ship: ShipState = _world.sim.ships[_world.sim.me]
+	if ship.mining:
+		_dig_t += dt
+	if _dig_t > 0.0 and (_dig_t >= DIG_BEAT or not ship.mining):
+		if ship.cargo - _cargo >= 1.0:
+			pop(ship.pos, "+" + Ui.number(ship.cargo - _cargo), Palette.color(&"mineral"))
+		if not ship.mining and ship.alive and ship.cargo >= ship.max_cargo():
+			blast(ship.pos, 60.0, Palette.color(&"mineral"))
+			hold_filled.emit()
+		_dig_t = 0.0
+	if _dig_t == 0.0 or not ship.mining:
+		_cargo = ship.cargo
 
 
 func _draw() -> void:
 	for ring: Dictionary in _rings:
-		var age: float = ring["age"]
-		var at: Vector2 = _world.to_view(ring["pos"])
-		var size: float = ring["size"] * (1.0 - pow(1.0 - age, 3.0))
-		var color: Color = ring["color"]
-		draw_circle(at, size * 0.6, Color(color.lightened(0.5), 0.5 * pow(1.0 - age, 3.0)))
-		draw_circle(at, size, Color(color, 0.16 * (1.0 - age)))
-		draw_arc(at, size, 0.0, TAU, 48, Color(color.lightened(0.3), 0.9 * (1.0 - age)), 1.0 + 4.0 * (1.0 - age), true)
+		_draw_ring(ring, _world.to_view(ring["pos"]))
+
+
+func _draw_ring(ring: Dictionary, at: Vector2) -> void:
+	var left: float = 1.0 - float(ring["age"])
+	var full: float = ring["size"]
+	var size: float = full * (1.0 - pow(left, 3.0))
+	var color: Color = ring["color"]
+	var pale: Color = color.lightened(0.6)
+	var turn: float = ring["turn"]
+	match ring["weapon"]:
+		MUZZLE:
+			var nose: Vector2 = at + Vector2.from_angle(turn) * 26.0
+			halo(self, nose, full * (0.6 + left), Color(color, left))
+			halo(self, nose, full * 0.4, Color(pale, left))
+			return
+		STAR:
+			halo(self, at, full * (0.5 + left), Color(pale, left * left))
+			for i: int in 12:
+				var way: Vector2 = Vector2.from_angle(turn + TAU * i / 12.0)
+				var reach: float = full * (1.5 if i % 3 == 0 else 0.7) * (0.35 + 0.65 * (1.0 - left * left))
+				var base: Vector2 = way.orthogonal() * full * 0.03 * left
+				draw_primitive(PackedVector2Array([at + base, at + way * reach, at - base]), PackedColorArray([Color(pale, 0.7 * left * left)]), PackedVector2Array())
+			draw_arc(at, size * 1.1, 0.0, TAU, 72, Color(color, 0.8 * left), 1.0 + 7.0 * left, true)
+			return
+		REMNANT:
+			# Entra de a poco: primero manda el destello.
+			var veil: float = minf(float(ring["age"]) * 12.0, 1.0) * left * left * 0.3
+			for i: int in 11:
+				var far: Vector2 = Vector2.from_angle(turn + i * 2.4) * size * (0.25 + 0.09 * i)
+				halo(self, at + far, full * (0.5 + 0.06 * (i % 4)), Color(color if i % 2 else Palette.color(&"nebula_hot"), veil))
+			return
+		Rules.Weapon.LASER:
+			halo(self, at, full * 1.6, Color(color, left))
+			_draw_streaks(at, turn, 6, size * 1.6, pale, left)
+			return
+		Rules.Weapon.MINE:
+			_draw_streaks(at, turn, 16, size * 1.7, pale, left)
+		Rules.Weapon.PLASMA:
+			draw_arc(at, size * 0.6, 0.0, TAU, 48, Color(pale, left), 3.0 * left + 0.5, true)
+			_draw_bolts(at, turn, size * 1.25, pale, left)
+		Rules.Weapon.PLAGUE:
+			# Nube de esporas que deriva, sin onda.
+			for i: int in 9:
+				var drift: Vector2 = Vector2.from_angle(turn + i * 2.4) * size * (0.35 + 0.08 * i)
+				halo(self, at + drift, full * (0.35 + 0.3 * float(ring["age"])), Color(color, 0.45 * left))
+			return
+	halo(self, at, size * 1.3 + 6.0, Color(pale, left * left))
+	draw_circle(at, size, Color(color, 0.10 * left))
+	draw_arc(at, size, 0.0, TAU, 48, Color(color.lightened(0.3), 0.9 * left), 1.0 + 4.0 * left, true)
+
+
+func _draw_streaks(at: Vector2, turn: float, count: int, reach: float, color: Color, left: float) -> void:
+	for i: int in count:
+		var way: Vector2 = Vector2.from_angle(turn + TAU * i / count + 0.3 * sin(i * 7.0))
+		var far: float = reach * (0.6 + 0.4 * absf(sin(i * 5.3 + turn)))
+		draw_line(at + way * far * (1.0 - 0.5 * left), at + way * far, Color(color, left), 0.5 + 2.0 * left, true)
+
+
+## Descargas quebradas; cambian de forma pocas veces por segundo.
+func _draw_bolts(at: Vector2, turn: float, reach: float, color: Color, left: float) -> void:
+	for i: int in 6:
+		var way: Vector2 = Vector2.from_angle(turn + TAU * i / 6.0)
+		var bolt: PackedVector2Array = [at]
+		for k: int in range(1, 5):
+			bolt.append(at + way * reach * k / 4.0 + way.orthogonal() * reach * 0.16 * sin(turn * 9.0 + i * 4.1 + k * 2.7))
+		draw_polyline(bolt, Color(color, left), 0.5 + 1.8 * left, true)
+
+
+func _draw_pops() -> void:
+	var theme: Theme = ThemeDB.get_project_theme()
+	for note: Dictionary in _pops:
+		var at: Vector2 = _world.to_view(note["pos"]) - Vector2(0.0, 44.0 + 34.0 * float(note["age"]))
+		_write(theme, 1.9 if note["big"] else 0.8, at, note["text"], Color(note["color"], minf(4.0 - 4.0 * float(note["age"]), 1.0)))
+	var told: Array[int] = []
+	for hit: Dictionary in _nukes:
+		var p: PlanetState = _world.sim.planets[hit["planet"]]
+		# La cuenta más vieja ya incluye las bombas siguientes.
+		if told.has(p.id) or not p.visited & 1 << _world.sim.me:
+			continue
+		told.append(p.id)
+		var lost: float = float(hit["before"]) - p.population
+		if lost < 1.0:
+			continue
+		var run: float = 1.0 - pow(1.0 - minf(float(hit["age"]) / 0.9, 1.0), 3.0)
+		var fade: float = clampf((NUKE_TIME - float(hit["age"])) * 2.0, 0.0, 1.0)
+		var at: Vector2 = _world.to_view(p.pos) + Vector2(0.0, WorldView.disc_radius(p) + 34.0)
+		var half: float = _write(theme, 1.1, at, "−" + Ui.number(lost * run), Color(Palette.color(&"mineral"), fade))
+		_text.draw_texture_rect(Ui.icon(&"colonists"), Rect2(at + Vector2(half + 5.0, -21.0), Vector2(26.0, 26.0)), false, Color(Palette.color(&"mineral"), fade))
+
+
+## Texto centrado con borde. Devuelve la mitad de su ancho.
+func _write(theme: Theme, zoom: float, at: Vector2, text: String, color: Color) -> float:
+	var font: Font = theme.get_font(&"font", &"LabelHeading")
+	var px: int = theme.get_font_size(&"font_size", &"LabelHeading")
+	var from := Vector2(-200.0, 0.0)
+	_text.draw_set_transform(at, 0.0, Vector2.ONE * zoom)
+	_text.draw_string_outline(font, from, text, HORIZONTAL_ALIGNMENT_CENTER, 400.0, px, 6, Palette.color(&"space", color.a))
+	_text.draw_string(font, from, text, HORIZONTAL_ALIGNMENT_CENTER, 400.0, px, color)
+	_text.draw_set_transform(Vector2.ZERO)
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x * zoom / 2.0

@@ -1,6 +1,21 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.5.0
+Sirve en la misma sala que la 1.4.0; manda la versión del anfitrión.
+
+- **Bomba nuclear:** destello, una onda que curva el espacio y un frente de fuego que recorre el planeta, con los habitantes perdidos a la vista. Si cae, una segunda explosión lo consume y quedan brasas mientras siga inhabitable.
+- **Naves destruidas:** el casco se parte en escombros que quedan flotando. Las nodrizas y los cruceros terminan en una pequeña supernova.
+- **Escudos:** una burbuja envuelve la nave, con un contorno por capa, y ondula donde pega cada impacto.
+- **Armas:** cada disparo y cada impacto tiene su propia forma; la bomba nuclear se reconoce de lejos.
+- **Minado:** rayo, chispas y trozos de mineral que vuelan a la nave, con lo que vas cargando.
+- «Sacudida y destellos», en Ajustes, también baja los destellos de pantalla.
+- El menú de Ajustes vuelve a salir centrado.
+- **Población a la vista:** sobre cada planeta que ya visitaste, una barra y un número muestran cuántos habitantes quedan. Se vacía al bombardearlo; en cero, puedes colonizarlo. Avisa si hay plaga.
+- **Rivales más prudentes:** no salen a atacar hasta tener 4 escudos y 3 módulos de energía. Antes morían seguido y quedaban fuera muy pronto.
+- **Van por el primero:** al cazar y bombardear prefieren a la facción líder, aunque esté más lejos.
+- **Finales más movidos:** entre los minutos 10 y 20 todos se vuelven más agresivos, también los mercaderes.
+
 ## 1.4.0
 Todos los jugadores de una sala necesitan esta versión.
 
