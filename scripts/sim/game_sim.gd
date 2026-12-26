@@ -125,6 +125,11 @@ func effective_layers(ship: ShipState) -> int:
 	return ship.layers() >> _screams_in(Rules.sector(ship.pos)) if ship.layers() > 0 else 0
 
 
+## ¿Cruzar de cuadrante destruiría ahora mismo esta nave?
+func barrier_kills(ship: ShipState) -> bool:
+	return _barrier_active(ship) and Rules.BARRIER_DAMAGE >> effective_layers(ship) >= int(ship.energy)
+
+
 func score(side: int) -> float:
 	var sum: float = 0.0
 	for p: PlanetState in planets:
@@ -318,6 +323,10 @@ func sway(p: PlanetState, side: int, amount: float) -> void:
 		planet_changed.emit(p.id)
 
 
+func _barrier_active(ship: ShipState) -> bool:
+	return ship.id == 0 and config.difficulty == Rules.Difficulty.HARD
+
+
 # --- Naves -------------------------------------------------------------------
 
 func _tick_ship(ship: ShipState, dt: float) -> void:
@@ -331,7 +340,7 @@ func _tick_ship(ship: ShipState, dt: float) -> void:
 	if ship.orbit < 0:
 		var before: int = Rules.quadrant(ship.pos)
 		ship.fly(dt)
-		if ship.id == 0 and config.difficulty == Rules.Difficulty.HARD and Rules.quadrant(ship.pos) != before:
+		if _barrier_active(ship) and Rules.quadrant(ship.pos) != before:
 			notice.emit("Barrera de energía", &"alert")
 			damage_ship(ship, Rules.BARRIER_DAMAGE, Rules.NONE)
 	ship.regenerate(dt)
@@ -404,6 +413,9 @@ func damage_ship(ship: ShipState, raw: int, attacker: int) -> void:
 		var pod: int = rng.randi_range(Rules.Item.CARGO_POD, Rules.Item.CHARGE_POD)
 		if ship.inv[pod] > 0:
 			ship.inv[pod] -= 1
+			ship.energy = minf(ship.energy, ship.max_energy())
+			ship.charge = minf(ship.charge, ship.max_charge())
+			ship.cargo = minf(ship.cargo, ship.max_cargo())
 			if ship.id == 0:
 				notice.emit("Perdiste: " + Catalog.ITEMS[pod].title, &"alert")
 
