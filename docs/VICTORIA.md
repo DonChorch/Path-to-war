@@ -23,10 +23,10 @@ Se suman dos formas de ganar. Las de hoy siguen igual: último en pie y puntuaci
 | Imperio | Sumar habitantes entre sus planetas | 15.000 | 25.000 | 30.000 | Bombardeando |
 | Almirante | Vaciar planetas enemigos con flotas | 1 | 2 | 2 | Derribando los cruceros |
 | Barón del mineral | Vender o traer con mineras estas toneladas | 75.000 | 100.000 | 150.000 | Atacando mineras y disputando asteroides |
-| Rey de las rutas | Ganar créditos con rutas | 200.000 | 400.000 | 500.000 | Destruyendo cargueros |
+| Rey de las rutas | Ganar créditos con rutas | 250.000 | 600.000 | 800.000 | Destruyendo cargueros |
 | Azote | Eliminar habitantes enemigos con bombas | 2.000 | 3.000 | 5.000 | Con escudos y estaciones |
 
-Cantidades elegidas según las mediciones de la sección 4. Dominio: 50 % en mapa chico, 35 % en mediano y 25 % en grande.
+Cantidades elegidas según las mediciones de la sección 4, salvo Rey de las rutas, que se subió a pedido (antes 200.000, 400.000 y 500.000). Dominio: 50 % en mapa chico, 35 % en mediano y 25 % en grande.
 
 - **Némesis:** si un marcado queda eliminado, su mínimo se da por cumplido; si caen los dos, toca otro rival. No sale con un solo rival.
 - **Magnate:** perder créditos al morir es una regla nueva, solo para quien tiene esta misión.

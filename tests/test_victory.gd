@@ -125,7 +125,7 @@ func test_warning_is_anonymous_and_unique() -> void:
 		if text.contains("objetivo"):
 			seen.append([captain, text]))
 	_give(sim, 1, Rules.Quest.ROUTES)
-	sim.quest_sum[1] = 380000.0
+	sim.quest_sum[1] = Secrets.goal(sim, 1, Rules.Quest.ROUTES) * 0.76
 	_seconds(sim, 5)
 	eq(seen, [[Rules.NONE, "Alguien está por cumplir su objetivo"]], "una vez, para todos y sin nombre")
 

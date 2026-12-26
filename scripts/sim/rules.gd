@@ -213,7 +213,7 @@ const MISSION_PAY: PackedInt32Array = [2000, 3000, 5000, 5000, 15000, 5000, 2500
 ## Cantidad de cada `Quest` en partidas de 10, 20 y 40 minutos o sin límite. La de Dominio depende del mapa.
 const QUEST_GOALS: Array[Array] = [
 	[0, 0, 0], [3, 5, 6], [600000, 1000000, 1500000], [3, 4, 5], [15000, 25000, 30000],
-	[1, 2, 2], [75000, 100000, 150000], [200000, 400000, 500000], [2000, 3000, 5000],
+	[1, 2, 2], [75000, 100000, 150000], [250000, 600000, 800000], [2000, 3000, 5000],
 ]
 ## Parte de los planetas habitados, por tamaño de mapa.
 const DOMINION_SHARE: PackedFloat32Array = [0.5, 0.35, 0.25]

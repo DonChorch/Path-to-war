@@ -1,6 +1,11 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.7.1
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Rey de las rutas:** la misión pide más créditos: 250.000 en partidas de 10 minutos, 600.000 en las de 20 y 800.000 en las de 40 o sin límite. Antes pedía 200.000, 400.000 y 500.000.
+
 ## 1.7.0
 Todos los jugadores de una sala necesitan esta versión.
 
