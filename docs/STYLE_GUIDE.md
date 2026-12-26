@@ -6,6 +6,7 @@ Todo el arte es propio: vectorial o procedural, salvo los retratos. Los valores 
 | Nombre | Valor | Uso |
 |---|---|---|
 | `space` / `nebula` / `dust` | `#070A14` / `#1C1036` / `#0E243B` | fondo |
+| `nebula_hot` / `nebula_cold` | `#B03A79` / `#1F799E` | gas de la nebulosa |
 | `surface` | `#0D1323` al 85 % | paneles |
 | `border` | `#263554` | bordes, 1 px |
 | `text` / `text_dim` | `#EAF1FF` / `#8B9BB8` | texto |
@@ -35,7 +36,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Entrada de paneles ≤ 180 ms. Nada parpadea a más de 3 Hz.
 - Sacudida de cámara regulable de 0 a 100 %.
 - Resplandor por halos aditivos suaves, no por posproceso.
-- Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, tres capas de estrellas y nebulosa.
+- Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, cuatro capas de estrellas y una nebulosa en cuatro profundidades (gas lejano, filamentos, polvo que tapa, jirones cercanos). El gas sale de `resources/nebula.png`, que crea `scripts/make_nebula.py` sin costo. Siempre más oscuro que naves y planetas.
 
 ## Retratos
 - `resources/portraits/*.webp`, 512 × 512, enlazados desde `RaceDef.portrait`. Se muestran con `Ui.portrait(lado)`.

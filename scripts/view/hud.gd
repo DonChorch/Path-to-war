@@ -4,7 +4,16 @@ extends Control
 
 const FEED_TIME: float = 6.0
 const DEVICES: Array[Array] = [[&"stealth", Rules.Item.STEALTH], [&"scream", Rules.Item.SCREAM], [&"antiplague", Rules.Item.ANTIPLAGUE], [&"warp", Rules.Item.WARP]]
-const GAUGE_HELP: String = "Arcos: energía (verde), carga de armas (dorado) y escudo (celeste).\nSin energía pierdes la nave.\n\nAl lado: créditos, mineral en la bodega, colonos a bordo,\nnaves de reserva, ganancia de tus rutas por minuto y deuda."
+const GAUGE_HELP: String = "Energía (verde): la vida de tu nave. En cero, la pierdes.\nSe recarga quieto o en órbita.\n\nCarga (dorado): la gastan las armas, el sigilo y el disruptor.\nSe recarga sola.\n\nEscudo (celeste): cada capa reduce el daño a la mitad.\nSe compran más en la tienda. Tecla F: subir o bajar."
+## Un renglón por recurso, en el orden en que se dibujan.
+const RESOURCE_HELP: PackedStringArray = [
+	"Créditos: para comprar, mejorar planetas, abrir rutas y mandar flotas.\nSe ganan vendiendo mineral, con rutas, tributos y recompensas.",
+	"Mineral en la bodega, y cuánto entra.\nMínalo en planetas vacíos o asteroides (E) y véndelo en un planeta habitado.\nLos módulos de bodega la agrandan.",
+	"Colonos a bordo. Suben solos al orbitar planetas que te prefieren.\nCon 200 fundas una colonia en un planeta vacío.",
+	"Naves de reserva. Si te destruyen, vuelves en una de ellas.\nSin reservas, la próxima derrota te deja fuera.",
+	"Lo que ganan tus rutas comerciales por minuto, sin contar el mineral.",
+	"Deuda por préstamos. Mientras debas no puedes mejorar planetas.\nSe devuelve en cualquier planeta, en su primera pestaña.",
+]
 
 var sim: GameSim
 var ship: ShipState
@@ -13,6 +22,7 @@ var warp_armed: bool = false
 var minimap := Minimap.new()
 var orbit := OrbitPanel.new()
 var coach := Coach.new()
+var _resource_zones: Array[Control] = []
 var _feed := VBoxContainer.new()
 var _font: Font
 var _size: int
@@ -27,7 +37,9 @@ func setup(game: GameSim) -> void:
 	_size = get_theme_font_size(&"font_size", &"Label")
 	_small = get_theme_font_size(&"font_size", &"LabelDim")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_add_help(Rect2(14.0, 14.0, 340.0, 146.0), Control.PRESET_TOP_LEFT, GAUGE_HELP)
+	_add_help(Rect2(14.0, 14.0, 160.0, 156.0), Control.PRESET_TOP_LEFT, GAUGE_HELP)
+	for i: int in RESOURCE_HELP.size():
+		_resource_zones.append(_add_help(Rect2(180.0, 23.0 + 22.0 * i, 174.0, 22.0), Control.PRESET_TOP_LEFT, RESOURCE_HELP[i]))
 	for i: int in Catalog.WEAPONS.size():
 		var ammo: int = Catalog.WEAPONS[i].ammo
 		_add_help(Rect2(86.0 * i - 258.0, -62.0, 80.0, 46.0), Control.PRESET_CENTER_BOTTOM, "Láser. Tecla 1. No gasta munición, solo carga." if ammo < 0 else "%s. %s" % [Catalog.ITEMS[ammo].title, Catalog.ITEMS[ammo].help])
@@ -58,7 +70,7 @@ func setup(game: GameSim) -> void:
 
 
 ## Zona del HUD que explica sus íconos al pasar el ratón.
-func _add_help(area: Rect2, corner: Control.LayoutPreset, text: String) -> void:
+func _add_help(area: Rect2, corner: Control.LayoutPreset, text: String) -> Control:
 	var zone := Control.new()
 	add_child(zone)
 	zone.set_anchors_preset(corner)
@@ -67,6 +79,10 @@ func _add_help(area: Rect2, corner: Control.LayoutPreset, text: String) -> void:
 	zone.offset_right = area.end.x
 	zone.offset_bottom = area.end.y
 	zone.tooltip_text = text
+	# Explica pero no tapa: el clic encima también dispara.
+	zone.mouse_filter = Control.MOUSE_FILTER_PASS
+	zone.add_to_group(&"help")
+	return zone
 
 
 ## Nombre de un capitán: el de la persona o su raza, con una letra si es un rival.
@@ -165,6 +181,9 @@ func _draw_gauges(center: Vector2) -> void:
 	var income: int = 0
 	for trader: ShipState in sim.routes_of(sim.me):
 		income += OrbitPanel.route_rate(sim, sim.planets[trader.route_from], sim.planets[trader.route_to], ship.race)
+	# Las dos últimas filas solo existen si hay algo que mostrar.
+	_resource_zones[4].visible = income > 0
+	_resource_zones[5].visible = ship.loan > 0
 	if income > 0:
 		_tag(Vector2(x, 128.0), &"routes", "+%s/min" % Ui.number(income), Palette.color(&"city"))
 	if ship.loan > 0:
