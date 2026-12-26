@@ -36,7 +36,7 @@ Todo `[CONFIRMADO]`.
 - `[CONFIRMADO]` Por encima de la libre gasta 13 de energía/s por punto de exceso; con menos de 1.000 de energía baja un punto por segundo (`1010:5b46`).
 - `[CONFIRMADO]` Con menos de 100 de energía la aceleración queda limitada a la velocidad libre (`1000:81d0`).
 - `[CONFIRMADO]` No hay aceleración, fricción ni velocidad de giro que recuperar: el modelo no las tiene.
-- `[CONFIRMADO]` Órbita: se entra al coincidir con el planeta de destino, dentro de su radio (`1000:bd12`). Radio dibujado 7–10 px (`1008:3102`).
+- `[CONFIRMADO]` Órbita: se entra al coincidir con el planeta de destino, dentro de una caja de `radio·64` unidades (`1000:6ece`). El radio va de 7 a 10 (`1008:3102`): 448–640 unidades.
 - Discrepancia: la ayuda afirma que a velocidad 10 se es algo más rápido que un torpedo; el código da 2.560 frente a 4.608 unidades/s. Se toma el código.
 
 ## 4. Energía, carga y escudos
@@ -68,13 +68,12 @@ Onda: `daño = potencia / max(1, d² / 32768)`; cero si |dx| o |dy| ≥ 1.000 (`
 |---|---|---|---|---|
 | Láser | 500 (nave) / 2.000 (planeta) | 9.216 | no | gasta carga al volar |
 | Torpedo | 1.000 | 4.608 | sí | |
-| Mina | 2.000 | 4.608 | sí | se arma al llegar; radio 5; vence a los ~120 s |
+| Mina | 2.000 | 4.608 | sí | se arma al llegar; contacto a 320 unidades (5·64); vence a los ~120 s |
 | Plasma | 4.000 | 4.608 | sí | |
 | Neutrones | 32.000 | 4.608 | sí | planetaria |
 | Plaga | 3.000 | 1.152 | sí | no daña naves; suma infección al planeta |
 
 `[CONFIRMADO]` potencias en `1000:7fa2`; velocidades por constante 4608.0 (`1028:5632`), láser ×2 y plaga ÷4 (`1000:83e7`, `1000:8578`); vencimiento de mina en `1000:bd12`.
-- `[INFERIDO]` El radio 5 de la mina está en la escala de pantalla (≈160 unidades).
 - `[CONFIRMADO]` Los proyectiles viajan **a un punto** y estallan allí; no colisionan por el camino.
 - `[CONFIRMADO]` No hay cadencia propia: la limita el gasto de carga.
 - `[CONFIRMADO]` Recompensas: capitán enemigo 500.000 + azar·32 (hasta ≈1.548.000); dron 7.000 + |afinidad del planeta|/2 (`1000:722a`).
@@ -125,8 +124,8 @@ Escala de inversión, desarrollo y plaga: 0–30.000. Categorías: 0 minería, 1
 - Reabastecer: en planetas de tu bando, energía hasta `puerto·5999/30000` y carga completa (`1000:bb2a`, `1000:bac6`).
 - Contagio al orbitar: la nave toma ¼ de la diferencia y el planeta ½ (`1008:1ede`).
 - Rayo antiplaga: divide la plaga por 2 cada segundo en el sector y suma 500 de afinidad (`1010:62e6`).
-- Impuestos cada 60 s: `(Σ población + Σ desarrollo/4)` del bando, repartido entre sus capitanes (`1010:62e6`, `1010:6252`). `[INFERIDO]` el reparto equitativo.
-- Crédito máximo 99.999.999… (`0x5f5e100` = 100.000.000, `1010:62e6`).
+- Impuestos cada 60 s: `(Σ población + Σ desarrollo/4)` del bando, dividido en partes iguales entre sus capitanes (`1010:62e6`, `1010:6252`).
+- Crédito máximo 100.000.000 (`0x5f5e100`, `1010:62e6`).
 
 **Bombardeo** (`1000:7526`) `[CONFIRMADO]`: el escudo aplica `daño >> capas`; cada capa aguanta 20.000 acumulados, que disipan 333/s. Lo que pasa resta `daño/10` de población y `daño` a **cada** categoría. La afinidad se aleja del atacante en el daño bruto. Población 0 → deshabitado: se vacían imperio, inversión, escudos y plaga, y los recursos suben en el valor del desarrollo (`1010:5958`, `1010:57de`). La población < 4.000 dispara auxilio.
 
@@ -160,5 +159,4 @@ Se evalúa cada 10 s: un bando pierde si se queda sin capitanes o sin planetas a
 ## 11. Lagunas
 - `[DESCONOCIDO]` Valores exactos de préstamos en código (la ayuda dice pasos de 100.000 sin interés).
 - `[DESCONOCIDO]` Guardado de partida: no hay evidencia de que exista. Falta rastrear las llamadas de archivo.
-- `[DESCONOCIDO]` Distancia exacta de órbita (`1000:6ece`): depende de una conversión de pantalla no verificada.
 - `[DESCONOCIDO]` Protocolo de red: no se analizó; el remake es de un jugador.
