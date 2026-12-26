@@ -60,6 +60,8 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Flotas, imagen de cada una en `resources/fleets/*.webp` (`RaceDef.fleet_art`), con marcas marfil para no confundirse con un color de facción.
 - Población: barra de 72 × 6 sobre el emblema de los planetas visitados, con el número. Llena es la mayor población vista en la partida; `energy` sobre 60 %, `mineral` sobre 30 %, `alert` por debajo.
 - Ganancias de los planetas propios: `Fx.pop` con ícono, dinero a la izquierda (`mineral`) y habitantes a la derecha (`energy`). Colonos en espera, sobre la población: `text_dim`, y `energy` latiendo desde 200.
+- Soles: disco y halos en `mineral` y `rival_e`. La esfera lo cubre con placas hexagonales con borde del color de su facción, que aparecen durante la obra; debajo, resistencia y tiempo. La constructora es `ShipForge.BUILDER`, igual para todas las razas: ancha, sin cañones, con pilas de esas placas a los lados y su nombre debajo.
+- Pad de comunicaciones: a la izquierda, bajo los medidores; ocupa el lugar de los consejos. La esfera más avanzada se avisa arriba, `alert` si es ajena y `energy` si es propia.
 - Planetas: `planet.gdshader` pasa de mundo natural a ciudad planetaria según `urban` (desarrollo). Luces en `city`.
 - Emblemas: rombo, triángulo, cuadrado, hexágono, pentágono y triángulo invertido.
 - Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.

@@ -69,6 +69,11 @@ static func thaw(data: Dictionary) -> GameSim:
 	# Ni las de antes de la diplomacia: todos siguen en guerra.
 	for name: String in ["pacts", "trust", "offers"]:
 		(data["sim"] as Dictionary).get_or_add(name, sim.get(name))
+	# Ni las de antes de las misiones secretas, que siguen sin ellas; los soles salen de la semilla.
+	if not (data["sim"] as Dictionary).has("quests"):
+		Secrets.clear(sim)
+	for name: String in ["deals", "quests", "quest_sum", "quest_now", "quest_hold", "quest_warned", "marks", "mark_kills", "suns", "spheres", "sphere_hp", "sphere_t"]:
+		(data["sim"] as Dictionary).get_or_add(name, sim.get(name))
 	var good: bool = _fill(sim, data["sim"]) and data["planets"].size() == sim.planets.size()
 	good = good and sim.pacts.size() == sim.trust.size() and sim.offers.size() == sim.trust.size() and sim.trust.size() == Rules.CAPTAINS * Rules.CAPTAINS
 	sim.rng.state = data["rng"]

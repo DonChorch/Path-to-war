@@ -23,6 +23,9 @@ var minimap := Minimap.new()
 var orbit := OrbitPanel.new()
 var diplomacy := DiplomacyPanel.new()
 var diplomacy_button: Button
+var comms := CommsPanel.new()
+var comms_button: Button
+var _comms_dot := Label.new()
 var coach := Coach.new()
 var _resource_zones: Array[Control] = []
 var _feed := VBoxContainer.new()
@@ -70,6 +73,25 @@ func setup(game: GameSim) -> void:
 	add_child(diplomacy_button)
 	diplomacy_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	diplomacy_button.position += Vector2(52.0, 6.0)
+	comms.setup(sim)
+	comms.position = Vector2(14.0, 184.0)
+	add_child(comms)
+	comms_button = Ui.icon_button(&"comms", "T", "Comunicaciones: tu misión secreta, las esferas y los mensajes.", comms.toggle)
+	add_child(comms_button)
+	comms_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	comms_button.position += Vector2(118.0, 6.0)
+	# Ocupan el mismo lugar: abrir uno cierra el otro.
+	comms.visibility_changed.connect(func() -> void:
+		if comms.visible:
+			diplomacy.hide())
+	diplomacy.visibility_changed.connect(func() -> void:
+		if diplomacy.visible:
+			comms.hide())
+	_comms_dot.text = "●"
+	_comms_dot.modulate = Palette.color(&"alert")
+	comms_button.add_child(_comms_dot)
+	_comms_dot.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_comms_dot.position += Vector2(4.0, -8.0)
 	_feed.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_feed.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_feed.offset_left = 20.0
@@ -79,6 +101,7 @@ func setup(game: GameSim) -> void:
 	add_child(_feed)
 	sim.notice.connect(func(captain: int, text: String, kind: StringName) -> void:
 		if captain == Rules.NONE or captain == sim.me:
+			comms.receive(text, kind)
 			notify(text, kind))
 
 
@@ -136,6 +159,11 @@ func notify(text: String, kind: StringName) -> void:
 func _process(dt: float) -> void:
 	_clock += dt
 	if sim != null:
+		comms_button.text = ("T  " + comms.brief()).strip_edges()
+		_comms_dot.visible = comms.unread
+		# El pad ocupa el lugar de los consejos y ya muestra los avisos.
+		coach.visible = not comms.visible
+		_feed.visible = not comms.visible
 		queue_redraw()
 
 
@@ -145,6 +173,7 @@ func _draw() -> void:
 	_draw_gauges(Vector2(92.0, 92.0))
 	_draw_weapons()
 	_draw_score()
+	_draw_sphere_alert()
 	_draw_prompt()
 
 
@@ -265,6 +294,26 @@ func _draw_score() -> void:
 		_text(at + Vector2(46.0, 5.0), str(captain.hulls + 1), tint, HORIZONTAL_ALIGNMENT_LEFT, true)
 		if captain.side == first and (captain.side == ship.side or sim.at_war(ship.side, first)):
 			_text(at + Vector2(-2.0, 23.0), "vale %s" % Ui.number(sim.captain_bounty(first)), Palette.color(&"mineral"), HORIZONTAL_ALIGNMENT_LEFT, true)
+
+
+## La esfera más avanzada, arriba y en rojo, aunque el pad esté cerrado.
+func _draw_sphere_alert() -> void:
+	var first: int = Rules.NONE
+	for sun: int in sim.suns.size():
+		if sim.spheres[sun] != Rules.NONE and (first == Rules.NONE or sim.sphere_t[sun] > sim.sphere_t[first]):
+			first = sun
+	if first == Rules.NONE:
+		return
+	var mine: bool = sim.spheres[first] == ship.side
+	var text: String = "%s en %s: gana en %s" % ["Tu esfera" if mine else "Esfera de %s" % sim.side_title(sim.spheres[first]), Dyson.NAMES[first], Ui.clock(maxf(Dyson.left(sim, first), 0.0))]
+	var at := Vector2(size.x / 2.0 - (40.0 if orbit.visible and size.x < 1500.0 else 0.0), 114.0)
+	var half: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _size).x / 2.0 + 26.0
+	var color: Color = Palette.color(&"energy" if mine else &"alert")
+	draw_rect(Rect2(at - Vector2(half, 17.0), Vector2(half * 2.0, 32.0)), Palette.color(&"surface", 0.9))
+	draw_rect(Rect2(at - Vector2(half, 17.0), Vector2(half * 2.0, 32.0)), color, false, 1.0)
+	_icon(&"sphere", at + Vector2(-half + 14.0, -4.0), 18.0, color)
+	_text(at + Vector2(8.0, 1.0), text, color, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_rect(Rect2(at + Vector2(-half, 12.0), Vector2(half * 2.0 * clampf(sim.sphere_hp[first] / Dyson.toughness(sim), 0.0, 1.0), 3.0)), color)
 
 
 func _draw_prompt() -> void:

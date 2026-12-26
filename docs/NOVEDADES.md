@@ -1,6 +1,16 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.7.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Misiones secretas:** al empezar recibes dos y eliges una. Cumplirla gana la partida. Nadie ve la tuya; cuando alguien pasa el 75 % de la suya, todos reciben un aviso sin nombre.
+- **Esfera de Dyson:** en partidas de 20 minutos o más hay soles en el mapa. Manda una flota de construcción desde Flotas, encierra un sol y retén la esfera para ganar. Todos la ven y pueden destruirla.
+- **Constructoras muy resistentes:** en viaje sienten la mitad del daño. Cada flota tuya que llega durante la obra repara la esfera y acorta la construcción.
+- **Comunicaciones (tecla T):** tu misión y su progreso, las esferas en curso y los últimos mensajes.
+- **Rivales con planes:** persiguen su misión, ahorran para la esfera, defienden la suya y atacan la ajena.
+- **Al terminar** se muestran las misiones de todos.
+
 ## 1.6.0
 Todos los jugadores de una sala necesitan esta versión.
 

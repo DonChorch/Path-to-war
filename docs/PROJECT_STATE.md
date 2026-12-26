@@ -3,7 +3,7 @@
 - **Fase actual:** 9 cerrada: multijugador con anfitrión en su PC, 2 a 6 personas (2026-12-26).
 - **Hitos cerrados:** fases 0 a 9. Los 944 archivos originales conservan su hash.
 - **Bugs abiertos:** ninguno conocido.
-- **Última prueba (2026-12-26):** 128 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Última prueba (2026-12-26):** 145 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
@@ -17,6 +17,7 @@
 - «Primer vuelo» con alguien que nunca jugó: las misiones se completan en pruebas automáticas, no se midió si se entienden.
 - Dureza de las estaciones y precio del detector con una persona jugando.
 - Ritmo de las naves mineras con una persona jugando.
+- Misiones y esfera con una persona jugando: ritmo, dureza de la constructora y si se entienden. Entre bots, Azote y Némesis salen rápido y Dominio casi nunca (`VICTORIA.md` §4).
 
 ## Próxima sesión
 Probar una partida entre dos PC y anotar cortes o saltos. Después: jugar con varias razas y ajustar `resources/races/*.tres`, las constantes `TRADE_*` de `rules.gd` o `CaptainAI.TRAITS`.

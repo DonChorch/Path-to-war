@@ -43,6 +43,13 @@ func _process(_dt: float) -> bool:
 				return _finish()
 			_check(game.sim.config.seed_value == 7, "respeta la semilla")
 			_nodes = root.get_child_count() + game.get_child_count()
+			_check(game.hud.comms.visible, "el pad se abre para elegir la misión")
+			game.hud.comms._options[1].pressed.emit()
+			_check(game.sim.quests[0] == game.sim.deals[1], "elige la misión desde el pad")
+			game.hud.diplomacy.toggle()
+			_check(not game.hud.comms.visible, "Diplomacia y el pad no se pisan")
+			game.hud.diplomacy.toggle()
+			root.gui_release_focus()
 			_start = game.player.pos
 			Input.action_press(&"right")
 		90:

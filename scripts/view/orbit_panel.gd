@@ -6,6 +6,8 @@ signal wanted(name: StringName, args: Array, sound: StringName)
 signal left
 
 const REFRESH: float = 0.2
+## Planetas que se ofrecen para mandar una flota de construcción.
+const YARDS: int = 5
 ## Título e ícono de cada pestaña; solo la abierta, o la que pide la misión, muestra el título.
 const TABS: Array[Array] = [["Planeta", &"planet"], ["Mejoras", &"upgrades"], ["Rutas", &"routes"], ["Tienda", &"shop"], ["Flotas", &"fleets"]]
 
@@ -37,6 +39,10 @@ var _fleet_art: TextureRect
 var _fleet_note: Label
 var _targets: Array[Button] = []
 var _raids: Array[Button] = []
+var _sphere_box: VBoxContainer
+var _sphere_note: Label
+var _sun: OptionButton
+var _yards: Array[Button] = []
 
 
 func setup(game: GameSim) -> void:
@@ -261,6 +267,20 @@ func _build_fleets() -> void:
 		raid.tooltip_text = "La flota persigue los cargueros de ese rival.\nCada uno hundido corta la ruta y te da %s créditos." % Ui.number(Rules.TRADER_BOUNTY)
 		box.add_child(raid)
 		_raids.append(raid)
+	_sphere_box = VBoxContainer.new()
+	box.add_child(_sphere_box)
+	_sphere_box.visible = not sim.suns.is_empty()
+	_sphere_box.add_child(Ui.label("Esfera de Dyson", &"LabelHeading"))
+	_sphere_note = Ui.label("")
+	_sphere_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sphere_box.add_child(_sphere_note)
+	_sun = Ui.choice(Dyson.NAMES.slice(0, sim.suns.size()), 0, func(_i: int) -> void: refresh_soon())
+	_sphere_box.add_child(Ui.row("Sol", _sun))
+	for i: int in YARDS:
+		var yard: Button = Ui.icon_button(&"sphere", "", "Constructora sin armas y %d escoltas. Va lento: protégela.\nSale de ese planeta aunque no lo orbites." % Rules.FLEET_ESCORTS, func() -> void: _act(&"build_sphere", [_yards[i].get_meta(&"id"), _sun.selected], &"fleet"))
+		yard.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_sphere_box.add_child(yard)
+		_yards.append(yard)
 
 
 ## Lo que le falta al planeta para poder atacar, o vacío.
@@ -319,6 +339,33 @@ func _refresh_fleets(p: PlanetState) -> void:
 			_raids[side].disabled = not ready
 	if able and foes.is_empty():
 		_fleet_note.text += " Visita planetas rivales o compra la guía para elegir blancos."
+
+
+func _refresh_sphere() -> void:
+	if sim.suns.is_empty():
+		return
+	var own: int = Dyson.sun_of(sim, ship.side)
+	var busy: bool = own != Rules.NONE
+	_sun.disabled = busy or sim.suns.size() == 1
+	if busy:
+		_sun.select(own)
+	var price: int = Dyson.price(sim)
+	var ready: Array[PlanetState] = Dyson.yards(sim, ship)
+	_sphere_note.text = "Encierra un sol y retén la esfera %s para ganar. " % Ui.clock(Rules.SPHERE_HOLD[Dyson._tier(sim)])
+	if busy:
+		_sphere_note.text = "Tu esfera va en %s. Otra flota la repara y, si llega durante la obra, la adelanta %s. " % [Dyson.NAMES[own], Ui.clock(Dyson.build_time(sim) * Rules.SPHERE_RUSH)]
+	if ready.is_empty():
+		_sphere_note.text += "Ningún planeta tuyo está listo: pide todo sobre 50 % y " + Ui.number(Rules.FLEET_MIN_POPULATION) + " habitantes."
+	elif not Dyson.open_to(sim, ship.side, _sun.selected):
+		_sphere_note.text += "Ese sol ya tiene dueño."
+	else:
+		_sphere_note.text += "La flota cuesta %s créditos." % Ui.number(price)
+	for i: int in _yards.size():
+		_yards[i].visible = i < ready.size()
+		if i < ready.size():
+			_yards[i].set_meta(&"id", ready[i].id)
+			_yards[i].text = "Enviar desde %s" % ready[i].title
+			_yards[i].disabled = ship.credits < price or not Dyson.open_to(sim, ship.side, _sun.selected)
 
 
 func _act(name_: StringName, args: Array, sound: StringName) -> void:
@@ -405,6 +452,7 @@ func _refresh(p: PlanetState) -> void:
 	_repay.disabled = ship.credits < Rules.LOAN_STEP
 	_refresh_trade(p)
 	_refresh_fleets(p)
+	_refresh_sphere()
 	for c: int in _upgrades.size():
 		var limit: float = p.world().limits[c]
 		(_upgrades[c]["name"] as Label).text = Catalog.CATEGORIES[c] + ("  máx." if p.levels[c] >= p.world().cap(c) else ("" if limit >= 100.0 else "  máx. %d %%" % limit))

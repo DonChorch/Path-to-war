@@ -137,6 +137,9 @@ static func leaning(sim: GameSim, side: int, other: int, style: int) -> float:
 		value -= Rules.LEADER_GRUDGE
 	else:
 		value += Rules.FEAR * (theirs - mine) / maxf(theirs + mine, 1.0)
+	# Con quien está por ganar con su esfera no hay paz que valga.
+	if sim.spheres.has(other):
+		value -= Rules.SPHERE_FEAR
 	var foes: int = 0
 	var shared: bool = false
 	for third: int in sim.sides:

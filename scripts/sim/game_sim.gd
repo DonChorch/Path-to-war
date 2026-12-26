@@ -18,6 +18,8 @@ signal launched(shot: ShotState)
 signal shot_ended(shot_id: int)
 ## Dron o carguero nuevo, ya completo.
 signal helper_added(ship_id: int)
+## Al terminar, antes de `game_over`: misión y progreso de cada bando.
+signal revealed(chosen: PackedInt32Array, progress: PackedFloat32Array)
 signal game_over(winner_side: int, reason: String)
 
 ## Sorteo de respuesta planetaria: 20 casos, los que faltan son drones.
@@ -30,6 +32,7 @@ const ORDERS: Dictionary[StringName, Array] = {
 	&"colonize": [TYPE_INT], &"borrow": [], &"repay": [], &"open_route": [TYPE_INT], &"close_route": [TYPE_INT],
 	&"attack_planet": [TYPE_INT], &"raid_routes": [TYPE_INT], &"skip_missions": [],
 	&"propose": [TYPE_INT], &"break_pact": [TYPE_INT], &"gift": [TYPE_INT], &"gift_faction": [TYPE_INT],
+	&"choose_quest": [TYPE_INT], &"build_sphere": [TYPE_INT, TYPE_INT],
 }
 
 var config: MatchConfig
@@ -56,6 +59,20 @@ var trust: PackedFloat32Array = []
 var offers: PackedByteArray = []
 ## Misión de `Missions.LIST` que toca, o NONE si no hay.
 var mission: int = Rules.NONE
+## Misiones secretas, por bando: ver `Secrets`. `deals`, `marks` y `mark_kills` llevan dos por bando.
+var deals: PackedInt32Array = []
+var quests: PackedInt32Array = []
+var quest_sum: PackedFloat32Array = []
+var quest_now: PackedFloat32Array = []
+var quest_hold: PackedFloat32Array = []
+var quest_warned: PackedByteArray = []
+var marks: PackedInt32Array = []
+var mark_kills: PackedInt32Array = []
+## Soles y esferas: ver `Dyson`.
+var suns: PackedVector2Array = []
+var spheres: PackedInt32Array = []
+var sphere_hp: PackedFloat32Array = []
+var sphere_t: PackedFloat32Array = []
 var _seconds: int = 0
 var _shot_count: int = 0
 
@@ -93,6 +110,8 @@ func _init(match_config: MatchConfig) -> void:
 	for p: PlanetState in planets:
 		if p.empire > captains:
 			treasury[p.empire] += p.population * 6.0
+	Dyson.place(self)
+	Secrets.deal(self)
 
 
 func tick(dt: float) -> void:
@@ -390,6 +409,10 @@ func _obey(ship: ShipState, name: StringName, args: Array) -> bool:
 			return Diplomacy.gift(self, ship, args[0])
 		&"gift_faction":
 			return Diplomacy.gift_faction(self, ship, args[0])
+		&"choose_quest":
+			return ship.id == head_of(ship.side) and Secrets.choose(self, ship.side, args[0])
+		&"build_sphere":
+			return Dyson.launch(self, ship, args[0], args[1])
 		&"skip_missions":
 			if ship.id == 0:
 				mission = Rules.NONE
@@ -487,6 +510,7 @@ func sell_ore(ship: ShipState) -> int:
 		return 0
 	treasury[p.empire] -= income
 	ship.cargo -= tons
+	Secrets.add(self, ship.side, Rules.Quest.ORE_BARON, tons)
 	p.resources = minf(p.resources + tons, Rules.MAX_RESOURCES)
 	pay(ship, income)
 	if p.distress:
@@ -619,7 +643,7 @@ func fleet_ready(ship: ShipState) -> bool:
 		return false
 	var out: int = 0
 	for other: ShipState in ships:
-		out += int(other.alive and other.side == ship.side and other.chief != Rules.NONE and other.flagship == other.id)
+		out += int(other.alive and other.side == ship.side and other.chief != Rules.NONE and other.flagship == other.id and other.mission != Rules.Mission.BUILD)
 	return out < Rules.FLEET_LIMIT
 
 
@@ -845,6 +869,8 @@ func damage_ship(ship: ShipState, raw: int, attacker: int) -> void:
 			ship.shield_pool = Rules.SHIELD_POOL
 			ship.inv[Rules.Item.SHIELD] -= 1
 			lost = true
+	if ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
+		hull = int(mini(hull, Rules.SPHERE_MAX_HIT) * Rules.BUILDER_ARMOR)
 	ship.energy -= hull
 	if attacker >= 0 and attacker < ships.size() and ships[attacker].side != ship.side:
 		ship.grudge += raw
@@ -882,6 +908,16 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 	elif ship.trader_of != Rules.NONE and chief_of(attacker) != Rules.NONE and at_war(ships[attacker].side, ship.side):
 		pay(ships[chief_of(attacker)], Rules.TRADER_BOUNTY)
 		notice.emit(chief_of(attacker), "Tu flota hundió un carguero: %d créditos" % Rules.TRADER_BOUNTY, &"mineral")
+	var chief: int = chief_of(attacker)
+	if not ship.is_drone:
+		if chief != Rules.NONE and at_war(ships[chief].side, ship.side):
+			Secrets.killed(self, ships[chief].side, ship)
+		if quests[ship.side] == Rules.Quest.MAGNATE:
+			var lost: int = int(ship.credits * Rules.MAGNATE_LOSS)
+			ship.credits -= lost
+			notice.emit(ship.id, "Perdiste %d créditos con tu nave" % lost, &"alert")
+	elif ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
+		notice.emit(Rules.NONE, "Destruyeron la nave constructora de %s" % side_title(ship.side), &"mineral")
 	ship_destroyed.emit(ship.id, attacker)
 	if ship.is_drone:
 		ship.eliminated = true
@@ -983,7 +1019,8 @@ func _send_fleet(ship: ShipState, mission: int, goal: int) -> bool:
 ## Un crucero y sus escoltas. Sin lugar para el crucero no sale nadie.
 func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, chief: int = Rules.NONE, prey: int = Rules.NONE) -> bool:
 	var flagship: int = Rules.NONE
-	for i: int in 1 + fleet_size(p):
+	var building: bool = mission == Rules.Mission.BUILD
+	for i: int in 1 + (Rules.FLEET_ESCORTS if building else fleet_size(p)):
 		var ship: ShipState = _new_helper(p, side)
 		if ship == null:
 			break
@@ -992,7 +1029,7 @@ func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, chief: in
 		p.fleet_t = Rules.FLEET_REST
 		ship.pos = Rules.wrap_pos(p.pos + Vector2.from_angle(i * 2.4) * 900.0 * minf(i, 1.0))
 		ship.race = race_of(p)
-		ship.energy = Rules.CRUISER_ENERGY if i == 0 else Rules.FLEET_ENERGY
+		ship.energy = Rules.FLEET_ENERGY if i > 0 else (Dyson.toughness(self) if building else Rules.CRUISER_ENERGY)
 		ship.salvo = Rules.CRUISER_SALVO if i == 0 else Rules.FLEET_SALVO
 		ship.flagship = flagship
 		ship.wing = i
@@ -1073,6 +1110,7 @@ func _tick_trader(ship: ShipState, dt: float) -> void:
 		to.levels[c] = maxf(to.levels[c], minf(to.levels[c] + Rules.TRADE_GROWTH, to.world().cap(c)))
 	ship.earned += income
 	pay(ships[ship.trader_of], income)
+	Secrets.add(self, ship.side, Rules.Quest.ROUTES, income)
 	trade_done.emit(ship.id, to.id, income)
 	ship.route_to = ship.route_from
 	ship.route_from = to.id
@@ -1189,6 +1227,9 @@ func _explode(shot: ShotState) -> void:
 		var damage: int = Rules.blast(shot.power, shot.pos, p.pos)
 		if damage > 100 and shot.owner != -(p.id + 1):
 			_strike_planet(p, damage, shot)
+	if shot.weapon != Rules.Weapon.PLAGUE:
+		for sun: int in suns.size():
+			Dyson.strike(self, sun, Rules.blast(shot.power, shot.pos, suns[sun]), shot)
 
 
 func _strike_planet(p: PlanetState, raw: int, shot: ShotState) -> void:
@@ -1213,7 +1254,13 @@ func _strike_planet(p: PlanetState, raw: int, shot: ShotState) -> void:
 		if shot.weapon == Rules.Weapon.NEUTRON and p.population - damage / 10.0 < 1.0:
 			p.ruin_t = p.population / Rules.RUIN_PEOPLE_PER_SECOND
 			_tell_visitors(p, "%s arrasado: inhabitable por %d s" % [p.title, ceili(p.ruin_t)], &"alert")
+		var people: float = p.population
+		var victim: int = side_of(p)
 		_grow(p, -damage / 10.0)
+		if by_captain and at_war(victim, shot.side) and victim != Rules.NONE:
+			Secrets.add(self, shot.side, Rules.Quest.SCOURGE, people - p.population)
+			if p.empire == 0 and shot.owner >= captains:
+				Secrets.add(self, shot.side, Rules.Quest.ADMIRAL, 1.0)
 		for c: int in p.levels.size():
 			p.levels[c] = maxf(p.levels[c] - damage, 0.0)
 		if p.population > 0.0 and p.population < Rules.DISTRESS_POPULATION and by_captain:
@@ -1273,6 +1320,8 @@ func _every_second() -> void:
 				if p.plague > 0.0 and Rules.sector(p.pos) == Rules.sector(ship.pos):
 					p.plague = floorf(p.plague / 2.0)
 					sway(p, ship.side, 500.0)
+	Dyson.tick(self)
+	Secrets.tick(self)
 
 
 func _planet_reacts(p: PlanetState) -> void:
@@ -1435,6 +1484,8 @@ func captain_bounty(side: int) -> int:
 func _fall(side: int) -> void:
 	fallen[side] = 1
 	Diplomacy.forget(self, side)
+	if spheres.has(side):
+		Dyson.fall(self, spheres.find(side))
 	for ship: ShipState in ships:
 		if ship.side == side and not ship.eliminated:
 			retire(ship)
@@ -1445,5 +1496,8 @@ func _fall(side: int) -> void:
 
 
 func _finish(winner: int, reason: String) -> void:
+	if over:
+		return
 	over = true
+	revealed.emit(quests, quest_now)
 	game_over.emit(winner, reason)

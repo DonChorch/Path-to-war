@@ -14,6 +14,7 @@ const SIGNALS: Dictionary[StringName, Array] = {
 	&"ship_destroyed": [TYPE_INT, TYPE_INT], &"ship_respawned": [TYPE_INT], &"planet_hit": [TYPE_INT, TYPE_INT],
 	&"planet_changed": [TYPE_INT], &"trade_done": [TYPE_INT, TYPE_INT, TYPE_INT],
 	&"notice": [TYPE_INT, TYPE_STRING, TYPE_STRING_NAME], &"game_over": [TYPE_INT, TYPE_STRING],
+	&"revealed": [TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_FLOAT32_ARRAY],
 }
 
 
@@ -147,11 +148,11 @@ static func pack_books(sim: GameSim, captain: int) -> Array:
 	var ore: PackedByteArray = []
 	for rock: AsteroidState in sim.asteroids:
 		ore.append(ceili(rock.ore / ORE_STEP))
-	return [sim.time, sim.fallen, sim.empire_standing, fleet, own, routes, ore, sim.pacts, sim.trust, sim.offers]
+	return [sim.time, sim.fallen, sim.empire_standing, fleet, own, routes, ore, sim.pacts, sim.trust, sim.offers, Secrets.pack(sim, ship.side), Dyson.pack(sim)]
 
 
 static func apply_books(sim: GameSim, data: Array) -> void:
-	if data.size() != 10 or typeof(data[7]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[8]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[9]) != TYPE_PACKED_BYTE_ARRAY:
+	if data.size() != 12 or typeof(data[10]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[11]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[7]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[8]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[9]) != TYPE_PACKED_BYTE_ARRAY:
 		return
 	if data[7].size() != sim.pacts.size() or data[8].size() != sim.trust.size() or data[9].size() != sim.offers.size() or typeof(data[6]) != TYPE_PACKED_BYTE_ARRAY or data[6].size() != sim.asteroids.size() or typeof(data[0]) != TYPE_FLOAT or typeof(data[1]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[2]) != TYPE_PACKED_FLOAT32_ARRAY:
 		return
@@ -167,6 +168,8 @@ static func apply_books(sim: GameSim, data: Array) -> void:
 	sim.pacts = data[7]
 	sim.trust = data[8]
 	sim.offers = data[9]
+	Secrets.unpack(sim, ship.side, data[10])
+	Dyson.unpack(sim, data[11])
 	for i: int in sim.asteroids.size():
 		sim.asteroids[i].ore = data[6][i] * ORE_STEP
 	for i: int in sim.captains:
@@ -232,6 +235,9 @@ static func apply_event(sim: GameSim, event: Array) -> void:
 			sim.ships[sim.me].cooldowns[args[1]] = Catalog.WEAPONS[args[1]].cooldown
 		if name == &"game_over":
 			sim.over = true
+		if name == &"revealed":
+			sim.quests = args[0]
+			sim.quest_now = args[1]
 		sim.callv(&"emit_signal", [name] + args)
 
 
@@ -241,7 +247,7 @@ static func _add_helper(sim: GameSim, args: Array) -> void:
 		return
 	if args[3] >= sim.captains or (args[3] >= 0 and not (_planet(sim, args[4]) and _planet(sim, args[5]))):
 		return
-	if args[7] < Rules.Mission.NONE or args[7] > Rules.Mission.MINE or args[8] < Rules.NONE or args[8] >= sim.captains or args[9] < Rules.NONE or args[9] >= Rules.MAX_SHIPS:
+	if args[7] < Rules.Mission.NONE or args[7] > Rules.Mission.BUILD or args[8] < Rules.NONE or args[8] >= sim.captains or args[9] < Rules.NONE or args[9] >= Rules.MAX_SHIPS:
 		return
 	while sim.ships.size() <= id:
 		var gap := ShipState.new()
@@ -287,7 +293,9 @@ static func _in_range(sim: GameSim, name: StringName, args: Array) -> bool:
 		&"trade_done":
 			return args[0] >= 0 and args[0] < sim.ships.size() and _planet(sim, args[1])
 		&"notice":
-			return args[2] in [&"text", &"alert", &"mineral"]
+			return args[2] in [&"text", &"alert", &"mineral", &"energy"]
+		&"revealed":
+			return args[0].size() == Rules.CAPTAINS and args[1].size() == Rules.CAPTAINS and Array(args[0]).all(func(q: int) -> bool: return q >= Rules.NONE and q < Secrets.LIST.size())
 	return true
 
 

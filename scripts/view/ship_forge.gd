@@ -6,6 +6,8 @@ extends RefCounted
 const TRADER: int = 100
 const DRONE: int = 101
 const MINER: int = 102
+## Constructora de la Esfera de Dyson: la misma para todas las razas.
+const BUILDER: int = 103
 ## Caza de flota de la raza `ESCORT + índice`: rasgos de su nave nodriza en un casco pequeño.
 const ESCORT: int = 200
 ## Crucero de batalla que guía la flota de la raza `CRUISER + índice`.
@@ -29,6 +31,7 @@ static var ENGINES: Dictionary[int, PackedVector3Array] = {
 	TRADER: PackedVector3Array([Vector3(-23, -5, 3.5), Vector3(-23, 5, 3.5)]),
 	MINER: PackedVector3Array([Vector3(-17, -6, 3), Vector3(-17, 6, 3)]),
 	DRONE: PackedVector3Array([Vector3(-8, 0, 2.5)]),
+	BUILDER: PackedVector3Array([Vector3(-47, -9, 5), Vector3(-47, 9, 5), Vector3(-41, -27, 4), Vector3(-41, 27, 4)]),
 	ESCORT: PackedVector3Array([Vector3(-13, 0, 3.2)]),
 	ESCORT + 1: PackedVector3Array([Vector3(-13, -3, 2), Vector3(-13, 3, 2)]),
 	ESCORT + 2: PackedVector3Array([Vector3(-12, 0, 2.6)]),
@@ -49,7 +52,7 @@ var _normals: PackedVector3Array = []
 var _colors: PackedColorArray = []
 
 
-## Nave lista para usar. `design`: índice de raza, `ESCORT` o `CRUISER` + raza, `TRADER`, `MINER` o `DRONE`.
+## Nave lista para usar. `design`: índice de raza, `ESCORT` o `CRUISER` + raza, `TRADER`, `MINER`, `BUILDER` o `DRONE`.
 static func build(design: int, accent: Color) -> MeshInstance3D:
 	if not _made.has(design):
 		_made[design] = ShipForge.new()._forge(design)
@@ -109,6 +112,7 @@ func _forge(design: int) -> ArrayMesh:
 		CRUISER + 5: _oolu_cruiser()
 		TRADER: _trader()
 		MINER: _miner()
+		BUILDER: _builder()
 		_: _drone()
 	return _mesh()
 
@@ -436,6 +440,33 @@ func _miner() -> void:
 		_loft([[23, 0.3, 0.3, 0], [15, 2.4, 2.4, 0], [14, 1.4, 1.4, 0]], STRIPE, 8.0 * m, 6)
 		_loft([[-14, 2.6, 2.6, 0], [-17, 2, 2, 0]], DARK, 6.0 * m, 8)
 		_loft([[-16.8, 1.7, 1.7, 0], [-17.8, 1.3, 1.3, 0]], LIGHT, 6.0 * m, 8)
+
+
+## Astillero ancho y sin cañones: cabina al frente, bastidor abierto y pilas de placas a los lados.
+func _builder() -> void:
+	_loft([[46, 3, 2, 1], [40, 8, 4.5, 1], [28, 9, 5.5, 1], [22, 5, 4, 0]], HULL, 0.0, 8)
+	_loft([[43, 3, 1.2, 4.5], [35, 5, 2, 6.5], [31, 3, 1.2, 6.5]], LIGHT, 0.0, 6)
+	_box(Vector3(-6, 0, 0), Vector3(66, 7, 8), DARK)
+	_loft([[-24, 9, 6, 1], [-32, 13, 7.5, 1], [-43, 12, 7, 1]], HULL, 0.0, 8)
+	for x: float in [21.0, -3.0, -27.0]:
+		_box(Vector3(x, 1, 0), Vector3(4, 5, 74), HULL)
+	for m: float in [-1.0, 1.0]:
+		_box(Vector3(-3, 1, 37 * m), Vector3(56, 6, 4), HULL)
+		_box(Vector3(-3, 4.5, 37 * m), Vector3(48, 1.5, 2.5), STRIPE)
+		_loft([[-24, 4, 4, 0], [-38, 5, 5, 0], [-42, 4, 4, 0]], DARK, 27.0 * m, 8)
+		_loft([[-42.5, 4, 4, 0], [-46, 5, 5, 0]], DARK, 9.0 * m, 8)
+		_loft([[-46, 4, 4, 0], [-47.5, 3, 3, 0]], LIGHT, 9.0 * m, 8)
+		# Dos pilas de placas hexagonales por banda, como las que cierran la esfera.
+		for x: float in [9.0, -15.0]:
+			for tier: int in 3:
+				var plate: Array[Vector2] = []
+				for k: int in 6:
+					plate.append(Vector2(x, 20.5) + Vector2.from_angle(TAU * k / 6.0) * 12.0)
+				_plate(plate, m, 3.0 + tier * 3.2, 0.9, STRIPE if tier == 1 else DARK)
+			var top: Array[Vector2] = []
+			for k: int in 6:
+				top.append(Vector2(x, 20.5) + Vector2.from_angle(TAU * k / 6.0) * 7.0)
+			_plate(top, m, 11.2, 0.8, STRIPE)
 
 
 func _drone() -> void:

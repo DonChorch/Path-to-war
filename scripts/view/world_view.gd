@@ -9,6 +9,8 @@ const TRAIL: int = 22
 const CLOAK_SHADER: Shader = preload("res://shaders/cloak.gdshader")
 ## Lado de la distorsión de una mina camuflada, en píxeles.
 const CLOAK_SIZE: float = 76.0
+## Placas de una esfera terminada, contando las de atrás.
+const SPHERE_PANELS: int = 72
 
 var sim: GameSim
 ## Centro de la vista, en unidades de la simulación.
@@ -182,6 +184,9 @@ func _draw() -> void:
 		_discs[p.id].visible = at.length() < reach + 100.0
 		if _discs[p.id].visible:
 			_draw_planet(p, at)
+	for sun: int in sim.suns.size():
+		if to_view(sim.suns[sun]).length() < reach + 260.0:
+			_draw_sun(sun, to_view(sim.suns[sun]))
 	for shot: ShotState in sim.shots:
 		if not cloaked(shot):
 			_draw_shot(shot, to_view(shot.pos))
@@ -190,6 +195,51 @@ func _draw() -> void:
 			_draw_ship(ship, to_view(ship.pos))
 	if goal.is_finite() and sim.ships[sim.me].alive:
 		_draw_goal()
+
+
+## Un sol y los paneles que lo encierran: aparecen de a uno durante la construcción.
+func _draw_sun(sun: int, at: Vector2) -> void:
+	var hot: Color = Palette.color(&"mineral")
+	var side: int = sim.spheres[sun]
+	var closed: float = Dyson.built(sim, sun) if side != Rules.NONE else 0.0
+	var glow: float = 1.0 - 0.55 * closed
+	Fx.halo(self, at, 210.0 + 6.0 * sin(_clock * 0.9), Color(Palette.color(&"rival_e"), 0.55 * glow))
+	Fx.halo(self, at, 120.0, Color(hot, 0.8 * glow))
+	for i: int in 12:
+		var turn: float = TAU * i / 12.0 + _clock * 0.05
+		var length: float = 66.0 + 10.0 * sin(_clock * 0.8 + i * 1.7)
+		draw_primitive(PackedVector2Array([at + Vector2.from_angle(turn - 0.12) * 44.0, at + Vector2.from_angle(turn + 0.12) * 44.0, at + Vector2.from_angle(turn) * length]), PackedColorArray([Color(hot, 0.7), Color(hot, 0.7), Color(hot, 0.0)]), PackedVector2Array())
+	draw_circle(at, 46.0, hot)
+	draw_circle(at, 38.0, hot.lightened(0.45))
+	var theme: Theme = ThemeDB.get_project_theme()
+	var font: Font = theme.get_font(&"font", &"LabelDim")
+	var px: int = theme.get_font_size(&"font_size", &"LabelDim")
+	if side == Rules.NONE:
+		draw_string(font, at + Vector2(-90.0, 100.0), "Sol %s" % Dyson.NAMES[sun], HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, hot)
+		return
+	var tint: Color = Palette.captain(sim.head_of(side))
+	# Placas repartidas sobre una esfera que gira; solo se dibujan las de la cara visible, más chatas hacia el borde.
+	for i: int in ceili(closed * SPHERE_PANELS):
+		var tall: float = 1.0 - 2.0 * (i + 0.5) / SPHERE_PANELS
+		var wide: float = sqrt(1.0 - tall * tall)
+		var turn: float = i * 2.4 + _clock * 0.15
+		var depth: float = wide * sin(turn)
+		if depth < 0.05:
+			continue
+		var spot := Vector2(wide * cos(turn), tall)
+		draw_set_transform(at + spot * 76.0, spot.angle(), Vector2(maxf(depth, 0.2), 1.0))
+		var plate: PackedVector2Array = []
+		for k: int in 7:
+			plate.append(Vector2.from_angle(TAU * k / 6.0) * 14.0)
+		draw_colored_polygon(plate.slice(0, 6), Palette.color(&"hull_dark").lerp(Palette.color(&"hull"), depth * 0.35))
+		draw_polyline(plate, Color(tint, 0.35 + 0.65 * depth), 2.0, true)
+	draw_set_transform(Vector2.ZERO)
+	var left: float = clampf(sim.sphere_hp[sun] / Dyson.toughness(sim), 0.0, 1.0)
+	var bar := Rect2(at + Vector2(-60.0, 106.0), Vector2(120.0, 7.0))
+	draw_rect(bar, Palette.color(&"space", 0.75))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), tint)
+	draw_rect(bar, Color(tint, 0.6), false, 1.0)
+	draw_string(font, at + Vector2(-140.0, 132.0), "Esfera de %s · %s" % [sim.side_title(side), Ui.clock(maxf(Dyson.left(sim, sun), 0.0))], HORIZONTAL_ALIGNMENT_CENTER, 280.0, px, tint)
 
 
 ## Flecha junto a la nave que apunta al objetivo; cerca, un anillo que late.
@@ -327,6 +377,8 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		_draw_beam(ship, at)
 	if ship.slow_t > 0.0:
 		_draw_slowed(at)
+	if ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
+		_draw_builder(at, color)
 	if ship.is_drone:
 		return
 	if ship.id != sim.me:
@@ -345,6 +397,12 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		draw_arc(at, cure, 0.0, TAU, 48, Palette.color(&"energy", 0.6 * (1.0 - cure / 120.0)), 3.0, true)
 	if ship.mining:
 		_draw_beam(ship, at)
+
+
+## Nombre bajo la constructora: es el blanco que todos buscan.
+func _draw_builder(at: Vector2, color: Color) -> void:
+	var theme: Theme = ThemeDB.get_project_theme()
+	draw_string(theme.get_font(&"font", &"LabelDim"), at + Vector2(-70.0, 76.0), "Constructora", HORIZONTAL_ALIGNMENT_CENTER, 140.0, theme.get_font_size(&"font_size", &"LabelDim"), color)
 
 
 ## Frenada por una mina: arcos con púas que se cierran sobre la nave.

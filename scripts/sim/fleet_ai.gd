@@ -5,6 +5,9 @@ extends RefCounted
 
 
 static func tick(sim: GameSim, ship: ShipState, dt: float) -> void:
+	if ship.mission == Rules.Mission.BUILD:
+		_build(sim, ship, dt)
+		return
 	var home: PlanetState = sim.planets[ship.home]
 	if sim.side_of(home) != ship.side:
 		sim.retire(ship)
@@ -23,6 +26,33 @@ static func tick(sim: GameSim, ship: ShipState, dt: float) -> void:
 		_:
 			var prey: ShipState = sim.ships[ship.prey]
 			_engage(sim, ship, prey.pos, sim.lead(ship.pos, prey, Rules.Weapon.TORPEDO), dt)
+
+
+## La constructora va a su sol, aunque pierda el planeta de donde salió. Las escoltas la rodean y disparan a quien se acerque.
+static func _build(sim: GameSim, ship: ShipState, dt: float) -> void:
+	ship.regenerate(dt)
+	ship.think_t = maxf(ship.think_t - dt, 0.0)
+	if ship.flagship == ship.id:
+		if fly(ship, sim.suns[ship.goal], dt):
+			Dyson.arrive(sim, ship)
+		return
+	if not _guided(sim, ship):
+		ship.mission = Rules.Mission.RETURN
+		return
+	var guide: ShipState = sim.ships[ship.flagship]
+	fly(ship, Rules.wrap_pos(guide.pos + Vector2.from_angle(guide.heading + PI / 4.0 + ship.wing * TAU / Rules.FLEET_ESCORTS) * Rules.BUILDER_RING), dt)
+	if ship.think_t > 0.0 or ship.salvo <= 0:
+		return
+	var prey: ShipState = null
+	var best: float = Rules.FLEET_STANDOFF * 2.0
+	for foe: ShipState in sim.ships:
+		var distance: float = Rules.delta(ship.pos, foe.pos).length()
+		if distance < best and foe.alive and not foe.hidden() and sim.at_war(foe.side, ship.side):
+			best = distance
+			prey = foe
+	if prey != null and sim.fire(ship, Rules.Weapon.TORPEDO, sim.lead(ship.pos, prey, Rules.Weapon.TORPEDO)):
+		ship.salvo -= 1
+		ship.think_t = Rules.FLEET_RELOAD
 
 
 static func _guided(sim: GameSim, ship: ShipState) -> bool:
@@ -78,6 +108,8 @@ static func _engage(sim: GameSim, ship: ShipState, center: Vector2, aim: Vector2
 static func fly(ship: ShipState, to: Vector2, dt: float) -> bool:
 	var way: Vector2 = Rules.delta(ship.pos, to)
 	var step: float = Rules.FLEET_NOTCH * ship.race.speed * ship.pace() * Rules.SPEED_UNIT * dt * (Rules.ESCORT_PACE if ship.wing > 0 else 1.0)
+	if ship.mission == Rules.Mission.BUILD:
+		step *= Rules.BUILDER_PACE
 	ship.vel = way.limit_length(step) / dt
 	ship.pos = Rules.wrap_pos(ship.pos + way.limit_length(step))
 	if way.length() > 1.0:

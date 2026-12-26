@@ -11,9 +11,11 @@ enum Item {
 }
 enum Weapon { LASER, TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE }
 ## Encargo de una nave de flota; NONE es cualquier otra nave.
-enum Mission { NONE, DEFEND, ATTACK, RAID, RETURN, MINE }
+enum Mission { NONE, DEFEND, ATTACK, RAID, RETURN, MINE, BUILD }
 enum Difficulty { EASY, NORMAL, HARD }
 enum Pact { ENEMY, NEUTRAL, ALLY }
+## Misiones secretas: ver `Secrets`.
+enum Quest { DOMINION, HUNTER, MAGNATE, NEMESIS, EMPIRE, ADMIRAL, ORE_BARON, ROUTES, SCOURGE }
 
 const NONE: int = -1
 const SECTOR: float = 8192.0
@@ -107,6 +109,8 @@ const FEAR: float = 60.0
 const LEADER_GRUDGE: float = 50.0
 const SHARED_FOE: float = 20.0
 const LAST_FOE: float = 40.0
+## Lo que resta tener una esfera de Dyson en marcha.
+const SPHERE_FEAR: float = 120.0
 const TRUCE_WISH: float = 30.0
 const ALLY_WISH: float = 40.0
 const ALLY_TRUST: float = 20.0
@@ -205,6 +209,46 @@ const INFLUENCE_EDGE: float = 0.3
 ## Créditos por cada misión de `Missions.LIST`.
 const MISSION_PAY: PackedInt32Array = [2000, 3000, 5000, 5000, 15000, 5000, 25000, 60000, 20000]
 
+# Misiones secretas (RULEBOOK §7b).
+## Cantidad de cada `Quest` en partidas de 10, 20 y 40 minutos o sin límite. La de Dominio depende del mapa.
+const QUEST_GOALS: Array[Array] = [
+	[0, 0, 0], [3, 5, 6], [600000, 1000000, 1500000], [3, 4, 5], [15000, 25000, 30000],
+	[1, 2, 2], [75000, 100000, 150000], [200000, 400000, 500000], [2000, 3000, 5000],
+]
+## Parte de los planetas habitados, por tamaño de mapa.
+const DOMINION_SHARE: PackedFloat32Array = [0.5, 0.35, 0.25]
+const DOMINION_HOLD: float = 180.0
+const MAGNATE_HOLD: float = 120.0
+## Parte de los créditos que pierde al morir quien tiene la misión Magnate.
+const MAGNATE_LOSS: float = 0.25
+## Mínimo de naves a cada marcado de Némesis, por duración.
+const NEMESIS_EACH: PackedInt32Array = [1, 1, 2]
+const QUEST_PICK_TIME: float = 30.0
+## Parte cumplida que dispara el aviso anónimo.
+const QUEST_WARNING: float = 0.75
+
+# Esfera de Dyson (RULEBOOK §7c). Los pares son para 20 minutos, y para 40 o sin límite.
+## Soles por tamaño de mapa, y distancia mínima a planetas y rocas.
+const SUNS: PackedInt32Array = [1, 2, 4]
+const SUN_CLEARANCE: float = 2600.0
+const SPHERE_BUILD: PackedFloat32Array = [36.0, 144.0]
+const SPHERE_HOLD: PackedFloat32Array = [120.0, 480.0]
+const SPHERE_HULL: PackedFloat32Array = [160000.0, 240000.0]
+## Precio de cada flota de construcción, por tamaño de mapa.
+const SPHERE_PRICE: Array[Array] = [[600000, 800000, 800000], [600000, 1200000, 2000000]]
+## Parte de su resistencia que repara un refuerzo.
+const SPHERE_REPAIR: float = 0.5
+## Parte del tiempo de construcción que ahorra cada flota que llega durante la obra: 0,5 % de la partida en 20 minutos, 1 % en 40.
+const SPHERE_RUSH: float = 1.0 / 6.0
+## Lo más que quita un golpe a la esfera.
+const SPHERE_MAX_HIT: int = 8000
+## Parte del daño que siente la constructora en viaje; ningún golpe le quita más que esta parte de `SPHERE_MAX_HIT`.
+const BUILDER_ARMOR: float = 0.5
+## Velocidad de la flota de construcción respecto de las otras flotas.
+const BUILDER_PACE: float = 0.2
+## Distancia a la que la acompañan sus escoltas.
+const BUILDER_RING: float = 900.0
+
 const PLANET_TURN: int = 10
 const TAX_TURN: int = 60
 const SCORE_PER_PLANET: float = 2000.0
@@ -249,6 +293,11 @@ static func pod_capacity(pods: int) -> int:
 static func cruise_notch(energy_pods: int, shielded: bool) -> float:
 	var notch: float = BASE_NOTCH + energy_pods
 	return minf(notch, SHIELDED_NOTCH) if shielded else notch
+
+
+## 0 en partidas de hasta 10 minutos, 1 hasta 20 y 2 en las más largas o sin límite.
+static func length_tier(minutes: int) -> int:
+	return 2 if minutes <= 0 or minutes > 20 else int(minutes > 10)
 
 
 static func ore_price(resources: float) -> int:

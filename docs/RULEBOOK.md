@@ -77,6 +77,23 @@ Cada par de bandos tiene un trato. Se empieza en guerra.
 - Cae la facción sin capitanes o sin planetas afines; sus planetas quedan disponibles. La partida termina si no queda ninguna persona en pie, queda una sola facción o las dos últimas son aliadas. Con límite de tiempo gana la mayor puntuación.
 - Puntuación = Σ población + Σ desarrollo/4 + 2.000 por planeta afín.
 - Recompensa por destruir a un capitán: 500.000 si su facción va primera en puntuación, 100.000 si no. Se cobra por cada nave perdida.
+- También gana quien cumple su misión secreta (§7b) o retiene una Esfera de Dyson (§7c).
+
+## 7b. Misiones secretas (M, ADR-37)
+Diseño y mediciones en `VICTORIA.md`; cantidades en `rules.gd` (`QUEST_*`).
+- Dos al azar por bando, distintas y posibles; elige el capitán que lo encabeza. A los 30 s queda la primera.
+- Dominio: 50, 35 o 25 % de los planetas habitados según el mapa, durante 3 min. Magnate: créditos de un solo capitán, durante 2 min; al morir pierde un cuarto, solo quien tiene esa misión.
+- Las demás se cumplen al llegar a la cantidad. En alianza, esas cantidades se multiplican por los capitanes del bando.
+- Némesis pide un mínimo a cada marcado. Un marcado eliminado lo da por cumplido; si caen los dos, toca otro rival.
+- Al 75 %, un aviso sin nombre para todos, una vez por bando.
+
+## 7c. Esfera de Dyson (M, ADR-38)
+- Solo en partidas de 20 min, 40 min o sin límite. Soles: 1, 2 o 4 según el mapa. Una esfera por bando y una por sol.
+- La manda un planeta que pueda lanzar flotas (§8d), sin orbitarlo ni contar en el límite de flotas: 1 constructora sin armas y 4 escoltas, a un quinto de la velocidad de una flota.
+- Resistencia de la constructora y de la esfera: 160.000 (20 min) o 240.000. Un golpe quita como mucho 8.000 a la esfera. La constructora en viaje siente la mitad: como mucho 4.000. La esfera empieza con lo que le quede a la constructora.
+- Construcción de 36 s o 2 min 24 s; después, retención de 2 u 8 min. En cero, gana.
+- Cada flota propia que llega después repara la mitad de su resistencia. Si llega durante la obra, además ahorra un sexto de la construcción: 6 s o 24 s (0,5 % o 1 % de la partida). Nunca acorta la retención.
+- Los disparos no hacen retroceder el reloj.
 
 ## 8. IA (M, ADR-04)
 Los rivales usan las mismas órdenes, costes y límites que el jugador.
@@ -171,6 +188,7 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 | `notice(captain, text, kind)` | aviso para ese capitán, o para todos con `Rules.NONE` |
 | `launched(shot)`, `shot_ended(id)` | nace o termina un proyectil |
 | `helper_added(ship_id)` | dron, carguero o nave de flota nueva |
+| `revealed(chosen, progress)` | justo antes del final: misión y progreso de cada bando |
 | `game_over(winner_side, reason)` | fin de partida |
 
 ## 10. Decisiones (ADR)
@@ -214,3 +232,5 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-34 (2026-12-26) Rivales para el final de partida.** A pedido. Los agresivos atacaban con 2 escudos y quedaban fuera pronto; ganaba casi siempre el Mercader, que no pelea. Medido entre bots, 30 partidas por caso: con cinco rivales la primera caída pasó del minuto 10,6 al 14,2 y el Mercader de ganar 28 a 24; con tres, en semillas distintas de las usadas para elegir los valores, casi no cambió (13,8 a 14,9, y 24 victorias en los dos casos). La ventaja del Mercader sigue abierta. No cambia mensajes ni reglas que calcule el invitado: `Net.VERSION` sigue en 11.
 - **ADR-35 (2026-12-26) Ajuste del combate.** A pedido. `Balance` multiplica 16 números del combate (de ×0,1 a ×3): daño de cada arma, recarga, casco y escudos de las naves, y escudos y láser de planetas y estaciones. Se mueve en Pausa → Balance del combate, solo corriendo desde el proyecto y en partidas de un jugador; en red, en las pruebas y en el juego publicado siempre es ×1. Se guarda en los ajustes del equipo, no en la partida guardada. Un valor que convenza se pasa a `rules.gd` o al `.tres` y aquí.
 - **ADR-36 (2026-12-26) Minas que frenan y se destruyen.** A pedido; en el original solo dañan. Destruirla la hace estallar en su sitio en vez de borrarla: premia dispararle de lejos y permite usarla como trampa. Sube `Net.VERSION` a 12 porque el freno cambia el vuelo que predice el invitado.
+- **ADR-37 (2026-12-26) Misiones secretas.** A pedido. El anfitrión manda a cada invitado solo la de su bando y las revela al final; el reparto no sale de la semilla si juega más de una persona, para que nadie pueda deducirlo. Las partidas guardadas de antes cargan sin misiones. En alianza se multiplica por capitanes porque un bando de cinco cumplía en minutos. Entra en `Net.VERSION` 13.
+- **ADR-38 (2026-12-26) Esfera de Dyson.** A pedido. Un objetivo a la vista de todos para cerrar la partida. El tope por golpe evita que caiga por unas pocas bombas de neutrones. A pedido, la constructora siente la mitad del daño, porque es cara, y cada llegada durante la obra la acorta; el ahorro se duplica en 40 min, igual que la construcción. Entra en `Net.VERSION` 13.

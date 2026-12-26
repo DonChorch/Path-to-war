@@ -5,7 +5,7 @@ extends Control
 const LOGO: Texture2D = preload("res://resources/brand/logo.svg")
 ## Ícono, título y explicación corta.
 const HELP: Array[Array] = [
-	[&"target", "Objetivo", "Queda en pie, o suma más puntos al acabar el tiempo. Una facción cae sin naves o sin planetas."],
+	[&"target", "Objetivo", "Queda en pie, suma más puntos, cumple tu misión secreta o termina una Esfera de Dyson."],
 	[&"mining", "Mina", "Planetas vacíos y asteroides. Vende donde escasee el mineral."],
 	[&"affinity", "Gana planetas", "Mejora uno indeciso hasta que se una a ti."],
 	[&"colonists", "Coloniza", "Junta 200 colonos orbitando un planeta tuyo y déjalos en uno vacío."],
@@ -14,7 +14,7 @@ const HELP: Array[Array] = [
 	[&"fleets", "Ataca", "Con todo sobre 50 % y 2.000 habitantes, un planeta lanza flotas."],
 	[&"mine", "Cuidado", "Un remolino es una mina camuflada: te frena. Dispárale de lejos."],
 ]
-const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Esc pausa y guardar · clic en el radar: piloto automático"
+const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T comunicaciones · Esc pausa y guardar\nclic en el radar: piloto automático"
 
 static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5]}
 

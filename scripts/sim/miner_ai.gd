@@ -89,6 +89,7 @@ static func tick(sim: GameSim, ship: ShipState, dt: float) -> void:
 		ship.route_to = Rules.NONE
 		if FleetAI.fly(ship, home.pos, dt):
 			home.resources = minf(home.resources + ship.cargo, Rules.MAX_RESOURCES)
+			Secrets.add(sim, ship.side, Rules.Quest.ORE_BARON, ship.cargo)
 			sim.retire(ship)
 		return
 	var center: Vector2 = rock.pos if rock != null else world.pos

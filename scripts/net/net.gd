@@ -11,7 +11,7 @@ signal port_opened(address: String, error: String)
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 12
+const VERSION: int = 13
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "pathtowar"
 const INVITE: String = "PATHTOWAR:"
@@ -559,6 +559,8 @@ static func own_addresses() -> PackedStringArray:
 func attach(sim: GameSim) -> void:
 	_sim = sim
 	if not hosting:
+		# La suya la manda el anfitrión; las ajenas no llegan hasta el final.
+		Secrets.clear(sim)
 		_loaded.rpc_id(1)
 		return
 	for name_: StringName in NetSync.SIGNALS:

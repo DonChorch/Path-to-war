@@ -56,6 +56,8 @@ static func design_of(ship: ShipState) -> int:
 		return ShipForge.TRADER
 	if ship.mission == Rules.Mission.MINE:
 		return ShipForge.MINER
+	if ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
+		return ShipForge.BUILDER
 	if ship.mission != Rules.Mission.NONE:
 		return (ShipForge.CRUISER if ship.flagship == ship.id else ShipForge.ESCORT) + Catalog.RACES.find(ship.race)
 	return ShipForge.DRONE if ship.is_drone else Catalog.RACES.find(ship.race)

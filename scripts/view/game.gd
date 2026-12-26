@@ -94,6 +94,11 @@ func _ready() -> void:
 	hud.orbit.wanted.connect(command)
 	hud.orbit.left.connect(_toggle_orbit)
 	hud.diplomacy.wanted.connect(command)
+	hud.comms.wanted.connect(command)
+	# En la práctica no tapa la primera misión: ahí se abre con T.
+	if not resumed and sim.mission < 0:
+		hud.comms.refresh()
+		hud.comms.show()
 	hud.notify("Partida cargada." if resumed else "Tu base es %s. Mina, comercia y gana planetas." % sim.planets[player.home].title, &"text")
 	if _net != null:
 		_net.answered.connect(_on_answered)
@@ -199,6 +204,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hud.diplomacy.visible and not paused:
 			hud.diplomacy.toggle()
 			get_viewport().gui_release_focus()
+		elif hud.comms.visible and not paused:
+			hud.comms.toggle()
 		elif get_viewport().gui_get_focus_owner() != null and not paused:
 			get_viewport().gui_release_focus()
 		elif not sim.over and not _options.visible and not (_saves != null and _saves.visible):
@@ -212,6 +219,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		hud.diplomacy.toggle()
 		if not hud.diplomacy.visible:
 			get_viewport().gui_release_focus()
+	elif event.is_action_pressed(&"comms"):
+		hud.comms.toggle()
 	elif event.is_action_pressed(&"shields"):
 		command(&"shields", [], &"click")
 	elif event.is_action_pressed(&"stealth"):
@@ -243,6 +252,8 @@ func _on_answered(done: bool, sound: StringName) -> void:
 		fx.blast(player.pos, 90.0, Palette.color(&"shield"))
 	hud.orbit.refresh_soon()
 	hud.diplomacy.refresh()
+	if hud.comms.visible:
+		hud.comms.refresh()
 
 
 func _toggle_orbit() -> void:
@@ -482,6 +493,9 @@ func _on_game_over(winner: int, reason: String) -> void:
 		var line: Label = Ui.label("%s: %s puntos, %s" % ["Tú" if side == player.side and sim.sides == sim.captains else ("Tu equipo" if side == player.side else Hud.captain_name(sim, sim.head_of(side))), Ui.number(sim.score(side)), Hud.planets_text(sim.count_planets(side))])
 		line.modulate = Palette.captain(sim.head_of(side))
 		column.add_child(line)
+		var quest: int = sim.quests[side]
+		if quest != Rules.NONE:
+			column.add_child(Ui.label("      Misión: %s, %s" % [Secrets.LIST[quest]["title"], CommsPanel.progress_text(sim.quest_now[side], Secrets.goal(sim, side, quest))], &"LabelDim"))
 	var again: Button = Ui.button("Repetir mapa", restart) if _net == null else Ui.button("Volver a la sala", _to_menu)
 	column.add_child(again)
 	column.add_child(Ui.button("Menú principal" if _net == null else "Desconectarse", leave))

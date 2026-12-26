@@ -76,6 +76,13 @@ func to_map(pos: Vector2) -> Vector2:
 	return pos / Rules.world * size
 
 
+func _sun_near(point: Vector2) -> int:
+	for sun: int in sim.suns.size():
+		if to_map(sim.suns[sun]).distance_to(point) < SNAP:
+			return sun
+	return Rules.NONE
+
+
 func _planet_near(point: Vector2) -> int:
 	var best: float = SNAP
 	var found: int = Rules.NONE
@@ -92,7 +99,10 @@ func _gui_input(event: InputEvent) -> void:
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		var planet: int = _planet_near(click.position)
 		var goal: Vector2 = sim.planets[planet].pos if planet >= 0 else click.position / size * Rules.world
-		if planet < 0:
+		var sun: int = _sun_near(click.position)
+		if planet < 0 and sun >= 0:
+			goal = sim.suns[sun]
+		elif planet < 0:
 			for rock: AsteroidState in sim.asteroids:
 				if to_map(rock.pos).distance_to(click.position) < 3.0:
 					goal = rock.pos
@@ -103,7 +113,11 @@ func _gui_input(event: InputEvent) -> void:
 func _get_tooltip(at: Vector2) -> String:
 	var id: int = _planet_near(at)
 	if id < 0:
-		return ""
+		var sun: int = _sun_near(at)
+		if sun < 0:
+			return ""
+		var side: int = sim.spheres[sun]
+		return "Sol %s: %s" % [Dyson.NAMES[sun], "sin esfera" if side == Rules.NONE else "esfera de %s, gana en %s" % [sim.side_title(side), Ui.clock(maxf(Dyson.left(sim, sun), 0.0))]]
 	var p: PlanetState = sim.planets[id]
 	if not _known(p):
 		return "%s: sin explorar" % p.title
@@ -136,6 +150,16 @@ func _draw() -> void:
 			WorldView.draw_emblem(self, at, 4.5, sim.owner_of(p), sim.head_of(sim.side_of(p)))
 		if p.distress and p.visited & 1 << sim.me:
 			draw_arc(at, 7.0, 0.0, TAU, 16, Palette.color(&"alert", 0.8), 1.0, true)
+	for sun: int in sim.suns.size():
+		var at: Vector2 = to_map(sim.suns[sun])
+		for ray: int in 4:
+			var way: Vector2 = Vector2.from_angle(ray * PI / 4.0) * 7.0
+			draw_line(at - way, at + way, Palette.color(&"mineral", 0.8), 1.0, true)
+		draw_circle(at, 3.5, Palette.color(&"mineral"))
+		if sim.spheres[sun] != Rules.NONE:
+			var beat: float = fposmod(sim.time, 1.0)
+			draw_arc(at, 8.0, 0.0, TAU, 24, Palette.captain(sim.head_of(sim.spheres[sun])), 2.0, true)
+			draw_arc(at, 8.0 + 12.0 * beat, 0.0, TAU, 24, Palette.color(&"alert", 1.0 - beat), 1.5, true)
 	for id: int in _pings:
 		var age: float = fposmod(_pings[id], 1.0)
 		draw_arc(to_map(sim.planets[id].pos), 5.0 + 16.0 * (1.0 - age), 0.0, TAU, 24, Palette.color(&"alert", age), 2.0, true)
@@ -154,6 +178,8 @@ func _draw() -> void:
 		elif ship.alive and ship.mission != Rules.Mission.NONE:
 			var bow: Vector2 = Vector2.from_angle(ship.heading) * (5.5 if ship.flagship == ship.id else 2.8)
 			draw_colored_polygon(PackedVector2Array([to_map(ship.pos) + bow, to_map(ship.pos) + bow.rotated(2.4), to_map(ship.pos) + bow.rotated(-2.4)]), Palette.captain(sim.head_of(ship.side)))
+			if ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
+				draw_arc(to_map(ship.pos), 8.0, 0.0, TAU, 20, Palette.color(&"alert"), 1.5, true)
 	for i: int in sim.captains:
 		var ship: ShipState = sim.ships[i]
 		if ship.alive and me.sees(ship):

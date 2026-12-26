@@ -4,8 +4,8 @@ extends RefCounted
 ## Usa las mismas órdenes públicas que el jugador: no hace trampas.
 
 enum Style { CORSAIR, MERCHANT, SETTLER }
-enum State { IDLE, TRAVEL, MINE, FIGHT, BOMB }
-enum Goal { MINE, SELL, SHOP, REFUEL, INVEST, COLONIZE, BOMB, HUNT }
+enum State { IDLE, TRAVEL, MINE, FIGHT, BOMB, SIEGE }
+enum Goal { MINE, SELL, SHOP, REFUEL, INVEST, COLONIZE, BOMB, HUNT, SIEGE }
 
 ## fight: daño acumulado que tolera antes de responder. hunt/bomb: probabilidad de buscar pelea.
 ## invest: fracción de créditos que invierte por visita. rest: segundos entre decisiones.
@@ -37,6 +37,17 @@ const LATE_ANGER: float = 0.15
 ## El que va primero cuenta como si estuviera a esta fracción de la distancia.
 const LEADER_LURE: float = 0.4
 const HOPELESS: float = 1e18
+## Con una misión de pelea, probabilidad de cazar o bombardear. Sus marcados cuentan como si estuvieran a esta fracción.
+const QUEST_ANGER: float = 0.4
+const MARK_LURE: float = 0.3
+## Un capitán de cada tantos ahorra para la esfera, desde este segundo.
+const DREAMERS: int = 2
+const SAVE_START: float = 300.0
+## Probabilidad de atacar una esfera ajena mientras se construye; cerrada, van siempre.
+const SIEGE_CHANCE: float = 0.6
+## Hasta dónde vigila su propia esfera, y con qué resistencia le manda refuerzos.
+const GUARD_RANGE: float = 9000.0
+const REPAIR_BELOW: float = 0.5
 const FIGHT_TIME: float = 60.0
 const STANDOFF: float = 2200.0
 
@@ -79,6 +90,8 @@ func think(sim: GameSim, dt: float) -> void:
 			_fight(sim, dt)
 		State.BOMB:
 			_bomb(sim)
+		State.SIEGE:
+			_siege(sim)
 
 
 func low_energy() -> bool:
@@ -98,17 +111,20 @@ func _react(sim: GameSim) -> void:
 
 func _choose(sim: GameSim) -> void:
 	var traits: Dictionary = TRAITS[style]
+	_send_builders(sim)
 	if low_energy():
 		_go(sim, Goal.REFUEL)
+	elif _ready_for_war(sim) and (_guard(sim) or _start_siege(sim)):
+		return
 	elif _ready_for_war(sim) and sim.rng.randf() < _anger(sim, "hunt"):
 		_go(sim, Goal.HUNT)
 	elif _ready_for_war(sim) and sim.rng.randf() < _anger(sim, "bomb"):
 		_go(sim, Goal.BOMB)
 	elif _wish(sim) != Rules.NONE and _go(sim, Goal.SHOP):
 		return
-	elif ship.colonists >= int(traits["colony"]) and _go(sim, Goal.COLONIZE):
+	elif ship.colonists >= (Rules.MIN_COLONY if _quest(sim) in [Rules.Quest.DOMINION, Rules.Quest.EMPIRE] else int(traits["colony"])) and _go(sim, Goal.COLONIZE):
 		return
-	elif ship.credits >= 60000 and _go(sim, Goal.INVEST):
+	elif ship.credits >= 60000 and not _saving(sim) and _go(sim, Goal.INVEST):
 		return
 	elif ship.cargo >= ship.max_cargo() * 0.9:
 		_go(sim, Goal.SELL)
@@ -118,7 +134,87 @@ func _choose(sim: GameSim) -> void:
 
 ## Probabilidad de buscar pelea: la de su carácter, o la del final de partida si es mayor.
 func _anger(sim: GameSim, trait_name: String) -> float:
-	return maxf(float(TRAITS[style][trait_name]), LATE_ANGER * clampf(inverse_lerp(LATE_START, LATE_FULL, sim.time), 0.0, 1.0))
+	var called: bool = _quest(sim) == Rules.Quest.SCOURGE if trait_name == "bomb" else _quest(sim) in [Rules.Quest.HUNTER, Rules.Quest.NEMESIS]
+	return maxf(maxf(float(TRAITS[style][trait_name]), QUEST_ANGER * float(called)), LATE_ANGER * clampf(inverse_lerp(LATE_START, LATE_FULL, sim.time), 0.0, 1.0))
+
+
+func _quest(sim: GameSim) -> int:
+	return sim.quests[ship.side]
+
+
+## ¿Aspira a la esfera? Se decide por la semilla, sin gastar azar de la partida.
+func _dreams(sim: GameSim) -> bool:
+	return not sim.suns.is_empty() and _quest(sim) != Rules.Quest.MAGNATE and posmod(sim.config.seed_value + ship.id, DREAMERS) == 0
+
+
+## Guarda los créditos: para la esfera, si puede construirla, o porque retenerlos es su misión.
+func _saving(sim: GameSim) -> bool:
+	if _quest(sim) == Rules.Quest.MAGNATE:
+		return ship.credits >= Secrets.goal(sim, ship.side, Rules.Quest.MAGNATE) * 0.2
+	return sim.time >= SAVE_START and _dreams(sim) and _in_time(sim) and sim.spheres.find(ship.side) == Rules.NONE and sim.planets.any(func(p: PlanetState) -> bool: return sim.side_of(p) == ship.side and sim.can_attack(p))
+
+
+## ¿Llegaría a terminar una esfera antes del final?
+func _in_time(sim: GameSim) -> bool:
+	var needed: float = Rules.SPHERE_BUILD[Dyson._tier(sim)] + Rules.SPHERE_HOLD[Dyson._tier(sim)] + 60.0
+	return sim.config.minutes == 0 or sim.time + needed < sim.config.minutes * 60.0
+
+
+## Manda la flota de construcción al sol libre más cercano, o refuerzos si la esfera está dañada.
+func _send_builders(sim: GameSim) -> void:
+	if not _dreams(sim) or ship.credits < Dyson.price(sim):
+		return
+	var own: int = sim.spheres.find(ship.side)
+	if own == Rules.NONE and (not _in_time(sim) or Dyson.sun_of(sim, ship.side) != Rules.NONE):
+		return
+	if own != Rules.NONE and sim.sphere_hp[own] > Dyson.toughness(sim) * REPAIR_BELOW:
+		return
+	var best: float = HOPELESS
+	var from: int = Rules.NONE
+	var to: int = Rules.NONE
+	for p: PlanetState in Dyson.yards(sim, ship):
+		for sun: int in sim.suns.size():
+			var distance: float = Rules.delta(p.pos, sim.suns[sun]).length()
+			if distance < best and Dyson.open_to(sim, ship.side, sun):
+				best = distance
+				from = p.id
+				to = sun
+	Dyson.launch(sim, ship, from, to)
+
+
+## Sale contra el capitán enemigo que ronda su esfera.
+func _guard(sim: GameSim) -> bool:
+	var own: int = sim.spheres.find(ship.side)
+	if own == Rules.NONE:
+		return false
+	for i: int in sim.captains:
+		var foe: ShipState = sim.ships[i]
+		if foe.alive and sim.at_war(foe.side, ship.side) and ship.sees(foe) and Rules.delta(foe.pos, sim.suns[own]).length() < GUARD_RANGE:
+			_hunt(i)
+			return true
+	return false
+
+
+## Va contra la esfera enemiga más avanzada.
+func _start_siege(sim: GameSim) -> bool:
+	var found: int = Rules.NONE
+	for sun: int in sim.suns.size():
+		if sim.at_war(sim.spheres[sun], ship.side) and sim.spheres[sun] != Rules.NONE and (found == Rules.NONE or sim.sphere_t[sun] > sim.sphere_t[found]):
+			found = sun
+	if found == Rules.NONE or (Dyson.built(sim, found) < 1.0 and sim.rng.randf() >= SIEGE_CHANCE):
+		return false
+	target = found
+	goal = Goal.SIEGE
+	state = State.SIEGE
+	_clock = FIGHT_TIME
+	return true
+
+
+func _siege(sim: GameSim) -> void:
+	if _clock <= 0.0 or sim.spheres[target] == Rules.NONE or not sim.at_war(sim.spheres[target], ship.side):
+		_rest(sim)
+		return
+	_bombard(sim, sim.suns[target])
 
 
 ## Armado y pasado el margen inicial de paz.
@@ -224,16 +320,19 @@ func _arrive(sim: GameSim, p: PlanetState) -> void:
 			sim.colonize(ship, ship.colonists)
 	# En cualquier parada aprovecha para vender y abrir una ruta.
 	sim.sell_ore(ship)
-	if ship.credits >= Rules.ROUTE_COST * 3 and sim.side_of(p) == ship.side and sim.routes_of(ship.id).size() < int(TRAITS[style]["routes"]):
+	var routes: int = Rules.MAX_ROUTES if _quest(sim) == Rules.Quest.ROUTES else int(TRAITS[style]["routes"])
+	if ship.credits >= Rules.ROUTE_COST * 3 and sim.side_of(p) == ship.side and sim.routes_of(ship.id).size() < routes:
 		_open_route(sim, p)
-	if sim.time >= PEACE[sim.config.difficulty] and sim.fleet_ready(ship) and ship.credits >= sim.fleet_cost(p) * 1.5 and sim.rng.randf() < float(TRAITS[style]["fleet"]):
+	var chance: float = 1.0 if _quest(sim) == Rules.Quest.ADMIRAL else (0.0 if _saving(sim) else float(TRAITS[style]["fleet"]))
+	if sim.time >= PEACE[sim.config.difficulty] and sim.fleet_ready(ship) and ship.credits >= sim.fleet_cost(p) * 1.5 and sim.rng.randf() < chance:
 		_send_fleet(sim)
 	_rest(sim)
 
 
 ## Corta rutas o bombardea el planeta rival más fácil, a cara o cruz.
 func _send_fleet(sim: GameSim) -> void:
-	if sim.rng.randf() < 0.5:
+	var admiral: bool = _quest(sim) == Rules.Quest.ADMIRAL
+	if not admiral and sim.rng.randf() < 0.5:
 		var first: int = sim.rng.randi_range(0, sim.sides - 1)
 		for i: int in sim.sides:
 			if sim.raid_routes(ship, (first + i) % sim.sides):
@@ -242,7 +341,8 @@ func _send_fleet(sim: GameSim) -> void:
 	var found: int = Rules.NONE
 	for p: PlanetState in sim.planets:
 		var side: int = sim.side_of(p)
-		var cost: float = Rules.delta(ship.pos, p.pos).length() + p.shields * 6000.0
+		# El almirante busca los que su flota puede vaciar de una vez.
+		var cost: float = Rules.delta(ship.pos, p.pos).length() * (0.1 if admiral else 1.0) + p.shields * 6000.0 + p.population * float(admiral) * 4.0
 		if side != Rules.NONE and sim.at_war(side, ship.side) and cost < best:
 			best = cost
 			found = p.id
@@ -270,7 +370,10 @@ func _shop(sim: GameSim, p: PlanetState) -> void:
 
 func _improve(sim: GameSim, p: PlanetState) -> void:
 	var budget: int = int(ship.credits * float(TRAITS[style]["invest"])) + 5000
-	for category: int in INVEST_ORDER:
+	var order: PackedInt32Array = INVEST_ORDER
+	if _quest(sim) == Rules.Quest.EMPIRE:
+		order = [Rules.Cat.FARMING] + Array(INVEST_ORDER)
+	for category: int in order:
 		budget -= sim.invest(ship, category, budget)
 		if budget <= 0:
 			return
@@ -291,7 +394,10 @@ func _nearest_foe(sim: GameSim) -> int:
 	for i: int in sim.ships.size():
 		var foe: ShipState = sim.ships[i]
 		var distance: float = Rules.delta(ship.pos, foe.pos).length() * (LEADER_LURE if foe.side == first else 1.0)
-		if not sim.at_war(foe.side, ship.side) or (foe.is_drone and foe.trader_of == Rules.NONE) or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
+		if _quest(sim) == Rules.Quest.NEMESIS and i in [sim.marks[ship.side * 2], sim.marks[ship.side * 2 + 1]]:
+			distance *= MARK_LURE
+		var builder: bool = foe.mission == Rules.Mission.BUILD and foe.flagship == i
+		if not sim.at_war(foe.side, ship.side) or (foe.is_drone and foe.trader_of == Rules.NONE and not builder) or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
 			continue
 		if foe.alive and ship.sees(foe) and distance < best:
 			best = distance
@@ -331,11 +437,16 @@ func _bomb(sim: GameSim) -> void:
 	if _clock <= 0.0 or not sim.hostile_to(ship, p) or ship.inv[Rules.Item.TORPEDO] < 3:
 		_rest(sim)
 		return
-	ship.steer_to(p.pos, STANDOFF)
-	if Rules.delta(ship.pos, p.pos).length() < Rules.AIM_RANGE * 0.6:
+	_bombard(sim, p.pos)
+
+
+## Rodea un blanco fijo y le tira lo más pesado que lleve.
+func _bombard(sim: GameSim, at: Vector2) -> void:
+	ship.steer_to(at, STANDOFF)
+	if Rules.delta(ship.pos, at).length() < Rules.AIM_RANGE * 0.6:
 		for weapon: int in [Rules.Weapon.NEUTRON, Rules.Weapon.PLASMA, Rules.Weapon.TORPEDO]:
 			if ship.inv[Catalog.WEAPONS[weapon].ammo] > 0:
-				sim.fire(ship, weapon, p.pos)
+				sim.fire(ship, weapon, at)
 				return
 
 
