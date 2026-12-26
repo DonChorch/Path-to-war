@@ -9,6 +9,7 @@ var _pid: int = -1
 var _from: Vector2
 var _reason: String = ""
 var _busy: bool = true
+var _big: bool = false
 
 
 func _begin() -> void:
@@ -35,6 +36,7 @@ func _begin() -> void:
 		if problem != "":
 			_finish(problem)
 			return
+		root.multiplayer.peer_packet.connect(func(_from_id: int, packet: PackedByteArray) -> void: _big = _big or packet == _biggest())
 		Net.link.closed.connect(func(reason: String) -> void: _reason = reason)
 	_busy = false
 
@@ -44,7 +46,7 @@ func _process(dt: float) -> bool:
 		_begin()
 	_time += dt
 	if _time > 75.0:
-		_finish("tiempo agotado en el paso %d %s" % [_step, _reason])
+		_finish("tiempo agotado en el paso %d, mensaje grande: %s. %s" % [_step, _big, _reason])
 	if _busy:
 		return false
 	if _role == "host":
@@ -62,6 +64,9 @@ func _host_turn() -> void:
 		_step = 1
 	elif _step == 1 and game != null and game.sim != null and Net.link.players[1]["loaded"] and game.sim.time > 1.0:
 		_from = game.sim.ships[1].pos
+		# El mayor estado de flota posible, en un solo mensaje no confiable.
+		for _i: int in 10:
+			root.multiplayer.send_bytes(_biggest(), Net.link.players[1]["peer"], MultiplayerPeer.TRANSFER_MODE_UNRELIABLE)
 		_step = 2
 	elif _step == 2 and Rules.delta(_from, game.sim.ships[1].pos).length() > 1500.0:
 		print("EPIC el invitado vuela y el anfitrión lo ve a los %.1f s" % _time)
@@ -79,9 +84,15 @@ func _guest_turn() -> void:
 		_from = game.sim.ships[1].pos
 		_step = 1
 	elif _step == 1:
-		if Rules.delta(_from, game.sim.ships[1].pos).length() > 4000.0:
+		if Rules.delta(_from, game.sim.ships[1].pos).length() > 4000.0 and _big:
 			Net.link.leave()
 			_finish("")
+
+
+func _biggest() -> PackedByteArray:
+	var bytes: PackedByteArray = []
+	bytes.resize(22 * Rules.CAPTAINS + 12 * (Rules.MAX_SHIPS - Rules.CAPTAINS))
+	return bytes
 
 
 func _finish(problem: String) -> void:

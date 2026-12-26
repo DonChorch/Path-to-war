@@ -11,7 +11,7 @@ signal port_opened(address: String, error: String)
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 4
+const VERSION: int = 5
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "warpath"
 const INVITE: String = "PATHTOWAR:"
@@ -50,6 +50,9 @@ var _orders: Dictionary[int, int] = {}
 var _fast: float = 0.0
 var _slow: float = 0.0
 var _turn: int = 0
+## Número del último mensaje rápido enviado y del último aplicado: los atrasados se descartan.
+var _count: int = 0
+var _seen: int = 0
 var _second: float = 0.0
 var _waited: float = 0.0
 var _router: UPNP
@@ -448,6 +451,7 @@ func _enter(config: MatchConfig, my_seat: int) -> void:
 	_sim = null
 	_events.clear()
 	_inputs.clear()
+	_seen = 0
 	_waited = 0.0
 	GameScreen.next_config = config
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
@@ -627,8 +631,9 @@ func broadcast(dt: float) -> void:
 	if _fast >= FAST:
 		_fast = 0.0
 		var fleet: PackedByteArray = NetSync.pack_fleet(_sim)
+		_count += 1
 		for who: int in _present():
-			_move.rpc_id(players[who]["peer"], fleet)
+			_move.rpc_id(players[who]["peer"], _count, fleet)
 	if _slow >= SLOW:
 		_slow = 0.0
 		_turn = (_turn + 1) % 4
@@ -667,9 +672,10 @@ func _receive(events: Array) -> void:
 				NetSync.apply_event(_sim, event)
 
 
-@rpc("authority", "unreliable_ordered", "call_remote", 1)
-func _move(fleet: PackedByteArray) -> void:
-	if _sim != null:
+@rpc("authority", "unreliable", "call_remote", 1)
+func _move(count: int, fleet: PackedByteArray) -> void:
+	if _sim != null and count > _seen:
+		_seen = count
 		NetSync.apply_fleet(_sim, fleet)
 
 
@@ -688,14 +694,15 @@ func send_input(ship: ShipState, trigger: bool, weapon: int, aim: Vector2, dt: f
 	_fast += dt
 	if _fast >= 0.033:
 		_fast = 0.0
-		_steer.rpc_id(1, ship.thrust, ship.heading, ship.boost, trigger, weapon, aim)
+		_count += 1
+		_steer.rpc_id(1, _count, ship.thrust, ship.heading, ship.boost, trigger, weapon, aim)
 
 
-@rpc("any_peer", "unreliable_ordered", "call_remote", 1)
-func _steer(thrust: Vector2, heading: float, boost: bool, trigger: bool, weapon: int, aim: Vector2) -> void:
+@rpc("any_peer", "unreliable", "call_remote", 1)
+func _steer(count: int, thrust: Vector2, heading: float, boost: bool, trigger: bool, weapon: int, aim: Vector2) -> void:
 	var who: int = _seat_of(multiplayer.get_remote_sender_id())
-	if hosting and in_match and _sim != null and who >= 1 and players[who]["loaded"] and thrust.is_finite() and is_finite(heading) and aim.is_finite():
-		_inputs[who] = {"thrust": thrust.limit_length(1.0), "heading": heading, "boost": boost, "trigger": trigger, "weapon": weapon, "aim": aim, "age": 0.0}
+	if hosting and in_match and _sim != null and who >= 1 and players[who]["loaded"] and thrust.is_finite() and is_finite(heading) and aim.is_finite() and count > _inputs.get(who, {}).get("count", 0):
+		_inputs[who] = {"thrust": thrust.limit_length(1.0), "heading": heading, "boost": boost, "trigger": trigger, "weapon": weapon, "aim": aim, "age": 0.0, "count": count}
 
 
 func send_order(name_: StringName, args: Array, sound: StringName) -> void:
