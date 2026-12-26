@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RaceDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/race_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Syndar"
+summary = "Máquinas que sobrevivieron a sus creadores."
+speed = 1.2
+growth = 0.75

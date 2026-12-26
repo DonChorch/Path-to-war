@@ -1,5 +1,5 @@
 # Path to War
-Remake en Godot 4.7 (GDScript tipado) de un clásico de 1994: conquista espacial en tiempo real contra hasta tres capitanes rivales.
+Remake en Godot 4.7 (GDScript tipado) de un clásico de 1994: conquista espacial en tiempo real contra hasta cinco facciones rivales.
 Toma las **reglas** del original y tiene código, arte y sonido propios.
 La referencia de solo lectura es `../`.
 

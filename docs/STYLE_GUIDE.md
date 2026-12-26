@@ -34,3 +34,9 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Sacudida de cámara regulable de 0 a 100 %.
 - Resplandor por halos aditivos suaves, no por posproceso.
 - Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, tres capas de estrellas y nebulosa.
+
+## Naves y planetas
+- Naves: `ShipForge`, una silueta por raza, casco gris con franjas del color de la facción. Proa en +X, 1 unidad = 1 píxel.
+- Planetas: `planet.gdshader` pasa de mundo natural a ciudad planetaria según `urban` (desarrollo). Luces en `city`.
+- Emblemas: rombo, triángulo, cuadrado, hexágono, pentágono y triángulo invertido.
+- Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.

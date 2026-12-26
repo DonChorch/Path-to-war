@@ -40,7 +40,7 @@ static func row(text: String, control: Control) -> HBoxContainer:
 	var name_: Label = label(text)
 	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(name_)
-	control.custom_minimum_size.x = maxf(control.custom_minimum_size.x, 190.0)
+	control.custom_minimum_size.x = maxf(control.custom_minimum_size.x, 196.0)
 	box.add_child(control)
 	return box
 

@@ -1,15 +1,22 @@
 class_name ShipState
 extends RefCounted
-## Una nave capitana (id 0–3) o un dron (id 4–31).
+## Una nave capitana, un dron o un carguero. Los capitanes ocupan los primeros id.
 
 var id: int
 var side: int
 var empire: int
 var home: int = Rules.NONE
+var race: RaceDef = Catalog.RACES[0]
+## Dron o carguero: sin equipo, sin escudos y sin reaparición.
 var is_drone: bool = false
 ## Capitán al que persigue un dron.
 var prey: int = Rules.NONE
 var think_t: float = 0.0
+## Carguero: capitán que cobra, extremos de la ruta y lo ganado. Va siempre hacia `route_to`.
+var trader_of: int = Rules.NONE
+var route_from: int = Rules.NONE
+var route_to: int = Rules.NONE
+var earned: int = 0
 
 var pos: Vector2
 var vel: Vector2
@@ -61,7 +68,7 @@ func max_charge() -> int:
 
 
 func max_cargo() -> int:
-	return Rules.pod_capacity(inv[Rules.Item.CARGO_POD])
+	return int(Rules.pod_capacity(inv[Rules.Item.CARGO_POD]) * race.cargo)
 
 
 func hidden() -> bool:
@@ -80,7 +87,7 @@ func notch() -> float:
 
 
 func cruise() -> float:
-	return Rules.cruise_notch(inv[Rules.Item.ENERGY_POD], layers() > 0)
+	return minf(Rules.cruise_notch(inv[Rules.Item.ENERGY_POD], layers() > 0) * race.speed, Rules.MAX_NOTCH)
 
 
 ## Tope de velocidad pedido ahora mismo, en puntos.
@@ -120,10 +127,10 @@ func steer_to(goal: Vector2, stand: float) -> void:
 
 func regenerate(dt: float) -> void:
 	if (vel == Vector2.ZERO or orbit >= 0) and not mining and not is_drone:
-		energy = minf(energy + (inv[Rules.Item.ENERGY_POD] + 1) * Rules.ENERGY_REGEN * dt, max_energy())
+		energy = minf(energy + (inv[Rules.Item.ENERGY_POD] + 1) * Rules.ENERGY_REGEN * race.regen * dt, max_energy())
 	var drain: float = (Rules.STEALTH_DRAIN if stealth else 0.0) + (Rules.SCREAM_DRAIN if scream else 0.0)
 	if drain == 0.0:
-		charge = minf(charge + Rules.CHARGE_REGEN * dt, max_charge())
+		charge = minf(charge + Rules.CHARGE_REGEN * race.regen * dt, max_charge())
 	else:
 		charge = maxf(charge - drain * dt, 0.0)
 		if charge < Rules.DEVICE_MIN_CHARGE:

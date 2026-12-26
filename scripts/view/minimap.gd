@@ -27,7 +27,12 @@ func _process(dt: float) -> void:
 
 func _on_planet_hit(id: int, _attacker: int) -> void:
 	if sim.side_of(sim.planets[id]) == Rules.Side.GREEN:
-		_pings[id] = 4.0
+		ping(id)
+
+
+## Aviso rojo sobre un planeta.
+func ping(id: int) -> void:
+	_pings[id] = 4.0
 
 
 func to_map(pos: Vector2) -> Vector2:
@@ -62,7 +67,7 @@ func _get_tooltip(at: Vector2) -> String:
 		return "%s: sin explorar" % p.title
 	if p.empire == 0:
 		return "%s: deshabitado, %s t" % [p.title, Ui.number(p.resources)]
-	return "%s: %s, desarrollo %d %%" % [p.title, Hud.side_name(sim, p), p.development() * 100.0 / Rules.SCALE]
+	return "%s: %s. Desarrollo %d %%" % [p.title, Hud.side_name(sim, p), p.development() * 100.0 / Rules.SCALE]
 
 
 func _known(p: PlanetState) -> bool:
@@ -91,6 +96,11 @@ func _draw() -> void:
 	var me: ShipState = sim.ships[0]
 	if waypoint.is_finite():
 		draw_dashed_line(to_map(me.pos), to_map(me.pos) + Rules.delta(me.pos, waypoint) / Rules.WORLD * size, Palette.color(&"player", 0.6), 1.0, 4.0)
+	for ship: ShipState in sim.ships:
+		if ship.alive and ship.trader_of >= 0:
+			if ship.trader_of == 0:
+				draw_line(to_map(ship.pos), to_map(ship.pos) + Rules.delta(ship.pos, sim.planets[ship.route_to].pos) / Rules.WORLD * size, Palette.captain(0, 0.25), 1.0)
+			draw_rect(Rect2(to_map(ship.pos) - Vector2.ONE * 1.5, Vector2.ONE * 3.0), Palette.captain(ship.trader_of))
 	for i: int in sim.captains:
 		var ship: ShipState = sim.ships[i]
 		if ship.alive and (i == 0 or not ship.hidden()):

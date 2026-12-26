@@ -21,6 +21,9 @@ var _repay: Button
 var _tabs: TabContainer
 var _shop: Array[Dictionary] = []
 var _upgrades: Array[Dictionary] = []
+var _offers: Array[Button] = []
+var _routes: Array[Button] = []
+var _trade_note: Label
 
 
 func setup(game: GameSim) -> void:
@@ -36,6 +39,7 @@ func setup(game: GameSim) -> void:
 	column.add_child(_tabs)
 	_build_planet()
 	_build_upgrades()
+	_build_trade()
 	_build_shop()
 	column.add_child(Ui.button("Partir (E)", func() -> void: left.emit()))
 	hide()
@@ -91,6 +95,59 @@ func _build_upgrades() -> void:
 		_upgrades.append({"bar": bar, "buttons": buttons})
 
 
+func _build_trade() -> void:
+	var box: VBoxContainer = _page("Rutas")
+	_trade_note = Ui.label("")
+	_trade_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_trade_note)
+	for i: int in 6:
+		var offer: Button = Ui.button("", func() -> void: _act(sim.open_route(ship, _offers[i].get_meta(&"planet")), &"coin"))
+		offer.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		box.add_child(offer)
+		_offers.append(offer)
+	box.add_child(Ui.label("Tus rutas", &"LabelHeading"))
+	for i: int in Rules.MAX_ROUTES:
+		var route: Button = Ui.button("", func() -> void: _act(sim.close_route(ship, _routes[i].get_meta(&"trader")), &"click"))
+		route.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		route.tooltip_text = "Pulsa para cerrar la ruta"
+		box.add_child(route)
+		_routes.append(route)
+
+
+## Ingreso estimado por minuto, sin contar el mineral.
+static func route_rate(game: GameSim, from: PlanetState, to: PlanetState, race: RaceDef) -> int:
+	var trip: float = Rules.delta(from.pos, to.pos).length() / (Rules.TRADER_NOTCH * race.speed * Rules.SPEED_UNIT) + Rules.TRADER_STOP
+	return int(game.trade_income(from, to, 0.0, race) * 60.0 / trip)
+
+
+func _refresh_trade(p: PlanetState) -> void:
+	var mine: Array[ShipState] = sim.routes_of(ship.id)
+	var partners: Array[PlanetState] = []
+	if sim.side_of(p) == ship.side:
+		for other: PlanetState in sim.planets:
+			var linked: bool = mine.any(func(t: ShipState) -> bool: return (t.route_from == p.id and t.route_to == other.id) or (t.route_from == other.id and t.route_to == p.id))
+			if other.id != p.id and not linked and sim.side_of(other) == ship.side:
+				partners.append(other)
+	partners.sort_custom(func(a: PlanetState, b: PlanetState) -> bool: return route_rate(sim, p, a, ship.race) > route_rate(sim, p, b, ship.race))
+	if sim.side_of(p) != ship.side:
+		_trade_note.text = "Solo se comercia entre planetas de tu facción."
+	elif partners.is_empty():
+		_trade_note.text = "Gana otro planeta para abrir una ruta desde aquí."
+	else:
+		_trade_note.text = "Un carguero cuesta %s. Paga en cada entrega y desarrolla el destino." % Ui.number(Rules.ROUTE_COST)
+	for i: int in _offers.size():
+		_offers[i].visible = i < partners.size()
+		if i < partners.size():
+			_offers[i].set_meta(&"planet", partners[i].id)
+			_offers[i].text = "Abrir a %s   +%s/min" % [partners[i].title, Ui.number(route_rate(sim, p, partners[i], ship.race))]
+			_offers[i].disabled = mine.size() >= Rules.MAX_ROUTES or ship.credits < Rules.ROUTE_COST
+	for i: int in _routes.size():
+		_routes[i].visible = i < mine.size()
+		if i < mine.size():
+			_routes[i].set_meta(&"trader", mine[i].id)
+			_routes[i].text = "%s - %s   ganó %s   ✕" % [sim.planets[mini(mine[i].route_from, mine[i].route_to)].title, sim.planets[maxi(mine[i].route_from, mine[i].route_to)].title, Ui.number(mine[i].earned)]
+
+
 func _build_shop() -> void:
 	var box: VBoxContainer = _page("Tienda")
 	for i: int in Catalog.ITEMS.size():
@@ -140,8 +197,12 @@ func _refresh(p: PlanetState) -> void:
 	_title.text = p.title
 	var lines: PackedStringArray = [Hud.side_name(sim, p), "Recursos: %s t" % Ui.number(p.resources)]
 	if p.empire > 0:
-		var goal: String = "" if sim.side_of(p) == ship.side else ". Se une a ti en %s" % Ui.number(Rules.ALIGNED)
-		lines.append("Afinidad: %s%s" % [Ui.number(sim.total_affinity(p)), goal])
+		var top: float = -INF
+		for side: int in sim.sides:
+			if side != ship.side and not sim.fallen[side]:
+				top = maxf(top, sim.standing(p, side))
+		var lead: float = sim.standing(p, ship.side) - top
+		lines.append("Afinidad: %s de ventaja%s" % [Ui.number(lead), "" if sim.side_of(p) == ship.side else ". Se une a ti en %s" % Ui.number(Rules.ALIGNED)])
 		lines.append("Población: %s de %s" % [Ui.number(p.population), Ui.number(maxf(p.max_population(), p.population))])
 		lines.append("Desarrollo: %d %%   Escudos: %d   Plaga: %d %%" % [p.development() * 100.0 / Rules.SCALE, p.shields, p.plague * 100.0 / Rules.SCALE])
 	_facts.text = "\n".join(lines)
@@ -157,6 +218,7 @@ func _refresh(p: PlanetState) -> void:
 	_borrow.disabled = ship.loan + Rules.LOAN_STEP > ship.invested
 	_repay.visible = ship.loan > 0
 	_repay.disabled = ship.credits < Rules.LOAN_STEP
+	_refresh_trade(p)
 	for c: int in _upgrades.size():
 		(_upgrades[c]["bar"] as ProgressBar).value = p.levels[c]
 		for node: Button in _upgrades[c]["buttons"]:

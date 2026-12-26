@@ -6,7 +6,8 @@ Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tre
 
 ## 1. Mundo
 - F: 65.536 × 65.536 unidades, toroidal; 8 × 8 sectores; 4 cuadrantes; 64 planetas (16 por cuadrante).
-- F: 4 bases, 28 planetas habitados neutrales y 32 deshabitados. La semilla es explícita y reproduce la galaxia.
+- M (ADR-11): de 2 a 6 bases, 32 planetas habitados en total y 32 deshabitados. Hasta 64 naves, contando drones y cargueros.
+- La semilla es explícita y reproduce la galaxia.
 - F: la barrera entre cuadrantes daña 8.001 solo en difícil y solo al jugador.
 - M: exactamente un planeta por sector, para que no se solapen.
 - Vista: 10 unidades = 1 píxel con zoom 1.
@@ -36,7 +37,8 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 
 ## 5. Planetas y economía (F)
 - Categorías 0–30.000: minería, educación, puerto, fabricación, agricultura, defensa. Desarrollo = media.
-- Afinidad total = propia + imperio/4. ≥ 5.000 Verde, ≤ −5.000 Rojo.
+- M (ADR-11): cada planeta tiene una afinidad por facción: propia + imperio/4, entre ±20.000. Es de la facción que aventaja a la segunda en ≥ 5.000. Lo que pasa del máximo se resta a las demás. Con dos bandos equivale al original.
+- Un planeta es hostil si es de otra facción, o si su afinidad contigo es ≤ −5.000.
 - Turno planetario cada 10 s y tributo cada 60 s: ver especificación §7.
 - Mejorar un planeta = invertir. 1 crédito = 1 punto, tope 30.000 por categoría.
 - Precio del mineral por 100 t: `max(1, (32767 − recursos)/10)`.
@@ -45,12 +47,12 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 ## 6. Conquista (F, ADR-02)
 Hay dos caminos, y ninguno es automático:
 1. **Fuerza:** bombardear hasta población 0 y colonizar con al menos 200 colonos.
-2. **Influencia:** invertir, comerciar tras un auxilio o curar la plaga hasta cruzar ±5.000.
+2. **Influencia:** invertir, comerciar tras un auxilio o curar la plaga hasta lograr 5.000 de ventaja.
 
 ## 7. Derrota y victoria (F)
 - Energía 0: nave destruida. Reaparece a los 3 s en su base con ≥ 1 escudo si quedan cascos (5 de reserva).
 - Normal conserva equipo especial y la mitad del resto; difícil lo pierde todo.
-- Pierde el bando sin capitanes o sin planetas afines. Con límite de tiempo gana la mayor puntuación.
+- Cae la facción sin capitanes o sin planetas afines; sus planetas quedan disponibles. La partida termina si cae el jugador o queda una sola en pie. Con límite de tiempo gana la mayor puntuación.
 - Puntuación = Σ población + Σ desarrollo/4 + 2.000 por planeta afín.
 
 ## 8. IA (M, ADR-04)
@@ -59,17 +61,37 @@ Estados: REPOSO → VIAJE → MINADO | COMBATE | BOMBARDEO → REPOSO.
 Metas: minar, vender, comprar, reabastecer, invertir, colonizar, bombardear, cazar.
 Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); contesta a quien le causa daño por encima de su tolerancia.
 
-| Personalidad | Tolerancia | Caza | Bombardea | Invierte | Coloniza con | Pausa |
-|---|---|---|---|---|---|---|
-| Corsario | 50 | 25 % | 25 % | 5 % | 600 | 1,0 s |
-| Mercader | 2.000 | 0 | 0 | 40 % | 900 | 2,5 s |
-| Colono | 500 | 5 % | 12 % | 20 % | 200 | 2,0 s |
+| Personalidad | Tolerancia | Caza | Bombardea | Invierte | Coloniza con | Pausa | Rutas |
+|---|---|---|---|---|---|---|---|
+| Corsario | 50 | 25 % | 25 % | 5 % | 600 | 1,0 s | 1 |
+| Mercader | 2.000 | 0 | 0 | 40 % | 900 | 2,5 s | 5 |
+| Colono | 500 | 5 % | 12 % | 20 % | 200 | 2,0 s | 3 |
 
 | Dificultad | Pausa | Error de puntería | Paz inicial | Barrera |
 |---|---|---|---|---|
 | Fácil | ×2 | 700 | 6 min | no |
 | Normal | ×1 | 380 | 3 min | no |
 | Difícil | 0 (F) | 160 | 1 min | daña al jugador (F) |
+
+## 8b. Razas (M, ADR-12)
+Los factores viven en `resources/races/*.tres`. Las potencias neutrales también tienen raza.
+
+| Raza | Ventaja | Desventaja |
+|---|---|---|
+| Terranos | rutas +25 % | — |
+| Krath | daño recibido −25 % | influencia −20 % |
+| Veyl | regeneración +50 % | bodega −20 % |
+| Dromar | bodega +60 % | velocidad −10 % |
+| Syndar | velocidad +20 % | crecimiento −25 % |
+| Oolu | influencia +40 %, crecimiento +50 % | daño recibido +15 % |
+
+## 8c. Rutas comerciales (M, ADR-13)
+- Se abren en órbita, entre dos planetas de tu facción: 10.000 créditos, máximo 5 por capitán, sin repetir pareja.
+- El carguero va y viene a 4 puntos de velocidad y para 3 s en cada extremo.
+- Pago por entrega = `(distancia · 0,25 · desarrollo medio + toneladas · precio/200) · raza`.
+- Lleva hasta 500 t desde el planeta con más mineral; deja al menos 2.000.
+- Cada entrega suma 120 a Puerto y Fabricación del destino.
+- Energía 1.500, sin escudos. Quien lo destruye cobra 12.000 + 20 por tonelada. La ruta se pierde si uno de los planetas deja la facción.
 
 ## 9. Contrato de señales de `GameSim`
 | Señal | Cuándo |
@@ -81,6 +103,7 @@ Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); conte
 | `ship_respawned(ship_id)` | un capitán reaparece |
 | `planet_hit(planet_id, attacker_id)` | un planeta habitado va a recibir daño; se emite antes de aplicarlo |
 | `planet_changed(planet_id)` | cambia de dueño o de bando |
+| `trade_done(trader_id, planet_id, income)` | un carguero entrega y cobra |
 | `notice(text, kind)` | aviso para el jugador local |
 | `game_over(winner_side, reason)` | fin de partida |
 
@@ -89,9 +112,13 @@ Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); conte
 - **ADR-02 (2026-12-26) Captura.** El encargo habla de capturar bombardeando. Se mantiene la regla original: bombardear vacía, colonizar captura.
 - **ADR-03 (2026-12-26) Armas.** Se añade cadencia, alcance y contacto: con botón mantenido, el gasto de carga solo no frena la ráfaga inicial.
 - **ADR-04 (2026-12-26) Personalidades.** El original usa la misma lógica para los tres rivales. Se diferencian con pesos sobre la misma máquina.
-- **ADR-05 (2026-12-26) Bandos.** Como en el original, los rivales forman un solo bando (Rojo) contra el jugador (Verde). Los colores distinguen capitanes.
+- **ADR-05 (2026-12-26, opcional desde ADR-11) Bandos.** Como en el original, los rivales forman un solo bando (Rojo) contra el jugador (Verde). Los colores distinguen capitanes.
 - **ADR-06 (2026-12-26) Colisiones.** La simulación resuelve colisiones por distancia, sin cuerpos ni capas de física: el original es puntual y así el resultado es determinista. Quién golpea a quién se decide por bando.
 - **ADR-07 (2026-12-26) Red.** Fuera de alcance. Un jugador.
 - **ADR-08 (2026-12-26) Guía planetaria.** Con la guía, el radar muestra el bando de todos los planetas; sin ella, solo los visitados.
 - **ADR-09 (2026-12-26) Piloto automático.** Clic en el radar lleva la nave y la pone en órbita. En Difícil no cruza una barrera que la destruiría.
 - **ADR-10 (2026-12-26) Láser.** Se omite el gasto de carga del original mientras el láser está en vuelo; solo se cobra el disparo.
+- **ADR-11 (2026-12-26) Facciones.** A pedido: hasta seis facciones, cada una por su cuenta, en lugar de Verde contra Rojo. La alianza rival del original queda como opción.
+- **ADR-12 (2026-12-26) Razas.** A pedido. Factores simples sobre reglas existentes; ninguna raza tiene órdenes propias.
+- **ADR-13 (2026-12-26) Comercio.** A pedido. El carguero existe en el mapa: se ve, se protege y se asalta.
+- **ADR-14 (2026-12-26) Naves 3D.** Mallas generadas por código en un visor transparente alineado con la cámara 2D. La simulación sigue siendo 2D.
