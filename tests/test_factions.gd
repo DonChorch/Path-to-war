@@ -178,5 +178,5 @@ func test_stations_grow_every_third_of_development() -> void:
 		for tier: int in range(1, Rules.STATION_TIERS + 1):
 			var node: MeshInstance3D = StationForge.station(race, tier, Palette.captain(0))
 			var size: Vector3 = node.mesh.get_aabb().size
-			ok(maxf(size.x, size.z) / 2.0 <= StationForge.RADIUS[tier] + 6.0 and size.x > StationForge.RADIUS[tier - 1], "tamaño %d nivel %d" % [race, tier])
+			ok(maxf(size.x, size.z) / 2.0 <= Rules.STATION_SIZE[tier] / 10.0 + 6.0 and size.x > Rules.STATION_SIZE[tier - 1] / 10.0, "tamaño %d nivel %d" % [race, tier])
 			node.free()

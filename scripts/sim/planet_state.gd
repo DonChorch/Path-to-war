@@ -54,6 +54,12 @@ func station() -> int:
 	return mini(int(development() * 100.0 / Rules.SCALE / Rules.STATION_STEP), Rules.STATION_TIERS) if empire > 0 else 0
 
 
+## Abajo a un costado, distinto en cada planeta: arriba va su emblema.
+func station_pos() -> Vector2:
+	var turn: float = PI * (0.12 if id % 2 == 0 else 0.88) + 0.12 * sin(id * 2.4)
+	return Rules.wrap_pos(pos + Vector2.from_angle(turn) * (reach() + Rules.STATION_SIZE[station()] + 60.0))
+
+
 func world() -> WorldDef:
 	return Catalog.WORLDS[kind]
 

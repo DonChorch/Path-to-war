@@ -24,7 +24,7 @@ func test_weapon_table_matches_original() -> void:
 	var prices: PackedInt32Array = []
 	for def: ItemDef in Catalog.ITEMS:
 		prices.append(def.price)
-	eq(prices, PackedInt32Array([110, 230, 1000, 100000, 200000, 25000, 53000, 147000, 27000, 1500000, 22350, 37500, 12500, 25000, 3000000]), "precios")
+	eq(prices, PackedInt32Array([110, 230, 1000, 100000, 200000, 25000, 53000, 147000, 27000, 1500000, 22350, 37500, 12500, 25000, 3000000, 45000]), "precios")
 
 
 func test_blast_falloff() -> void:
@@ -150,7 +150,7 @@ func test_hostile_planet_fights_back() -> void:
 	sim.leave_orbit(ship)
 	ship.pos = Rules.wrap_pos(foe.pos + Vector2(900.0, 0.0))
 	var shots: Array[int] = [0]
-	sim.fired.connect(func(id: int, _weapon: int) -> void: shots[0] += int(id == Rules.NONE))
+	sim.fired.connect(func(id: int, _weapon: int) -> void: shots[0] += int(id < 0))
 	for i: int in 30:
 		ship.energy = 999.0
 		sim.tick(1.0)
@@ -288,3 +288,67 @@ func test_nuked_planet_needs_time() -> void:
 			ok(not sim.colonize(ship, 200), "a los 49 s todavía no")
 			sim._every_second()
 			ok(sim.colonize(ship, 200), "a los 50 s sí")
+
+
+func test_station_shelters_only_its_own_side() -> void:
+	var sim: GameSim = Game.game()
+	var ship: ShipState = sim.ships[0]
+	var p: PlanetState = sim.planets[ship.orbit]
+	ship.inv[Rules.Item.SHIELD] = 2
+	for step: Array in [[0.1, 1.0], [0.34, 1.5], [0.67, 3.0], [1.0, 4.5]]:
+		p.levels.fill(Rules.SCALE * step[0])
+		near(sim.shelter(ship), step[1], "desarrollo %s" % step[0])
+	ship.energy = 999.0
+	ship.shield_pool = Rules.SHIELD_POOL
+	sim.damage_ship(ship, 1800, 1)
+	near(ship.energy, 899.0, "1800 / 4,5 >> 2")
+	near(ship.shield_pool, 7600.0, "la capa también se gasta 4,5 veces menos")
+	ship.shields_up = false
+	sim.damage_ship(ship, 100, 1)
+	near(ship.energy, 799.0, "sin escudos no hay refuerzo")
+	sim.ships[1].orbit = p.id
+	near(sim.shelter(sim.ships[1]), 1.0, "a un rival no lo protege")
+	sim.leave_orbit(ship)
+	near(sim.shelter(ship), 1.0, "fuera de órbita tampoco")
+
+
+func test_station_shoots_attackers() -> void:
+	var sim: GameSim = Game.game()
+	var home: PlanetState = sim.planets[1]
+	var ship: ShipState = sim.ships[0]
+	sim.leave_orbit(ship)
+	ship.pos = Rules.wrap_pos(home.station_pos() + Vector2(3000.0, 0.0))
+	home.levels.fill(Rules.SCALE)
+	sim._station_fires(home)
+	eq(sim.shots.size(), 0, "no dispara a quien nunca lo orbitó")
+	home.react_every = Rules.REACT_MAX - 1.0
+	sim._station_fires(home)
+	eq(sim.shots.size(), 1, "si lo atacan, dispara")
+	ship.stealth = true
+	sim._station_fires(home)
+	eq(sim.shots.size(), 1, "no ve el sigilo")
+	ship.stealth = false
+	for i: int in 30:
+		sim._tick_shots(1.0 / 60.0)
+	ok(ship.energy < ship.max_energy(), "y acierta")
+	home.levels.fill(0.0)
+	sim._station_fires(home)
+	eq(sim.shots.size(), 0, "sin estación no dispara")
+
+
+func test_detector_reveals_stealth_by_level() -> void:
+	var sim: GameSim = _duel()
+	var ship: ShipState = sim.ships[0]
+	var foe: ShipState = sim.ships[1]
+	foe.pos = Rules.wrap_pos(ship.pos + Vector2(4000.0, 0.0))
+	ok(ship.sees(foe), "sin sigilo se ve")
+	foe.stealth = true
+	for level: int in 4:
+		ship.inv[Rules.Item.DETECTOR] = level
+		eq(ship.sees(foe), level >= 2, "a 4000 con nivel %d" % level)
+	var shot := ShotState.new()
+	shot.owner = 0
+	shot.pos = foe.pos
+	ok(sim._touched(shot, foe.pos, foe.pos), "descubierta, se le puede dar")
+	ship.inv[Rules.Item.DETECTOR] = 0
+	ok(not sim._touched(shot, foe.pos, foe.pos), "oculta, la atraviesa")

@@ -7,7 +7,7 @@ enum Side { GREEN, RED }
 enum Cat { MINING, EDUCATION, PORT, MANUFACTURING, FARMING, DEFENSE }
 enum Item {
 	TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE, SHIELD, STEALTH, SCREAM, ANTIPLAGUE, WARP,
-	CARGO_POD, ENERGY_POD, CHARGE_POD, GUIDE, HULL,
+	CARGO_POD, ENERGY_POD, CHARGE_POD, GUIDE, HULL, DETECTOR,
 }
 enum Weapon { LASER, TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE }
 ## Encargo de una nave de flota; NONE es cualquier otra nave.
@@ -140,6 +140,15 @@ const MINER_LIMIT: int = 5
 ## Cada cuánto desarrollo, en %, sube un nivel la estación orbital, y su tope.
 const STATION_STEP: float = 33.0
 const STATION_TIERS: int = 3
+## Radio de la estación de cada nivel.
+const STATION_SIZE: PackedFloat32Array = [0.0, 180.0, 280.0, 420.0]
+## Cuántas veces más aguantan los escudos de una nave propia en órbita, por nivel de la estación.
+const STATION_SHELTER: float = 1.5
+## Láser de la estación: alcance y potencia. Dispara cada 3, 2 o 1 segundos según el nivel.
+const STATION_RANGE: float = 5000.0
+const STATION_POWER: int = 250
+## Radio que suma cada nivel del detector de sigilo.
+const DETECTOR_RANGE: float = 2500.0
 ## Influencia: radio de un planeta recién ganado y lo que suma su desarrollo completo.
 const INFLUENCE: float = 4200.0
 const INFLUENCE_GROWTH: float = 3600.0

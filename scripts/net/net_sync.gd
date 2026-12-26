@@ -272,7 +272,7 @@ static func _in_range(sim: GameSim, name: StringName, args: Array) -> bool:
 		&"exploded":
 			return args[1] >= 0 and args[1] < Catalog.WEAPONS.size()
 		&"fired":
-			return args[0] >= Rules.NONE and args[0] < sim.ships.size() and args[1] >= 0 and args[1] < Catalog.WEAPONS.size()
+			return args[0] >= -sim.planets.size() and args[0] < sim.ships.size() and args[1] >= 0 and args[1] < Catalog.WEAPONS.size()
 		&"ship_hit", &"ship_destroyed", &"ship_respawned":
 			return args[0] >= 0 and args[0] < sim.ships.size()
 		&"planet_hit", &"planet_changed":

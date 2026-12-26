@@ -25,6 +25,7 @@ Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tre
 - Sigilo −66/s, disruptor −264/s; ambos se cortan por debajo de 660 de carga.
 - Sigilo: 2 s de transición vulnerable. Encendido: sin escudos, sin armas, invisible para planetas, drones e IA.
 - Daño: se ignora < 20. El casco recibe `daño >> capas`. La capa exterior absorbe el daño íntegro sobre 8.000 (regenera 133/s) y revienta al agotarse.
+- M (ADR-29): detector de sigilo, 3 niveles de 45.000 créditos; 2.500 unidades de radio por nivel. Revela naves en sigilo y minas ajenas, y los disparos de quien las detecta las tocan. La IA también lo compra.
 - El disruptor divide entre 2 las capas de todos los del sector, y se acumula.
 - Impacto > 500 al casco: 3/16 de perder un módulo.
 
@@ -33,6 +34,7 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 - M (ADR-03): alcance de puntería 6.000 unidades y cadencia propia por arma.
 - M (ADR-03): los proyectiles estallan también al tocar una nave hostil (120 unidades).
 - F: mina, contacto a 320 unidades, vida 120 s. Plaga: no daña naves; suma infección al planeta.
+- M (ADR-29): una mina armada se camufla para los demás bandos: solo se nota una distorsión del espacio.
 - F: el láser disparado por un planeta tiene potencia 2.000.
 
 ## 5. Planetas y economía (F)
@@ -116,7 +118,9 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 | Volcánico | 12 | 100 | 45 | 60 | 100 | 10 | 85 |
 | Supertierra | 12 | 100 | 80 | 55 | 100 | 70 | 100 |
 
-- Estación orbital: nivel 1, 2 y 3 al 33, 66 y 99 % de desarrollo, de la raza que habita el planeta. Es solo visual. Todos los mundos llegan al nivel 2; al 3, solo los templados y las bases.
+- Estación orbital: nivel 1, 2 y 3 al 33, 66 y 99 % de desarrollo, de la raza que habita el planeta. Todos los mundos llegan al nivel 2; al 3, solo los templados y las bases.
+  - Refugio: a una nave de su bando que orbita con escudos activos, el daño le llega dividido por 1,5 × nivel (1,5, 3 o 4,5), tanto al casco como a la capa.
+  - Defensa: láser de 250 de potencia a 5.000 unidades cada 3, 2 o 1 segundos, al hostil más cercano. Cuentan los capitanes que ya orbitaron el planeta, cualquiera cerca mientras lo están atacando, y las flotas que vienen por él. No ve el sigilo. No tiene energía propia: baja de nivel si el bombardeo baja el desarrollo.
 - Ni la inversión ni las rutas pasan del tope. La agricultura limita la población.
 - Consecuencia: solo templados y supertierras pueden lanzar ataques, y solo un templado llega a fabricar neutrones y plaga (97 % de desarrollo).
 
@@ -173,3 +177,4 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-26 (2026-12-26) Todos listos.** A pedido. En la sala cada persona, también el anfitrión, marca que está lista; recién entonces se puede despegar. Cambiar una opción de la partida desmarca a todos.
 - **ADR-27 (2026-12-26) Actualización automática.** A pedido. Al abrir, el juego exportado consulta la última publicación de GitHub, la baja, comprueba la firma RSA del autor sobre versión y contenido, cambia sus cuatro archivos y se reinicia, solo desde el menú. No vuelve a versiones anteriores. Sin internet se juega igual.
 - **ADR-28 (2026-12-26) Estaciones orbitales.** A pedido. El desarrollo se ve de lejos: `PlanetState.station()` da el nivel y la vista dibuja el modelo. Sin colisión ni efecto en las reglas, así que no cambia `Net.VERSION` ni las partidas guardadas.
+- **ADR-29 (2026-12-26) Estaciones que defienden, camuflaje y detector.** A pedido. Deja sin efecto lo de "sin efecto en las reglas" de ADR-28. El refuerzo divide el daño en vez de multiplicar capas: cada capa ya lo divide por 2, y 5 × 4,5 capas harían invulnerable a la nave. `Net.VERSION` 8. Las partidas guardadas de antes se siguen cargando.

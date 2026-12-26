@@ -314,6 +314,8 @@ func _refresh(p: PlanetState) -> void:
 		lines.append("Afinidad: %s de ventaja%s" % [Ui.number(lead), "" if sim.side_of(p) == ship.side else ". Se une a ti en %s" % Ui.number(Rules.ALIGNED)])
 		lines.append("Población: %s de %s" % [Ui.number(p.population), Ui.number(maxf(p.max_population(), p.population))])
 		lines.append("Desarrollo: %d %%   Escudos: %d   Plaga: %d %%" % [p.development() * 100.0 / Rules.SCALE, p.shields, p.plague * 100.0 / Rules.SCALE])
+		if p.station() > 0:
+			lines.append("Estación nivel %d%s" % [p.station(), ": escudos ×%s" % str(sim.shelter(ship)).replace(".", ",") if sim.shelter(ship) > 1.0 else ""])
 		if sim.side_of(p) == ship.side:
 			lines.append("Nave minera: %s" % _miner_state(p))
 	_facts.text = "\n".join(lines)

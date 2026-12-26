@@ -59,5 +59,12 @@ func test_other_versions_are_rejected() -> void:
 	ok(SaveGame.thaw(data) == null, "otra versión")
 	data["version"] = SaveGame.VERSION
 	ok(SaveGame.thaw(data) != null, "esta versión")
+	# De antes del detector: un artículo menos.
+	for entry: Dictionary in data["planets"]:
+		entry["stock"] = (entry["stock"] as PackedFloat32Array).slice(0, 15)
+	for pair: Array in data["ships"]:
+		pair[1]["inv"] = (pair[1]["inv"] as PackedInt32Array).slice(0, 15)
+	var old: GameSim = SaveGame.thaw(data)
+	ok(old != null and old.ships[0].inv.size() == Rules.Item.size() and old.planets[0].stock.size() == Rules.Item.size(), "carga las de antes")
 	(data["planets"][0] as Dictionary).erase("ruin_t")
 	ok(SaveGame.thaw(data) == null, "falta un campo")

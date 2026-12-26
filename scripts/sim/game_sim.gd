@@ -4,6 +4,7 @@ extends RefCounted
 ## Las señales están descritas en docs/RULEBOOK.md §9.
 
 signal exploded(pos: Vector2, weapon: int, power: int)
+## `ship_id` negativo: disparó el planeta `-ship_id - 1`.
 signal fired(ship_id: int, weapon: int)
 signal ship_hit(ship_id: int, damage: int, shield_lost: bool)
 signal ship_destroyed(ship_id: int, killer_id: int)
@@ -220,6 +221,14 @@ func influence_at(pos: Vector2) -> int:
 
 func effective_layers(ship: ShipState) -> int:
 	return ship.layers() >> _screams_in(Rules.sector(ship.pos)) if ship.layers() > 0 else 0
+
+
+## Cuántas veces más aguantan sus escudos por orbitar junto a una estación de su bando.
+func shelter(ship: ShipState) -> float:
+	var p: PlanetState = docked_planet(ship)
+	if p == null or p.station() == 0 or side_of(p) != ship.side:
+		return 1.0
+	return Rules.STATION_SHELTER * p.station()
 
 
 ## ¿Cruzar de cuadrante destruiría ahora mismo esta nave?
@@ -708,10 +717,11 @@ func damage_ship(ship: ShipState, raw: int, attacker: int) -> void:
 	if not ship.alive or raw < Rules.MIN_DAMAGE:
 		return
 	var layers: int = effective_layers(ship)
-	var hull: int = int((raw >> layers) * ship.race.damage)
+	var felt: int = int(raw / shelter(ship)) if layers > 0 else raw
+	var hull: int = int((felt >> layers) * ship.race.damage)
 	var lost: bool = false
 	if layers > 0:
-		ship.shield_pool -= raw
+		ship.shield_pool -= felt
 		if ship.shield_pool < 0.0:
 			ship.shield_pool = Rules.SHIELD_POOL
 			ship.inv[Rules.Item.SHIELD] -= 1
@@ -766,7 +776,7 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 
 
 func _respawn(ship: ShipState) -> void:
-	var keep: PackedInt32Array = [Rules.Item.STEALTH, Rules.Item.SCREAM, Rules.Item.ANTIPLAGUE, Rules.Item.WARP, Rules.Item.GUIDE]
+	var keep: PackedInt32Array = [Rules.Item.STEALTH, Rules.Item.SCREAM, Rules.Item.ANTIPLAGUE, Rules.Item.WARP, Rules.Item.GUIDE, Rules.Item.DETECTOR]
 	for i: int in ship.inv.size():
 		if config.difficulty == Rules.Difficulty.HARD:
 			ship.inv[i] = 0
@@ -1008,13 +1018,14 @@ func _touched(shot: ShotState, from: Vector2, to: Vector2) -> bool:
 	if shot.weapon == Rules.Weapon.PLAGUE or (shot.weapon == Rules.Weapon.MINE and not shot.armed):
 		return false
 	var path: Vector2 = Rules.delta(from, to)
+	var gunner: ShipState = ships[shot.owner] if shot.owner >= 0 and shot.owner < ships.size() else null
 	for ship: ShipState in ships:
 		if not ship.alive:
 			continue
 		if shot.armed:
 			if Rules.in_box(shot.pos, ship.pos, Rules.MINE_CONTACT):
 				return true
-		elif ship.side != shot.side and not ship.hidden():
+		elif ship.side != shot.side and (not ship.hidden() or (gunner != null and gunner.sees(ship))):
 			var to_ship: Vector2 = Rules.delta(from, ship.pos)
 			var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(to_ship, Vector2.ZERO, path)
 			if nearest.distance_squared_to(to_ship) < Rules.CONTACT * Rules.CONTACT:
@@ -1107,6 +1118,7 @@ func _every_second() -> void:
 				_tell_visitors(p, "%s vuelve a ser habitable" % p.title, &"text")
 		if p.empire > 0 and p.react_t >= p.react_every:
 			_planet_reacts(p)
+		_station_fires(p)
 	for i: int in captains:
 		var ship: ShipState = ships[i]
 		if ship.alive and ship.beam_t > 0.0:
@@ -1139,8 +1151,35 @@ func _planet_reacts(p: PlanetState) -> void:
 			p.stock[def.ammo] -= 1.0
 		var power: int = Rules.PLANET_LASER_POWER if weapon == Rules.Weapon.LASER else def.power
 		_launch(-(p.id + 1), side, weapon, power, p.pos, lead(p.pos, ship, weapon))
-		fired.emit(Rules.NONE, weapon)
+		fired.emit(-(p.id + 1), weapon)
 		return
+
+
+## La estación dispara al hostil más cercano: capitanes que ya orbitaron el planeta, cualquiera
+## si lo están atacando, y las flotas que vienen por él.
+func _station_fires(p: PlanetState) -> void:
+	var tier: int = p.station()
+	if tier == 0 or (_seconds + p.id) % (Rules.STATION_TIERS + 1 - tier) != 0:
+		return
+	var side: int = side_of(p)
+	if side == Rules.NONE:
+		return
+	var from: Vector2 = p.station_pos()
+	var best: float = Rules.STATION_RANGE
+	var prey: ShipState = null
+	for ship: ShipState in ships:
+		if not ship.alive or ship.side == side or ship.hidden():
+			continue
+		var distance: float = Rules.delta(from, ship.pos).length()
+		var foe: bool = ship.mission == Rules.Mission.ATTACK and ship.goal == p.id
+		if ship.id < captains:
+			foe = p.visited & 1 << ship.id or p.react_every < Rules.REACT_MAX
+		if foe and distance < best:
+			best = distance
+			prey = ship
+	if prey != null:
+		_launch(-(p.id + 1), side, Rules.Weapon.LASER, Rules.STATION_POWER, from, lead(from, prey, Rules.Weapon.LASER))
+		fired.emit(-(p.id + 1), Rules.Weapon.LASER)
 
 
 func _planet_turn(p: PlanetState) -> void:

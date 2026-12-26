@@ -122,7 +122,7 @@ func _draw_gauges(center: Vector2) -> void:
 	_arc(center, 46.0, ship.shield_pool / Rules.SHIELD_POOL if ship.inv[Rules.Item.SHIELD] > 0 else 0.0, Palette.color(&"shield", 1.0 if ship.layers() > 0 else 0.35))
 	_text(center + Vector2(0.0, -8.0), Ui.number(ship.energy), energy, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(center + Vector2(0.0, 9.0), Ui.number(ship.charge), Palette.color(&"mineral"), HORIZONTAL_ALIGNMENT_CENTER, true)
-	_text(center + Vector2(0.0, 26.0), "%d esc" % ship.inv[Rules.Item.SHIELD] if ship.shields_up else "abajo", Palette.color(&"shield"), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_text(center + Vector2(0.0, 26.0), ("%d esc" % ship.inv[Rules.Item.SHIELD]) + (" ×%s" % str(sim.shelter(ship)).replace(".", ",") if sim.shelter(ship) > 1.0 else "") if ship.shields_up else "abajo", Palette.color(&"shield"), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_text(center + Vector2(0.0, 70.0), "vel %.1f" % ship.notch(), Palette.color(&"text_dim"), HORIZONTAL_ALIGNMENT_CENTER, true)
 	var x: float = center.x + 92.0
 	_text(Vector2(x, 40.0), "%s créditos" % Ui.number(ship.credits), Palette.color(&"mineral"))

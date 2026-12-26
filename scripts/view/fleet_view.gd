@@ -69,7 +69,7 @@ func refresh(dt: float) -> void:
 		_place_station(p, reach)
 	for ship: ShipState in _world.sim.ships:
 		var at: Vector2 = _world.to_view(ship.pos)
-		var shown: bool = ship.alive and at.length() < reach and (not ship.hidden() or ship.id == _world.sim.me)
+		var shown: bool = ship.alive and at.length() < reach and _world.sim.ships[_world.sim.me].sees(ship)
 		if not shown:
 			if _models.has(ship.id):
 				_models[ship.id].hide()
@@ -90,11 +90,8 @@ func refresh(dt: float) -> void:
 ## Solo se ve en planetas ya explorados, como su emblema.
 func _place_station(p: PlanetState, reach: float) -> void:
 	var tier: int = p.station() if p.visited & 1 << _world.sim.me else 0
-	var room: float = StationForge.RADIUS[tier]
-	# Abajo a un costado, distinto en cada planeta: arriba va el emblema.
-	var turn: float = PI * (0.12 if p.id % 2 == 0 else 0.88) + 0.12 * sin(p.id * 2.4)
-	var at: Vector2 = _world.to_view(p.pos) + Vector2.from_angle(turn) * (p.reach() / WorldView.UNITS + room + 6.0)
-	if tier == 0 or at.length() > reach + room:
+	var at: Vector2 = _world.to_view(p.station_pos())
+	if tier == 0 or at.length() > reach + Rules.STATION_SIZE[tier] / WorldView.UNITS:
 		if _stations.has(p.id):
 			_stations[p.id].hide()
 		return
