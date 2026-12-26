@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Rayo antiplaga"
+help = "Cura la plaga del sector. Se gasta al usarlo."
+price = 27000
+max_carry = 10
+max_stock = 10
+min_development = 15000
+restock_rate = 284

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Misil de plasma"
+help = "Cuatro veces la potencia de un torpedo."
+price = 1000
+max_carry = 100
+max_stock = 250
+min_development = 7500
+restock_rate = 4977

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/item_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Capa de escudo"
+help = "Cada capa reduce el daño a la mitad."
+price = 25000
+max_carry = 5
+max_stock = 100
+min_development = 3000
+restock_rate = 2844
