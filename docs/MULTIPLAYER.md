@@ -25,7 +25,7 @@ Todos necesitan la **misma versión** de `warpath_modern.exe`.
 4. Todos ven los equipos de los demás dentro de esa red: compártanla solo con gente de confianza.
 
 ### Dos routers en cadena
-Si el PC cuelga de un router propio conectado al del proveedor, hay que abrir UDP 24680 **en los dos**: el del proveedor hacia el router propio, y el propio hacia el PC. UPnP no alcanza. En *Dirección para tus amigos* va tu dirección pública.
+Si el PC cuelga de un router propio conectado al del proveedor, hay que abrir UDP 24680 **en los dos**: el del proveedor hacia el router propio, y el propio hacia el PC. UPnP no alcanza. En la sala, *Mostrar mi IP pública y usarla* la escribe en la invitación (la consulta a `api.ipify.org`).
 
 Si el proveedor comparte la dirección pública (CGNAT), abrir puertos no sirve: usen la red virtual.
 

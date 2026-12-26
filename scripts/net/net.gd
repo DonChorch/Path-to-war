@@ -431,6 +431,12 @@ static func _port_result(router: UPNP, address: String, error: String) -> void:
 	link.port_opened.emit(address, error)
 
 
+## Dirección IPv4 alcanzable desde internet; vacío si la respuesta no lo es.
+static func read_public(text: String) -> String:
+	var clean: String = text.strip_edges()
+	return clean if clean.is_valid_ip_address() and not is_private(clean) else ""
+
+
 ## Direcciones que no se alcanzan desde internet, incluida la de operador (100.64/10).
 static func is_private(address: String) -> bool:
 	var parts: PackedStringArray = address.split(".")

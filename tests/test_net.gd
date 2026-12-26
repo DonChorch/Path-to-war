@@ -167,3 +167,9 @@ func test_invites_reject_junk() -> void:
 		eq(Net.read_invite(Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify(bad))), [], "rechaza %s" % [bad])
 	for bad: String in ["", "hola", "192.168.1.5", Net.INVITE, Net.INVITE + "%%%%", good.left(40), good.left(41), Net.INVITE + "A".repeat(9000)]:
 		eq(Net.read_invite(bad), [], "rechaza texto " + bad.left(20))
+
+
+func test_public_address_answer() -> void:
+	eq(Net.read_public("8.8.4.4\n"), "8.8.4.4", "pública")
+	for bad: String in ["", "<html>", "192.168.1.1", "100.64.0.1", "999.1.1.1", "8.8.4.4 x", "2001:db8::1"]:
+		eq(Net.read_public(bad), "", "rechaza " + bad)

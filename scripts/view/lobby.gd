@@ -4,6 +4,8 @@ extends Control
 
 signal back
 
+## Servicio que responde solo con la dirección desde la que se lo consulta.
+const ASK_IP: String = "https://api.ipify.org"
 const OPEN_TEXT: String = "Abrir el puerto en mi router (UPnP)"
 
 ## Motivo del último corte, para mostrarlo al volver.
@@ -17,6 +19,8 @@ var _invite: LineEdit
 ## Dirección que va en la invitación.
 var _address: LineEdit
 var _copy: Button
+var _ask: Button
+var _web: HTTPRequest
 var _sharing: Array[Control] = []
 var _join: Button
 var _host: Button
@@ -127,11 +131,19 @@ func _build_room() -> void:
 	_where = Ui.label("", &"LabelDim")
 	_where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(_where)
+	_ask = Ui.button("Mostrar mi IP pública y usarla", _on_ask)
+	right.add_child(_ask)
+	_web = HTTPRequest.new()
+	_web.timeout = 8.0
+	_web.max_redirects = 0
+	_web.body_size_limit = 256
+	_web.request_completed.connect(_on_ip)
+	add_child(_web)
 	_open_port = Ui.button(OPEN_TEXT, _on_port_pressed)
 	right.add_child(_open_port)
 	_copy = Ui.button("Copiar invitación", _on_copy)
 	right.add_child(_copy)
-	_sharing = [row, _where, _open_port, _copy]
+	_sharing = [row, _where, _ask, _open_port, _copy]
 	_start = Ui.button("Despegar", func() -> void: Net.link.start())
 	outer.add_child(_start)
 	outer.add_child(Ui.button("Salir de la sala", func() -> void: Net.link.leave()))
@@ -195,6 +207,24 @@ func _on_port_opened(address: String, error: String) -> void:
 	if error == "":
 		_address.text = address
 	_where.text = error if error != "" else "Puerto abierto. Ya puedes copiar la invitación para internet."
+
+
+## Solo consulta cuando se pide: el servicio ve la dirección de quien pregunta.
+func _on_ask() -> void:
+	_ask.disabled = true
+	_where.text = "Consultando…"
+	if _web.request(ASK_IP) != OK:
+		_on_ip(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
+
+
+func _on_ip(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	_ask.disabled = false
+	var address: String = Net.read_public(body.get_string_from_ascii()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else ""
+	if address == "":
+		_where.text = "No se pudo averiguar tu IP pública. Prueba de nuevo o escríbela a mano."
+		return
+	_address.text = address
+	_where.text = "Tu IP pública es %s. Para que entren, el UDP %d debe llegar a este equipo." % [address, Net.PORT]
 
 
 func _on_copy() -> void:
