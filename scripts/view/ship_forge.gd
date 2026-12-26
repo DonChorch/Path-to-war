@@ -5,6 +5,8 @@ extends RefCounted
 
 const TRADER: int = 100
 const DRONE: int = 101
+## Caza de flota de la raza `ESCORT + índice`: rasgos de su nave nodriza en un casco pequeño.
+const ESCORT: int = 200
 ## Material de cada pieza: franja, luz, oscuro.
 const HULL := Vector3.ZERO
 const STRIPE := Vector3.RIGHT
@@ -23,6 +25,12 @@ static var ENGINES: Dictionary[int, PackedVector3Array] = {
 	5: PackedVector3Array([Vector3(-15, -9, 4), Vector3(-15, 9, 4)]),
 	TRADER: PackedVector3Array([Vector3(-23, -5, 3.5), Vector3(-23, 5, 3.5)]),
 	DRONE: PackedVector3Array([Vector3(-8, 0, 2.5)]),
+	ESCORT: PackedVector3Array([Vector3(-13, 0, 3.2)]),
+	ESCORT + 1: PackedVector3Array([Vector3(-13, -3, 2), Vector3(-13, 3, 2)]),
+	ESCORT + 2: PackedVector3Array([Vector3(-12, 0, 2.6)]),
+	ESCORT + 3: PackedVector3Array([Vector3(-13, -7, 2.8), Vector3(-13, 7, 2.8)]),
+	ESCORT + 4: PackedVector3Array([Vector3(-10, 0, 2.6)]),
+	ESCORT + 5: PackedVector3Array([Vector3(-9, 0, 3)]),
 }
 static var _made: Dictionary[int, ArrayMesh] = {}
 
@@ -31,7 +39,7 @@ var _normals: PackedVector3Array = []
 var _colors: PackedColorArray = []
 
 
-## Nave lista para usar. `design`: índice de raza, `TRADER` o `DRONE`.
+## Nave lista para usar. `design`: índice de raza, `ESCORT` + raza, `TRADER` o `DRONE`.
 static func build(design: int, accent: Color) -> MeshInstance3D:
 	if not _made.has(design):
 		_made[design] = ShipForge.new()._forge(design)
@@ -73,6 +81,12 @@ func _forge(design: int) -> ArrayMesh:
 		3: _dromar()
 		4: _syndar()
 		5: _oolu()
+		ESCORT: _terran_escort()
+		ESCORT + 1: _krath_escort()
+		ESCORT + 2: _veyl_escort()
+		ESCORT + 3: _dromar_escort()
+		ESCORT + 4: _syndar_escort()
+		ESCORT + 5: _oolu_escort()
 		TRADER: _trader()
 		_: _drone()
 	var arrays: Array = []
@@ -184,6 +198,76 @@ func _oolu() -> void:
 			_loft([[x + 1.2, 0.3, 0.3, 2.6], [x, 1.1, 0.7, 2.8], [x - 1.2, 0.3, 0.3, 2.6]], LIGHT, 17.0 * m, 6)
 		_loft([[-6, 3.4, 2.6, 0], [-14, 2.8, 2.2, 0]], DARK, 9.0 * m, 10)
 		_loft([[-13.8, 2.2, 1.7, 0], [-15.4, 1.6, 1.2, 0]], LIGHT, 9.0 * m, 10)
+
+
+## Interceptor: el fuselaje de la fragata con un solo motor y alas en equis cortas.
+func _terran_escort() -> void:
+	_loft([[17, 0.4, 0.4, 0], [10, 2, 1.7, 0], [2, 3, 2.6, 0.3], [-9, 2.8, 2.6, 0], [-12, 2.4, 2.2, 0]], HULL, 0.0, 10)
+	_loft([[8, 0.5, 0.5, 1.8], [4, 1.4, 1.4, 2.7], [-1, 0.5, 0.5, 2.7]], LIGHT, 0.0, 8)
+	_loft([[-11.5, 1.9, 1.8, 0], [-13, 1.4, 1.3, 0]], LIGHT, 0.0, 10)
+	for m: float in [-1.0, 1.0]:
+		_plate([Vector2(3, 2), Vector2(-4, 12), Vector2(-10, 13), Vector2(-9, 2)], m, 0, 0.9, HULL)
+		_plate([Vector2(-1.5, 8), Vector2(-4, 12.4), Vector2(-10.4, 13.4), Vector2(-9.6, 8)], m, 0.3, 1.1, STRIPE)
+		_loft([[4, 0.3, 0.3, 0.2], [-6, 0.7, 0.7, 0.2]], DARK, 12.4 * m, 6)
+		_plate([Vector2(-6, 1.5), Vector2(-11, 4.5), Vector2(-14, 4.5), Vector2(-11, 1.5)], m, 2.6, 0.6, STRIPE)
+
+
+## Avispa del enjambre: tres segmentos, mandíbulas y dos guadañas.
+func _krath_escort() -> void:
+	_loft([[11, 0.8, 0.7, 0], [8, 3, 2.2, 0.3], [4, 3.2, 2.4, 0.5], [2, 1.6, 1.4, 0.4]], HULL, 0.0, 8)
+	_loft([[3, 2, 1.6, 0.4], [-1, 3.8, 2.6, 0.6], [-5, 1.8, 1.5, 0.4]], HULL, 0.0, 8)
+	_loft([[-4, 2, 1.5, 0.4], [-8, 3.4, 2.2, 0.4], [-15, 0.5, 0.5, 0]], STRIPE, 0.0, 8)
+	for m: float in [-1.0, 1.0]:
+		_plate([Vector2(9, 1.5), Vector2(14, 4.5), Vector2(17, 2), Vector2(13, 2.4)], m, 0, 0.8, STRIPE)
+		_plate([Vector2(0, 3), Vector2(3, 9), Vector2(14, 12), Vector2(3, 12.5), Vector2(-4, 4)], m, 0.4, 0.8, DARK)
+		_loft([[9, 0.3, 0.3, 1.6], [7.4, 0.9, 0.8, 2], [5.6, 0.3, 0.3, 2.5]], LIGHT, 2.0 * m, 6)
+		_loft([[-9, 1.3, 1.2, 0], [-12, 1.2, 1.1, 0]], DARK, 3.0 * m, 8)
+		_loft([[-11.8, 0.9, 0.8, 0], [-13, 0.6, 0.6, 0]], LIGHT, 3.0 * m, 8)
+
+
+## Esquirla: un cristal mayor y dos astillas sueltas que lo acompañan.
+func _veyl_escort() -> void:
+	_loft([[18, 0.2, 0.2, 0], [2, 3.4, 2.8, 0.3], [-7, 2, 1.8, 0.2], [-13, 0.3, 0.3, 0]], HULL, 0.0, 6)
+	_loft([[8, 0.3, 0.3, 2], [1, 1.5, 1.4, 2.8], [-5, 0.3, 0.3, 2]], LIGHT, 0.0, 4)
+	for m: float in [-1.0, 1.0]:
+		_shard(Vector3(9, 0, 7.5), Vector3(-11, 0, 9.5), 1.8, m, STRIPE)
+		_plate([Vector2(1, 2), Vector2(-2, 8.5), Vector2(-4, 8.5), Vector2(-4, 2)], m, 0, 0.4, DARK)
+
+
+## Martillo: bloque blindado, dos motores grandes y cañón doble.
+func _dromar_escort() -> void:
+	_box(Vector3(0, 0, 0), Vector3(20, 6, 8), HULL)
+	_loft([[14, 4.6, 1, -0.5], [10, 5.6, 2, -0.5], [8, 5, 2, -0.5]], STRIPE, 0.0, 4)
+	_box(Vector3(3, 3.8, 0), Vector3(5, 2.4, 4.6), DARK)
+	_box(Vector3(5.6, 4, 0), Vector3(1, 1, 3.6), LIGHT)
+	_box(Vector3(-5, 3.4, 0), Vector3(3, 1, 6), STRIPE)
+	for m: float in [-1.0, 1.0]:
+		_box(Vector3(-3, 0, 7 * m), Vector3(12, 6, 5.4), HULL)
+		_box(Vector3(-3, 3.2, 7 * m), Vector3(7, 0.6, 3.4), STRIPE)
+		_loft([[13, 0.8, 0.8, 0], [2, 1, 1, 0]], DARK, 7.0 * m, 6)
+		_loft([[-8, 2.7, 2.7, 0], [-12, 2.4, 2.4, 0]], DARK, 7.0 * m, 8)
+		_loft([[-11.8, 1.8, 1.8, 0], [-13, 1.4, 1.4, 0]], LIGHT, 7.0 * m, 8)
+
+
+## Aguja partida: dos cuchillas unidas por un núcleo encendido.
+func _syndar_escort() -> void:
+	_loft([[3, 1, 0.7, 0], [0, 3, 2, 0], [-5, 2.4, 1.6, 0], [-9, 1.6, 1.2, 0]], DARK, 0.0, 6)
+	_loft([[1.6, 0.4, 0.4, 1.8], [-1, 1.7, 1.3, 2], [-3.6, 0.4, 0.4, 1.8]], LIGHT, 0.0, 12)
+	_loft([[-8.8, 1.2, 1, 0], [-10, 0.8, 0.7, 0]], LIGHT, 0.0, 6)
+	for m: float in [-1.0, 1.0]:
+		_plate([Vector2(18, 3), Vector2(3, 5.5), Vector2(-9, 5.5), Vector2(-10, 2.6), Vector2(1, 2.4)], m, 0, 1, HULL)
+		_plate([Vector2(0, 5.8), Vector2(-7, 12), Vector2(-14, 13), Vector2(-8, 5.8)], m, 0, 0.6, STRIPE)
+
+
+## Cría de manta: cuerpo redondo, dos aletas curvas y cola corta.
+func _oolu_escort() -> void:
+	_loft([[11, 1, 0.7, 0], [8, 4, 1.8, 0], [2, 6, 3, 0.3], [-4, 4.4, 2.4, 0.2], [-9, 1.4, 1.1, 0], [-19, 0.2, 0.2, 0]], HULL, 0.0, 14)
+	_loft([[5, 0.4, 0.4, 2.6], [1, 1.8, 1.1, 3.2], [-4, 0.4, 0.4, 2.4]], STRIPE, 0.0, 10)
+	for m: float in [-1.0, 1.0]:
+		_plate([Vector2(6, 4), Vector2(3, 10), Vector2(-4, 14), Vector2(-9, 13), Vector2(-4, 4)], m, 0.4, 1, HULL)
+		_plate([Vector2(0, 11.6), Vector2(-5, 15.6), Vector2(-11, 14.4), Vector2(-6, 11.6)], m, 0.9, 0.6, STRIPE)
+		_loft([[8.4, 0.2, 0.2, 1.4], [6.8, 0.8, 0.6, 2], [5, 0.2, 0.2, 2.4]], LIGHT, 2.8 * m, 8)
+	_loft([[-7.6, 1.7, 1.2, -0.6], [-9.2, 1.2, 0.8, -0.6]], LIGHT, 0.0, 10)
 
 
 func _trader() -> void:

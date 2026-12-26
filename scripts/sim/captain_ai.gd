@@ -9,11 +9,11 @@ enum Goal { MINE, SELL, SHOP, REFUEL, INVEST, COLONIZE, BOMB, HUNT }
 
 ## fight: daño acumulado que tolera antes de responder. hunt/bomb: probabilidad de buscar pelea.
 ## invest: fracción de créditos que invierte por visita. rest: segundos entre decisiones.
-## routes: rutas comerciales que intenta mantener.
+## routes: rutas comerciales que intenta mantener. fleet: probabilidad de mandar una flota en cada visita.
 const TRAITS: Array[Dictionary] = [
-	{"title": "Corsario", "fight": 50, "hunt": 0.25, "bomb": 0.25, "invest": 0.05, "colony": 600, "rest": 1.0, "routes": 1},
-	{"title": "Mercader", "fight": 2000, "hunt": 0.0, "bomb": 0.0, "invest": 0.4, "colony": 900, "rest": 2.5, "routes": 5},
-	{"title": "Colono", "fight": 500, "hunt": 0.05, "bomb": 0.12, "invest": 0.2, "colony": 200, "rest": 2.0, "routes": 3},
+	{"title": "Corsario", "fight": 50, "hunt": 0.25, "bomb": 0.25, "invest": 0.05, "colony": 600, "rest": 1.0, "routes": 1, "fleet": 0.5},
+	{"title": "Mercader", "fight": 2000, "hunt": 0.0, "bomb": 0.0, "invest": 0.4, "colony": 900, "rest": 2.5, "routes": 5, "fleet": 0.1},
+	{"title": "Colono", "fight": 500, "hunt": 0.05, "bomb": 0.12, "invest": 0.2, "colony": 200, "rest": 2.0, "routes": 3, "fleet": 0.25},
 ]
 ## Prioridad de inversión del original.
 const INVEST_ORDER: PackedInt32Array = [Rules.Cat.PORT, Rules.Cat.DEFENSE, Rules.Cat.EDUCATION, Rules.Cat.MANUFACTURING, Rules.Cat.MINING, Rules.Cat.FARMING]
@@ -200,7 +200,27 @@ func _arrive(sim: GameSim, p: PlanetState) -> void:
 	sim.sell_ore(ship)
 	if ship.credits >= Rules.ROUTE_COST * 3 and sim.side_of(p) == ship.side and sim.routes_of(ship.id).size() < int(TRAITS[style]["routes"]):
 		_open_route(sim, p)
+	if sim.time >= PEACE[sim.config.difficulty] and ship.credits >= Rules.FLEET_SHIP_COST * Rules.FLEET_MAX * 2 and sim.fleet_ready(ship) > 1 and sim.rng.randf() < float(TRAITS[style]["fleet"]):
+		_send_fleet(sim)
 	_rest(sim)
+
+
+## Corta rutas o bombardea el planeta rival más fácil, a cara o cruz.
+func _send_fleet(sim: GameSim) -> void:
+	if sim.rng.randf() < 0.5:
+		var first: int = sim.rng.randi_range(0, sim.sides - 1)
+		for i: int in sim.sides:
+			if sim.raid_routes(ship, (first + i) % sim.sides):
+				return
+	var best: float = HOPELESS
+	var found: int = Rules.NONE
+	for p: PlanetState in sim.planets:
+		var side: int = sim.side_of(p)
+		var cost: float = Rules.delta(ship.pos, p.pos).length() + p.shields * 6000.0
+		if side != Rules.NONE and side != ship.side and cost < best:
+			best = cost
+			found = p.id
+	sim.attack_planet(ship, found)
 
 
 func _open_route(sim: GameSim, p: PlanetState) -> void:

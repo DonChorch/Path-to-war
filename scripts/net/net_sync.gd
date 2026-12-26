@@ -100,7 +100,7 @@ static func apply_fleet(sim: GameSim, data: PackedByteArray) -> void:
 # --- Economía: completa y menos frecuente ----------------------------------------
 
 static func pack_planet(p: PlanetState) -> PackedFloat32Array:
-	var out: PackedFloat32Array = [p.id, p.empire, p.visited, p.resources, p.population, p.plague, p.shields, p.colonists, p.colonist_side, float(p.distress), p.ruin_t]
+	var out: PackedFloat32Array = [p.id, p.empire, p.visited, p.resources, p.population, p.plague, p.shields, p.colonists, p.colonist_side, float(p.distress), p.ruin_t, p.fleet_t]
 	out.append_array(p.standing)
 	out.append_array(p.levels)
 	out.append_array(p.stock)
@@ -108,7 +108,7 @@ static func pack_planet(p: PlanetState) -> PackedFloat32Array:
 
 
 static func apply_planet(sim: GameSim, data: PackedFloat32Array) -> void:
-	if data.size() != 11 + Rules.CAPTAINS + 6 + Rules.Item.size() or int(data[0]) < 0 or int(data[0]) >= sim.planets.size():
+	if data.size() != 12 + Rules.CAPTAINS + 6 + Rules.Item.size() or int(data[0]) < 0 or int(data[0]) >= sim.planets.size():
 		return
 	var p: PlanetState = sim.planets[int(data[0])]
 	var changed: bool = p.empire != int(data[1]) or p.visited != int(data[2]) or (p.ruin_t > 0.0) != (data[10] > 0.0)
@@ -122,9 +122,10 @@ static func apply_planet(sim: GameSim, data: PackedFloat32Array) -> void:
 	p.colonist_side = int(data[8])
 	p.distress = data[9] > 0.0
 	p.ruin_t = data[10]
-	p.standing = data.slice(11, 11 + Rules.CAPTAINS)
-	p.levels = data.slice(11 + Rules.CAPTAINS, 17 + Rules.CAPTAINS)
-	p.stock = data.slice(17 + Rules.CAPTAINS)
+	p.fleet_t = data[11]
+	p.standing = data.slice(12, 12 + Rules.CAPTAINS)
+	p.levels = data.slice(12 + Rules.CAPTAINS, 18 + Rules.CAPTAINS)
+	p.stock = data.slice(18 + Rules.CAPTAINS)
 	if changed:
 		sim.planet_changed.emit(p.id)
 
@@ -182,7 +183,7 @@ static func pack_shot(shot: ShotState) -> Array:
 
 
 static func pack_helper(ship: ShipState) -> Array:
-	return [&"helper", ship.id, ship.side, ship.home, ship.trader_of, ship.route_from, ship.route_to, ship.pos]
+	return [&"helper", ship.id, ship.side, ship.home, ship.trader_of, ship.route_from, ship.route_to, ship.pos, ship.mission, ship.chief]
 
 
 static func apply_event(sim: GameSim, event: Array) -> void:
@@ -210,7 +211,7 @@ static func apply_event(sim: GameSim, event: Array) -> void:
 			if sim.shots[i].id == args[0]:
 				sim.shots.remove_at(i)
 				break
-	elif name == &"helper" and _typed(args, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR2]):
+	elif name == &"helper" and _typed(args, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR2, TYPE_INT, TYPE_INT]):
 		_add_helper(sim, args)
 	elif SIGNALS.has(name) and _typed(args, SIGNALS[name]) and _in_range(sim, name, args):
 		if name == &"fired" and args[0] == sim.me:
@@ -225,6 +226,8 @@ static func _add_helper(sim: GameSim, args: Array) -> void:
 	if id < sim.captains or id >= Rules.MAX_SHIPS or args[1] < 0 or args[1] >= sim.sides or not _planet(sim, args[2]):
 		return
 	if args[3] >= sim.captains or (args[3] >= 0 and not (_planet(sim, args[4]) and _planet(sim, args[5]))):
+		return
+	if args[7] < Rules.Mission.NONE or args[7] > Rules.Mission.RETURN or args[8] < Rules.NONE or args[8] >= sim.captains:
 		return
 	while sim.ships.size() <= id:
 		var gap := ShipState.new()
@@ -244,6 +247,10 @@ static func _add_helper(sim: GameSim, args: Array) -> void:
 	ship.pos = args[6]
 	if ship.trader_of >= 0:
 		ship.race = sim.ships[ship.trader_of].race
+	ship.mission = args[7]
+	ship.chief = args[8]
+	if ship.mission != Rules.Mission.NONE and sim.planets[ship.home].empire > 0:
+		ship.race = sim.race_of(sim.planets[ship.home])
 	sim.ships[id] = ship
 
 

@@ -153,7 +153,7 @@ func test_trader_can_be_robbed_and_lost() -> void:
 
 
 func test_every_design_has_a_solid_mesh() -> void:
-	for design: int in [0, 1, 2, 3, 4, 5, ShipForge.TRADER, ShipForge.DRONE]:
+	for design: int in [0, 1, 2, 3, 4, 5, 200, 201, 202, 203, 204, 205, ShipForge.TRADER, ShipForge.DRONE]:
 		var node: MeshInstance3D = ShipForge.build(design, Palette.captain(0))
 		var box: AABB = node.mesh.get_aabb()
 		ok(box.size.x > 15.0 and box.size.x < 80.0 and box.size.z < 80.0, "tamaño del diseño %d: %s" % [design, box.size])

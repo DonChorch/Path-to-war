@@ -19,6 +19,13 @@ var trader_of: int = Rules.NONE
 var route_from: int = Rules.NONE
 var route_to: int = Rules.NONE
 var earned: int = 0
+## Flota: encargo, capitán que la mandó (NONE si salió sola), blanco (planeta, o bando si corta rutas),
+## torpedos y segundos de autonomía. Usa también `prey`.
+var mission: int = Rules.Mission.NONE
+var chief: int = Rules.NONE
+var goal: int = Rules.NONE
+var salvo: int = 0
+var fuel_t: float = 0.0
 
 var pos: Vector2
 var vel: Vector2

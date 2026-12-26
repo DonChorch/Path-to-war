@@ -94,6 +94,16 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 - Cada entrega suma 120 a Puerto y Fabricación del destino.
 - Energía 1.500, sin escudos. Quien lo destruye cobra 12.000 + 20 por tonelada. La ruta se pierde si uno de los planetas deja la facción.
 
+## 8d. Flotas de los planetas (M, ADR-20)
+- **Defensa:** todo planeta con facción lanza solo su flota contra la nave enemiga que lo daña. Es gratis.
+- **Ataque:** lo ordena un capitán en órbita de un planeta suyo con **todas las mejoras por encima del 50 %** y **2.000 habitantes** o más. Cuesta 8.000 por nave.
+  - Bombardear un planeta de otra facción o indeciso. Los daños y la afinidad perdida cuentan como si disparara el capitán.
+  - Cortar rutas: persigue los cargueros de un bando. Cada uno hundido paga 12.000.
+- Tamaño: 1 a 4 naves, una por cada 25 % de Defensa. El hangar tarda 60 s en rearmarse, también para defenderse.
+- Nave: energía 1.500, sin escudos, 6 torpedos (uno cada 2,5 s), 5 puntos de velocidad por raza, 120 s de autonomía. Al agotarse o quedarse sin blanco vuelve a su planeta.
+- Hasta 8 naves de ataque por bando fuera a la vez.
+- IA: en cada visita a un planeta apto, pasada la paz inicial y con 64.000 créditos: Corsario 50 %, Colono 25 %, Mercader 10 %. La mitad de las veces corta rutas, si las hay.
+
 ## 9. Contrato de señales de `GameSim`
 | Señal | Cuándo |
 |---|---|
@@ -107,7 +117,7 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 | `trade_done(trader_id, planet_id, income)` | un carguero entrega y cobra |
 | `notice(captain, text, kind)` | aviso para ese capitán, o para todos con `Rules.NONE` |
 | `launched(shot)`, `shot_ended(id)` | nace o termina un proyectil |
-| `helper_added(ship_id)` | dron o carguero nuevo |
+| `helper_added(ship_id)` | dron, carguero o nave de flota nueva |
 | `game_over(winner_side, reason)` | fin de partida |
 
 ## 10. Decisiones (ADR)
@@ -130,3 +140,4 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 - **ADR-17 (2026-12-26) Nombre.** El juego se llama **Path to War**. 
 - **ADR-18 (2026-12-26) Ruina nuclear.** A pedido; no está en el original. Solo cuenta la bomba de neutrones: vaciar con otras armas permite colonizar enseguida, y hay que elegir entre conquistar y arruinar. Constante `RUIN_PEOPLE_PER_SECOND`.
 - **ADR-19 (2026-12-26) Guardar partida.** A pedido, solo un jugador. `SaveGame` guarda todas las variables de la simulación, incluido el azar: al cargar sigue idéntica. Un campo nuevo entra solo, pero invalida las partidas viejas, que se rechazan con aviso. Tres lugares, sin autoguardado.
+- **ADR-20 (2026-12-26) Flotas.** A pedido; no están en el original. No conquistan: bombardean o cortan rutas, y así colonizar e influir siguen siendo los únicos caminos. Lanzar un ataque deja al planeta 60 s sin defensa.

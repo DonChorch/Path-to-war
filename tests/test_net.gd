@@ -116,7 +116,7 @@ func test_shots_and_helpers_follow_events() -> void:
 	near(copy.shots[0].pos.x, 600.0, "avanza", 1.0)
 	NetSync.apply_event(copy, [&"shot_ended", 5])
 	eq(copy.shots.size(), 0, "desaparece")
-	NetSync.apply_event(copy, [&"helper", 9, 1, 1, 1, 1, 2, Vector2(50, 50)])
+	NetSync.apply_event(copy, [&"helper", 9, 1, 1, 1, 1, 2, Vector2(50, 50), 0, -1])
 	eq(copy.ships.size(), 10, "completa los huecos")
 	eq(copy.ships[9].route_to, 2, "carguero con ruta")
 	ok(copy.ships[9].race != null, "y con raza")
@@ -132,7 +132,7 @@ func test_copy_survives_hostile_data() -> void:
 			noise.append(random.randi() % 256)
 		NetSync.apply_fleet(copy, noise)
 	for bad: Array in [[], [5], [&"queue_free"], [&"ship_hit", 999, 1, true], [&"exploded", Vector2.ZERO, 77, 1], [&"planet_changed", -4], [&"planet", PackedFloat32Array([1.0])],
-			[&"helper", 0, 0, 0, 0, 0, 0, Vector2.ZERO], [&"helper", 5000, 0, 0, 0, 0, 0, Vector2.ZERO], [&"launched", 1, 99, 0, 0, Vector2.ZERO, Vector2.ZERO, 1.0, false], [&"trade_done", 1, 900, 5]]:
+			[&"helper", 0, 0, 0, 0, 0, 0, Vector2.ZERO, 0, -1], [&"helper", 9, 0, 0, -1, 0, 0, Vector2.ZERO, 99, -1], [&"helper", 5000, 0, 0, 0, 0, 0, Vector2.ZERO, 0, -1], [&"launched", 1, 99, 0, 0, Vector2.ZERO, Vector2.ZERO, 1.0, false], [&"trade_done", 1, 900, 5]]:
 		NetSync.apply_event(copy, bad)
 	NetSync.apply_books(copy, [1, 2, 3])
 	NetSync.apply_books(copy, [])

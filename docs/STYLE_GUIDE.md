@@ -42,6 +42,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 
 ## Naves y planetas
 - Naves: `ShipForge`, una silueta por raza, casco gris con franjas del color de la facción. Proa en +X, 1 unidad = 1 píxel.
+- Flotas: `ShipForge.ESCORT + raza`, un caza de media eslora con dos o tres rasgos de su nodriza. Imagen de cada una en `resources/fleets/*.webp` (`RaceDef.fleet_art`), con marcas marfil para no confundirse con un color de facción.
 - Planetas: `planet.gdshader` pasa de mundo natural a ciudad planetaria según `urban` (desarrollo). Luces en `city`.
 - Emblemas: rombo, triángulo, cuadrado, hexágono, pentágono y triángulo invertido.
 - Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.

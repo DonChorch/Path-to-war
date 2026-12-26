@@ -9,6 +9,7 @@ GANAR PLANETAS
 · Invierte en uno indeciso hasta que se una a ti.
 · Coloniza uno vacío: hacen falta 200 colonos, que suben solos al orbitar planetas afines.
 · Si lo vacías con una bomba de neutrones queda arrasado: nadie lo habita por un segundo cada 2 habitantes.
+· Desde un planeta tuyo con todas las mejoras sobre 50 % y 2.000 habitantes puedes mandar flotas (pestaña Flotas): bombardean un planeta rival o cortan sus rutas. Todos los planetas se defienden solos.
 · Bombardea uno hostil hasta despoblarlo y colonízalo.
 
 GANAR DINERO
