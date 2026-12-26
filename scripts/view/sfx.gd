@@ -1,27 +1,44 @@
 class_name Sfx
 extends Node
-## Reproduce los sonidos de `Synth` con un grupo fijo de voces.
+## Reproduce los efectos de `resources/sfx` con un grupo fijo de voces. Los crea `scripts/make_sounds.py`.
 
-const VOICES: int = 14
+const VOICES: int = 24
+## Segundos mínimos entre dos alarmas.
+const ALERT_GAP: float = 3.0
 
-static var _bank: Dictionary[StringName, AudioStreamWAV] = {}
+## Volumen de cada sonido: los iguala, porque los archivos vienen con niveles muy distintos.
+const GAIN: Dictionary[StringName, float] = {
+	&"laser": 1.6, &"torpedo": 0.4, &"plasma": 0.65, &"mine": 0.6, &"neutron": 0.5, &"plague": 0.7,
+	&"boom": 0.75, &"boom_big": 0.75, &"nuke": 0.8, &"hit": 0.48, &"shield_down": 0.8, &"alert": 0.5,
+	&"warp": 0.45, &"dock": 0.4, &"stealth": 0.5, &"scream": 0.5, &"fleet": 0.7,
+	&"click": 1.0, &"deny": 1.0, &"coin": 0.4, &"colony": 0.8,
+	&"ambience": 0.2, &"victory": 0.7, &"defeat": 0.65,
+}
+
+static var _bank: Dictionary[StringName, AudioStreamMP3] = {}
 
 var _voices: Array[AudioStreamPlayer] = []
 var _next: int = 0
+var _last_alert: int = -100000
+
+
+static func stream(name_: StringName) -> AudioStreamMP3:
+	if not _bank.has(name_):
+		_bank[name_] = load("res://resources/sfx/%s.mp3" % name_)
+	return _bank[name_]
 
 
 func _ready() -> void:
-	if _bank.is_empty():
-		for name_: StringName in Synth.RECIPES:
-			_bank[name_] = Synth.make(name_)
-		_bank[&"ambience"] = Synth.make_ambience()
+	for name_: StringName in GAIN:
+		stream(name_)
 	for i: int in VOICES:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
 		_voices.append(voice)
 	var ambience := AudioStreamPlayer.new()
-	ambience.stream = _bank[&"ambience"]
-	ambience.volume_linear = 0.5
+	stream(&"ambience").loop = true
+	ambience.stream = stream(&"ambience")
+	ambience.volume_linear = GAIN[&"ambience"]
 	add_child(ambience)
 	ambience.play()
 
@@ -32,7 +49,15 @@ func play(name_: StringName, loudness: float = 1.0) -> void:
 		return
 	var voice: AudioStreamPlayer = _voices[_next]
 	_next = (_next + 1) % VOICES
-	voice.stream = _bank[name_]
-	voice.volume_linear = loudness
-	voice.pitch_scale = randf_range(0.92, 1.08)
+	voice.stream = stream(name_)
+	voice.volume_linear = loudness * GAIN[name_]
+	voice.pitch_scale = randf_range(0.94, 1.06)
 	voice.play()
+
+
+## Alarma de cabina. Varios avisos juntos suenan una sola vez.
+func alarm() -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _last_alert >= ALERT_GAP * 1000.0:
+		_last_alert = now
+		play(&"alert")

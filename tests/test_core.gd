@@ -24,17 +24,26 @@ func test_settings_survive_and_reject_garbage() -> void:
 
 
 func test_sounds_are_audible_and_not_clipped() -> void:
-	for name_: StringName in Synth.RECIPES:
-		var data: PackedByteArray = Synth.make(name_).data
-		var peak: int = 0
-		for i: int in range(0, data.size(), 2):
-			peak = maxi(peak, absi(data.decode_s16(i)))
-		ok(peak > 1500 and peak < 32000, "%s con pico %d" % [name_, peak])
+	var rate: float = AudioServer.get_mix_rate()
+	for name_: StringName in Sfx.GAIN:
+		var stream: AudioStreamMP3 = Sfx.stream(name_)
+		ok(stream != null and stream.get_length() > 0.3, "%s existe" % name_)
+		var playback: AudioStreamPlayback = stream.instantiate_playback()
+		playback.start(0.0)
+		var peak: float = 0.0
+		for frame: Vector2 in playback.mix_audio(1.0, int(minf(stream.get_length(), 5.0) * rate)):
+			peak = maxf(peak, absf(frame.x))
+		ok(peak * Sfx.GAIN[name_] > 0.05 and peak * Sfx.GAIN[name_] <= 1.0, "%s con pico %.2f" % [name_, peak * Sfx.GAIN[name_]])
 
 
-func test_ambience_loops_without_jump() -> void:
-	var data: PackedByteArray = Synth.make_ambience().data
-	ok(absi(data.decode_s16(0) - data.decode_s16(data.size() - 2)) < 600, "bucle continuo")
+func test_every_sound_used_exists() -> void:
+	var used: RegEx = RegEx.create_from_string("(?:sfx\\.play\\(|_act\\(.*, |command\\(.*, )&\"(\\w+)\"")
+	var found: int = 0
+	for path: String in ["res://scripts/view/game.gd", "res://scripts/view/orbit_panel.gd"]:
+		for hit: RegExMatch in used.search_all(FileAccess.get_file_as_string(path)):
+			found += 1
+			ok(Sfx.GAIN.has(StringName(hit.get_string(1))), "sonido %s" % hit.get_string(1))
+	ok(found > 20, "encontró %d usos" % found)
 
 
 func test_number_format() -> void:

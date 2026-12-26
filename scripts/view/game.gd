@@ -62,6 +62,7 @@ func _ready() -> void:
 	sim.ship_destroyed.connect(_on_ship_destroyed)
 	sim.game_over.connect(_on_game_over)
 	sim.trade_done.connect(_on_trade_done)
+	sim.notice.connect(_on_notice)
 	hud.minimap.picked.connect(_on_map_picked)
 	hud.orbit.wanted.connect(command)
 	hud.orbit.left.connect(_toggle_orbit)
@@ -172,9 +173,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"shields"):
 		command(&"shields", [], &"click")
 	elif event.is_action_pressed(&"stealth"):
-		command(&"stealth", [], &"dock")
+		command(&"stealth", [], &"stealth")
 	elif event.is_action_pressed(&"scream"):
-		command(&"scream", [], &"dock")
+		command(&"scream", [], &"scream")
 	elif event.is_action_pressed(&"antiplague"):
 		command(&"antiplague", [], &"dock")
 	elif event.is_action_pressed(&"warp"):
@@ -261,12 +262,12 @@ func _on_exploded(pos: Vector2, kind: int, power: int) -> void:
 	fx.blast(pos, [14.0, 34.0, 44.0, 60.0, 110.0, 70.0][kind], color)
 	if kind != Rules.Weapon.LASER:
 		_shake = minf(_shake + near * clampf(power / 5000.0, 0.15, 1.0), 1.0)
-		sfx.play(&"boom", near * clampf(power / 4000.0, 0.35, 1.0))
+		sfx.play(&"nuke" if kind == Rules.Weapon.NEUTRON else &"boom", near * clampf(power / 4000.0, 0.35, 1.0))
 
 
 func _on_fired(id: int, kind: int) -> void:
 	var near: float = _nearness(sim.ships[id].pos) if id >= 0 else 0.4
-	sfx.play([&"laser", &"torpedo", &"torpedo", &"heavy", &"heavy", &"heavy"][kind], near * 0.7)
+	sfx.play([&"laser", &"torpedo", &"mine", &"plasma", &"neutron", &"plague"][kind], near * 0.7)
 
 
 func _on_trade_done(trader_id: int, planet_id: int, _income: int) -> void:
@@ -283,13 +284,19 @@ func _on_ship_hit(id: int, damage: int, shield_lost: bool) -> void:
 	sfx.play(&"hit", clampf(damage / 600.0, 0.2, 1.0))
 	if shield_lost:
 		hud.notify("Perdiste una capa de escudo", &"alert")
-		sfx.play(&"alert")
+		sfx.play(&"shield_down")
+
+
+func _on_notice(captain: int, _text: String, kind: StringName) -> void:
+	if captain == sim.me and kind == &"alert":
+		sfx.alarm()
 
 
 func _on_ship_destroyed(id: int, _killer: int) -> void:
 	var near: float = _nearness(sim.ships[id].pos)
 	fx.blast(sim.ships[id].pos, 90.0, Palette.color(&"mineral"))
-	sfx.play(&"boom", near)
+	var big: bool = id == sim.me or sim.ships[id].flagship == id
+	sfx.play(&"boom_big" if big else &"boom", near)
 	if id == sim.me:
 		_shake = 1.0
 
@@ -373,4 +380,4 @@ func _on_game_over(winner: int, reason: String) -> void:
 	column.add_child(again)
 	column.add_child(Ui.button("Menú principal" if _net == null else "Desconectarse", leave))
 	again.grab_focus()
-	sfx.play(&"warp" if won else &"alert")
+	sfx.play(&"victory" if won else &"defeat")
