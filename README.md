@@ -1,4 +1,7 @@
-![Path to War](docs/logo.png)
+<p align="center">
+  <img src="resources/brand/icon.svg" width="128" alt="Icono de Path to War"><br>
+  <img src="docs/logo.png" alt="Path to War">
+</p>
 
 # Path to War
 Un tributo a *Warpath* (1994), hecho en Godot 4.7: comercia, coloniza y combate por 64 planetas contra hasta cinco facciones, con seis razas y rutas comerciales.
