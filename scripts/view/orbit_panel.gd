@@ -80,7 +80,7 @@ func _build_planet() -> void:
 	top.add_child(_facts)
 	_mine = Ui.button("", func() -> void: _act(&"mining", [], &"click"))
 	_sell = Ui.button("", func() -> void: _act(&"sell", [], &"coin"))
-	_settle = Ui.button("", func() -> void: _act(&"colonize", [ship.colonists], &"dock"))
+	_settle = Ui.button("", func() -> void: _act(&"colonize", [ship.colonists], &"colony"))
 	_borrow = Ui.button("Pedir préstamo de 100.000", func() -> void: _act(&"borrow", [], &"coin"))
 	_repay = Ui.button("Devolver 100.000", func() -> void: _act(&"repay", [], &"coin"))
 	_borrow.tooltip_text = "Créditos al instante y sin interés, hasta cubrir lo que ya invertiste.\nMientras debas no puedes mejorar planetas."
@@ -198,13 +198,13 @@ func _build_fleets() -> void:
 	_fleet_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_fleet_note)
 	for i: int in 5:
-		var target: Button = Ui.button("", func() -> void: _act(&"attack_planet", [_targets[i].get_meta(&"id")], &"heavy"))
+		var target: Button = Ui.button("", func() -> void: _act(&"attack_planet", [_targets[i].get_meta(&"id")], &"fleet"))
 		target.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		target.tooltip_text = "La flota bombardea ese planeta y vuelve. No lo conquista:\nbaja su población, su desarrollo y sus escudos.\nEl planeta te lo va a reprochar."
 		box.add_child(target)
 		_targets.append(target)
 	for i: int in Rules.CAPTAINS:
-		var raid: Button = Ui.button("", func() -> void: _act(&"raid_routes", [i], &"heavy"))
+		var raid: Button = Ui.button("", func() -> void: _act(&"raid_routes", [i], &"fleet"))
 		raid.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		raid.tooltip_text = "La flota persigue los cargueros de ese rival.\nCada uno hundido corta la ruta y te da %s créditos." % Ui.number(Rules.TRADER_BOUNTY)
 		box.add_child(raid)

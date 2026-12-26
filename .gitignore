@@ -2,3 +2,4 @@
 build/
 *.log
 eos_claves.cfg
+elevenlabs_clave.cfg
