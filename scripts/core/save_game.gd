@@ -66,7 +66,11 @@ static func thaw(data: Dictionary) -> GameSim:
 	var sim := GameSim.new(config)
 	# Las partidas de antes de las misiones no traen ninguna.
 	(data["sim"] as Dictionary).get_or_add("mission", Rules.NONE)
+	# Ni las de antes de la diplomacia: todos siguen en guerra.
+	for name: String in ["pacts", "trust", "offers"]:
+		(data["sim"] as Dictionary).get_or_add(name, sim.get(name))
 	var good: bool = _fill(sim, data["sim"]) and data["planets"].size() == sim.planets.size()
+	good = good and sim.pacts.size() == sim.trust.size() and sim.offers.size() == sim.trust.size() and sim.trust.size() == Rules.CAPTAINS * Rules.CAPTAINS
 	sim.rng.state = data["rng"]
 	sim.ships.clear()
 	for pair: Array in data["ships"]:

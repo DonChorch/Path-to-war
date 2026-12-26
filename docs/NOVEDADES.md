@@ -1,6 +1,16 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.4.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Diplomacia (tecla Q):** cada rival es enemigo, neutral o aliado. Propón la paz o una alianza, haz regalos o declara la guerra.
+- **Paz:** no se atacan y comercian. **Alianza:** sus planetas te recargan, sus estaciones te refugian y pueden ganar juntos.
+- **Los rivales también deciden:** pactan, rechazan o traicionan según su carácter, su confianza en ti y quién va ganando. Entre ellos también.
+- **Potencias neutrales con opinión:** si las ayudas se vuelven aliadas; si las atacas, te disparan y dejan de comerciar.
+- **El que va primero vale más:** destruir a un capitán de la facción líder paga 500.000 créditos; a cualquier otro, 100.000. Antes todos pagaban entre 500.000 y 1.548.000 al azar.
+- El precio del líder se ve en el marcador y bajo su nave.
+
 ## 1.3.0
 Todos los jugadores de una sala necesitan esta versión.
 

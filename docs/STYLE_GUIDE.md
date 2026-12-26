@@ -30,6 +30,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - El panel orbital ocupa un lateral y no tapa el centro del combate.
 - Íconos: `resources/icons/*.svg`, trazo blanco de 1,9 en cuadrícula de 24, con el color puesto por `Palette`. Un ítem, arma o categoría usa el ícono de su mismo nombre. Se importan con mipmaps.
 - Primero ícono y número; la explicación va al pasar el ratón. Las órdenes conservan una o dos palabras.
+- Trato entre bandos: aliado, escudo verde; neutral, círculo gris; enemigo, espadas rojas. Siempre ícono y color juntos.
 - Todo se puede manejar con teclado y el foco siempre es visible.
 
 ## Movimiento y efectos

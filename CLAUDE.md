@@ -32,6 +32,7 @@ La suite sale con 0 solo si no hay fallos, `SCRIPT ERROR`, `Parse Error` ni `ERR
 ## Arquitectura
 - `scripts/sim/`: simulación pura (`RefCounted`), sin nodos, en **unidades del original**. Corre igual en pantalla y headless.
 - `scripts/sim/fleet_ai.gd`: vuelo y combate de las flotas; se lanzan con `attack_planet` y `raid_routes`. `miner_ai.gd`: naves mineras de los planetas.
+- `scripts/sim/diplomacy.gd`: pactos, confianza y decisiones de la IA. Para saber si alguien es enemigo, `sim.at_war` o `sim.stance`, nunca comparar bandos.
 - `scripts/view/`: nodos que leen la simulación y dibujan. Nunca deciden reglas.
 - `scripts/net/`: `Net` (conexión, sala y mensajes) y `NetSync` (empaquetar y aplicar estado). El anfitrión decide; lo que llega de otros se valida siempre.
 - `scripts/net/epic.gd`: sesión anónima en Epic para jugar por internet. Las claves van en `eos_claves.cfg` (fuera de git; no mostrar sus valores). `run_tests.ps1 -Epic` lo prueba de verdad.

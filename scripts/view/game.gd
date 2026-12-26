@@ -78,6 +78,7 @@ func _ready() -> void:
 	hud.minimap.picked.connect(_on_map_picked)
 	hud.orbit.wanted.connect(command)
 	hud.orbit.left.connect(_toggle_orbit)
+	hud.diplomacy.wanted.connect(command)
 	hud.notify("Partida cargada." if resumed else "Tu base es %s. Mina, comercia y gana planetas." % sim.planets[player.home].title, &"text")
 	if _net != null:
 		_net.answered.connect(_on_answered)
@@ -179,7 +180,10 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
-		if get_viewport().gui_get_focus_owner() != null and not paused:
+		if hud.diplomacy.visible and not paused:
+			hud.diplomacy.toggle()
+			get_viewport().gui_release_focus()
+		elif get_viewport().gui_get_focus_owner() != null and not paused:
 			get_viewport().gui_release_focus()
 		elif not sim.over and not _options.visible and not (_saves != null and _saves.visible):
 			set_paused(not paused)
@@ -188,6 +192,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"orbit"):
 		_toggle_orbit()
+	elif event.is_action_pressed(&"diplomacy"):
+		hud.diplomacy.toggle()
+		if not hud.diplomacy.visible:
+			get_viewport().gui_release_focus()
 	elif event.is_action_pressed(&"shields"):
 		command(&"shields", [], &"click")
 	elif event.is_action_pressed(&"stealth"):
@@ -218,6 +226,7 @@ func _on_answered(done: bool, sound: StringName) -> void:
 	if done and sound == &"warp":
 		fx.blast(player.pos, 90.0, Palette.color(&"shield"))
 	hud.orbit.refresh_soon()
+	hud.diplomacy.refresh()
 
 
 func _toggle_orbit() -> void:
@@ -383,7 +392,7 @@ func _to_menu() -> void:
 
 func _on_game_over(winner: int, reason: String) -> void:
 	paused = true
-	var won: bool = winner == player.side
+	var won: bool = sim.relation(winner, player.side) == Rules.Pact.ALLY
 	var screen := Control.new()
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	$Ui.add_child(screen)
@@ -392,6 +401,8 @@ func _on_game_over(winner: int, reason: String) -> void:
 	title.modulate = Palette.color(&"text" if won else &"alert")
 	column.add_child(title)
 	column.add_child(Ui.label("Motivo: %s." % reason))
+	if won and winner != player.side:
+		column.add_child(Ui.label("Ganas junto a tu aliado."))
 	var table: Array = range(sim.sides)
 	table.sort_custom(func(a: int, b: int) -> bool: return sim.score(a) > sim.score(b))
 	for side: int in table:

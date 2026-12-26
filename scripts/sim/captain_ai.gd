@@ -10,10 +10,11 @@ enum Goal { MINE, SELL, SHOP, REFUEL, INVEST, COLONIZE, BOMB, HUNT }
 ## fight: daño acumulado que tolera antes de responder. hunt/bomb: probabilidad de buscar pelea.
 ## invest: fracción de créditos que invierte por visita. rest: segundos entre decisiones.
 ## routes: rutas comerciales que intenta mantener. fleet: probabilidad de mandar una flota en cada visita.
+## mood: disposición a pactar (`Diplomacy.leaning`).
 const TRAITS: Array[Dictionary] = [
-	{"title": "Corsario", "fight": 50, "hunt": 0.25, "bomb": 0.25, "invest": 0.05, "colony": 600, "rest": 1.0, "routes": 1, "fleet": 0.5},
-	{"title": "Mercader", "fight": 2000, "hunt": 0.0, "bomb": 0.0, "invest": 0.4, "colony": 900, "rest": 2.5, "routes": 5, "fleet": 0.1},
-	{"title": "Colono", "fight": 500, "hunt": 0.05, "bomb": 0.12, "invest": 0.2, "colony": 200, "rest": 2.0, "routes": 3, "fleet": 0.25},
+	{"title": "Corsario", "fight": 50, "hunt": 0.25, "bomb": 0.25, "invest": 0.05, "colony": 600, "rest": 1.0, "routes": 1, "fleet": 0.5, "mood": -25.0},
+	{"title": "Mercader", "fight": 2000, "hunt": 0.0, "bomb": 0.0, "invest": 0.4, "colony": 900, "rest": 2.5, "routes": 5, "fleet": 0.1, "mood": 25.0},
+	{"title": "Colono", "fight": 500, "hunt": 0.05, "bomb": 0.12, "invest": 0.2, "colony": 200, "rest": 2.0, "routes": 3, "fleet": 0.25, "mood": 0.0},
 ]
 ## Prioridad de inversión del original.
 const INVEST_ORDER: PackedInt32Array = [Rules.Cat.PORT, Rules.Cat.DEFENSE, Rules.Cat.EDUCATION, Rules.Cat.MANUFACTURING, Rules.Cat.MINING, Rules.Cat.FARMING]
@@ -82,7 +83,7 @@ func _react(sim: GameSim) -> void:
 			_go(sim, Goal.REFUEL)
 	elif ship.grudge > int(TRAITS[style]["fight"]) and ship.grudge_id != Rules.NONE:
 		ship.grudge = 0
-		if sim.ships[ship.grudge_id].alive and not sim.barrier_kills(ship):
+		if sim.ships[ship.grudge_id].alive and sim.at_war(ship.side, sim.ships[ship.grudge_id].side) and not sim.barrier_kills(ship):
 			_hunt(ship.grudge_id)
 
 
@@ -151,11 +152,11 @@ func _cost(sim: GameSim, p: PlanetState) -> float:
 			var item: int = _wish(sim)
 			return distance if item != Rules.NONE and sim.trades_with(ship, p) and p.stock[item] >= 1.0 else HOPELESS
 		Goal.REFUEL:
-			return distance if sim.side_of(p) == ship.side and p.fuel() > ship.max_energy() * 0.5 else HOPELESS
+			return distance if p.empire > 0 and sim.stance(p, ship.side) == Rules.Pact.ALLY and p.fuel() > ship.max_energy() * 0.5 else HOPELESS
 		Goal.INVEST:
 			# Prefiere ganar planetas indecisos a mejorar los propios.
 			var bias: float = 0.0 if sim.side_of(p) == Rules.NONE else 9000.0
-			return distance + bias if sim.trades_with(ship, p) and p.development() < 29000.0 else HOPELESS
+			return distance + bias if sim.can_invest(ship, p) and p.development() < 29000.0 else HOPELESS
 		Goal.COLONIZE:
 			return distance if p.empire == 0 and p.ruin_t <= 0.0 else HOPELESS
 		Goal.BOMB:
@@ -226,7 +227,7 @@ func _send_fleet(sim: GameSim) -> void:
 	for p: PlanetState in sim.planets:
 		var side: int = sim.side_of(p)
 		var cost: float = Rules.delta(ship.pos, p.pos).length() + p.shields * 6000.0
-		if side != Rules.NONE and side != ship.side and cost < best:
+		if side != Rules.NONE and sim.at_war(side, ship.side) and cost < best:
 			best = cost
 			found = p.id
 	sim.attack_planet(ship, found)
@@ -273,7 +274,7 @@ func _nearest_foe(sim: GameSim) -> int:
 	for i: int in sim.ships.size():
 		var foe: ShipState = sim.ships[i]
 		var distance: float = Rules.delta(ship.pos, foe.pos).length()
-		if foe.side == ship.side or (foe.is_drone and foe.trader_of == Rules.NONE) or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
+		if not sim.at_war(foe.side, ship.side) or (foe.is_drone and foe.trader_of == Rules.NONE) or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
 			continue
 		if foe.alive and ship.sees(foe) and distance < best:
 			best = distance
@@ -283,7 +284,7 @@ func _nearest_foe(sim: GameSim) -> int:
 
 func _fight(sim: GameSim, dt: float) -> void:
 	var prey: ShipState = sim.ships[target]
-	if _clock <= 0.0 or not prey.alive or not ship.sees(prey):
+	if _clock <= 0.0 or not prey.alive or not ship.sees(prey) or not sim.at_war(ship.side, prey.side):
 		_rest(sim)
 		return
 	ship.steer_to(prey.pos, STANDOFF)

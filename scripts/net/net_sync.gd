@@ -146,11 +146,13 @@ static func pack_books(sim: GameSim, captain: int) -> Array:
 	var ore: PackedByteArray = []
 	for rock: AsteroidState in sim.asteroids:
 		ore.append(ceili(rock.ore / ORE_STEP))
-	return [sim.time, sim.fallen, sim.empire_standing, fleet, own, routes, ore]
+	return [sim.time, sim.fallen, sim.empire_standing, fleet, own, routes, ore, sim.pacts, sim.trust, sim.offers]
 
 
 static func apply_books(sim: GameSim, data: Array) -> void:
-	if data.size() != 7 or typeof(data[6]) != TYPE_PACKED_BYTE_ARRAY or data[6].size() != sim.asteroids.size() or typeof(data[0]) != TYPE_FLOAT or typeof(data[1]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[2]) != TYPE_PACKED_FLOAT32_ARRAY:
+	if data.size() != 10 or typeof(data[7]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[8]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[9]) != TYPE_PACKED_BYTE_ARRAY:
+		return
+	if data[7].size() != sim.pacts.size() or data[8].size() != sim.trust.size() or data[9].size() != sim.offers.size() or typeof(data[6]) != TYPE_PACKED_BYTE_ARRAY or data[6].size() != sim.asteroids.size() or typeof(data[0]) != TYPE_FLOAT or typeof(data[1]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[2]) != TYPE_PACKED_FLOAT32_ARRAY:
 		return
 	for i: int in range(3, 6):
 		if typeof(data[i]) != TYPE_PACKED_INT32_ARRAY:
@@ -161,6 +163,9 @@ static func apply_books(sim: GameSim, data: Array) -> void:
 	sim.time = data[0]
 	sim.fallen = data[1]
 	sim.empire_standing = data[2]
+	sim.pacts = data[7]
+	sim.trust = data[8]
+	sim.offers = data[9]
 	for i: int in sim.asteroids.size():
 		sim.asteroids[i].ore = data[6][i] * ORE_STEP
 	for i: int in sim.captains:
@@ -202,7 +207,7 @@ static func apply_event(sim: GameSim, event: Array) -> void:
 	if name == &"planet" and _typed(args, [TYPE_PACKED_FLOAT32_ARRAY]):
 		apply_planet(sim, args[0])
 	elif name == &"launched" and _typed(args, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR2, TYPE_VECTOR2, TYPE_FLOAT, TYPE_BOOL]):
-		if args[1] < 0 or args[1] >= Catalog.WEAPONS.size() or args[3] < 0 or args[3] >= sim.sides:
+		if args[1] < 0 or args[1] >= Catalog.WEAPONS.size() or args[3] < Rules.NONE or args[3] >= sim.sides:
 			return
 		var shot := ShotState.new()
 		shot.id = args[0]

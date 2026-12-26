@@ -117,7 +117,7 @@ func refresh(dt: float, center: Vector2) -> void:
 ## Mina armada de otro bando fuera del alcance del detector propio.
 func cloaked(shot: ShotState) -> bool:
 	var me: ShipState = sim.ships[sim.me]
-	return shot.armed and shot.side != me.side and not me.spots(shot.pos)
+	return shot.armed and sim.relation(shot.side, me.side) != Rules.Pact.ALLY and not me.spots(shot.pos)
 
 
 func _place_cloaks() -> void:
@@ -266,9 +266,12 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		_draw_beam(ship, at)
 	if ship.is_drone:
 		return
-	if ship.pilot != "" and ship.id != sim.me:
+	if ship.id != sim.me:
 		var font: Font = ThemeDB.get_project_theme().get_font(&"font", &"LabelDim")
-		draw_string(font, at + Vector2(-60.0, 60.0), ship.pilot, HORIZONTAL_ALIGNMENT_CENTER, 120.0, ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim"), color)
+		var px: int = ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim")
+		draw_string(font, at + Vector2(-60.0, 60.0), ship.pilot, HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, color)
+		if ship.side == sim.leader() and sim.at_war(ship.side, sim.ships[sim.me].side):
+			draw_string(font, at + Vector2(-60.0, 76.0), "vale %s" % Ui.number(sim.captain_bounty(ship.side)), HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, Palette.color(&"mineral"))
 	if ship.id == sim.me and ship.detector() > 0.0:
 		_draw_scan(at, ship.detector() / UNITS)
 	draw_circle(at, 34.0, Color(color, 0.05 * ghost))

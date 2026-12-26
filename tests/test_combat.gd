@@ -88,13 +88,15 @@ func test_torpedo_hits_and_mine_arms() -> void:
 	foe.inv[Rules.Item.SHIELD] = 0
 	foe.energy = 999.0
 	foe.hulls = 5
+	var credits: int = sim.ships[0].credits
+	var prize: int = sim.captain_bounty(foe.side)
 	sim.ships[0].inv[Rules.Item.TORPEDO] = 1
 	sim.fire(sim.ships[0], Rules.Weapon.TORPEDO, Vector2(5000.0, 100.0))
 	for i: int in 60:
 		sim.tick(1.0 / 60.0)
 	ok(not foe.alive, "1000 de daño sin escudo destruye")
 	eq(foe.hulls, 4, "gasta un casco")
-	ok(sim.ships[0].credits >= 520000, "recompensa mínima 500000")
+	eq(sim.ships[0].credits, credits + prize, "cobra la recompensa")
 	for i: int in 180:
 		sim.tick(1.0 / 60.0)
 	ok(foe.alive and foe.orbit == foe.home, "reaparece en su base")
@@ -352,3 +354,16 @@ func test_detector_reveals_stealth_by_level() -> void:
 	ok(sim._touched(shot, foe.pos, foe.pos), "descubierta, se le puede dar")
 	ship.inv[Rules.Item.DETECTOR] = 0
 	ok(not sim._touched(shot, foe.pos, foe.pos), "oculta, la atraviesa")
+
+
+func test_leader_is_worth_more() -> void:
+	var sim: GameSim = _duel()
+	for side: int in 2:
+		for p: PlanetState in sim.planets:
+			if sim.side_of(p) == side:
+				p.population = 90000.0
+			elif sim.side_of(p) == 1 - side:
+				p.population = 1000.0
+		eq(sim.leader(), side, "va primero")
+		eq(sim.captain_bounty(side), 500000, "el líder")
+		eq(sim.captain_bounty(1 - side), 100000, "el resto")

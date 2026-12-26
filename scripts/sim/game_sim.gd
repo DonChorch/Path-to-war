@@ -29,6 +29,7 @@ const ORDERS: Dictionary[StringName, Array] = {
 	&"warp": [TYPE_VECTOR2], &"mining": [], &"sell": [], &"buy": [TYPE_INT, TYPE_INT], &"invest": [TYPE_INT, TYPE_INT],
 	&"colonize": [TYPE_INT], &"borrow": [], &"repay": [], &"open_route": [TYPE_INT], &"close_route": [TYPE_INT],
 	&"attack_planet": [TYPE_INT], &"raid_routes": [TYPE_INT], &"skip_missions": [],
+	&"propose": [TYPE_INT], &"break_pact": [TYPE_INT], &"gift": [TYPE_INT], &"gift_faction": [TYPE_INT],
 }
 
 var config: MatchConfig
@@ -49,6 +50,10 @@ var captains: int
 ## Bandos en juego y cuáles cayeron.
 var sides: int
 var fallen: PackedByteArray = []
+## Trato, confianza y segundos de cada propuesta entre bandos: ver `Diplomacy`.
+var pacts: PackedByteArray = []
+var trust: PackedFloat32Array = []
+var offers: PackedByteArray = []
 ## Misión de `Missions.LIST` que toca, o NONE si no hay.
 var mission: int = Rules.NONE
 var _seconds: int = 0
@@ -60,6 +65,9 @@ func _init(match_config: MatchConfig) -> void:
 	captains = clampi(config.rivals, 1, Rules.CAPTAINS - 1) + 1
 	sides = 2 if config.alliance and config.humans < captains else captains
 	fallen.resize(sides)
+	pacts.resize(Rules.CAPTAINS * Rules.CAPTAINS)
+	trust.resize(pacts.size())
+	offers.resize(pacts.size())
 	rng.seed = config.seed_value
 	Rules.world = config.map_size * Rules.SECTOR
 	planets = Galaxy.generate(rng, captains, config.map_size)
@@ -114,6 +122,7 @@ func tick(dt: float) -> void:
 					MinerAI.launch(self, p)
 			for rock: AsteroidState in asteroids:
 				rock.ore = minf(rock.ore + Rules.ASTEROID_REGROWTH, rock.size)
+			Diplomacy.turn(self)
 			if _seconds % Rules.TAX_TURN == 0:
 				_collect_taxes()
 			_check_end()
@@ -167,13 +176,67 @@ func head_of(side: int) -> int:
 	return side if side < 1 or sides == captains else config.humans
 
 
+## Nombre de un capitán: el de la persona o su raza, con una letra si es un rival.
+func captain_title(id: int) -> String:
+	if ships[id].pilot != "":
+		return ships[id].pilot
+	return ships[id].race.title + ("" if id == 0 else " " + "ABCDE"[id - 1])
+
+
+func side_title(side: int) -> String:
+	return captain_title(head_of(side))
+
+
+## Trato entre dos bandos (`Rules.Pact`). Un planeta sin bando no tiene pactos.
+func relation(a: int, b: int) -> int:
+	if a == b:
+		return Rules.Pact.ALLY
+	return Rules.Pact.ENEMY if a < 0 or b < 0 else int(pacts[Diplomacy.at(a, b)])
+
+
+func at_war(a: int, b: int) -> bool:
+	return relation(a, b) == Rules.Pact.ENEMY
+
+
+## Trato de una potencia neutral con un bando, según su afinidad.
+func faction_stance(empire: int, side: int) -> int:
+	var liking: float = empire_standing[empire * Rules.CAPTAINS + side]
+	if empire <= captains or absf(liking) < Rules.FACTION_EDGE:
+		return Rules.Pact.NEUTRAL
+	return Rules.Pact.ALLY if liking > 0.0 else Rules.Pact.ENEMY
+
+
+func faction_planets(empire: int) -> int:
+	return planets.reduce(func(sum: int, p: PlanetState) -> int: return sum + int(p.empire == empire), 0)
+
+
+## Trato de un planeta con un bando: el de su bando, o el de su potencia si está indeciso.
+func stance(p: PlanetState, side: int) -> int:
+	var owner: int = side_of(p)
+	if owner != Rules.NONE:
+		return relation(owner, side)
+	if p.empire == 0:
+		return Rules.Pact.NEUTRAL
+	return Rules.Pact.ENEMY if standing(p, side) <= -Rules.ALIGNED else faction_stance(p.empire, side)
+
+
+## ¿Es de un bando con el que hay pacto, o propio? No se le mandan flotas.
+func spared(p: PlanetState, side: int) -> bool:
+	var owner: int = side_of(p)
+	return owner != Rules.NONE and not at_war(owner, side)
+
+
 func hostile_to(ship: ShipState, p: PlanetState) -> bool:
-	var side: int = side_of(p)
-	return side != ship.side and (side != Rules.NONE or standing(p, ship.side) <= -Rules.ALIGNED)
+	return stance(p, ship.side) == Rules.Pact.ENEMY
 
 
 func trades_with(ship: ShipState, p: PlanetState) -> bool:
 	return p.empire > 0 and not hostile_to(ship, p)
+
+
+## Mejorar el planeta de otro bando se lo quitaría: solo propios e indecisos.
+func can_invest(ship: ShipState, p: PlanetState) -> bool:
+	return trades_with(ship, p) and side_of(p) in [Rules.NONE, ship.side]
 
 
 func docked_planet(ship: ShipState) -> PlanetState:
@@ -236,10 +299,10 @@ func colonist_room(p: PlanetState) -> float:
 	return minf(500.0, p.population / 8.0)
 
 
-## Cuántas veces más aguantan sus escudos por orbitar junto a una estación de su bando.
+## Cuántas veces más aguantan sus escudos por orbitar junto a una estación propia o aliada.
 func shelter(ship: ShipState) -> float:
 	var p: PlanetState = docked_planet(ship)
-	if p == null or p.station() == 0 or side_of(p) != ship.side:
+	if p == null or p.station() == 0 or stance(p, ship.side) != Rules.Pact.ALLY:
 		return 1.0
 	return Rules.STATION_SHELTER * p.station()
 
@@ -319,6 +382,14 @@ func _obey(ship: ShipState, name: StringName, args: Array) -> bool:
 			return attack_planet(ship, args[0])
 		&"raid_routes":
 			return raid_routes(ship, args[0])
+		&"propose":
+			return Diplomacy.propose(self, ship.side, args[0])
+		&"break_pact":
+			return Diplomacy.step_down(self, ship.side, args[0])
+		&"gift":
+			return Diplomacy.gift(self, ship, args[0])
+		&"gift_faction":
+			return Diplomacy.gift_faction(self, ship, args[0])
 		&"skip_missions":
 			if ship.id == 0:
 				mission = Rules.NONE
@@ -328,7 +399,7 @@ func _obey(ship: ShipState, name: StringName, args: Array) -> bool:
 
 ## Premio de una misión cumplida.
 func reward(ship: ShipState, amount: int) -> void:
-	_add_credits(ship, amount)
+	pay(ship, amount)
 	notice.emit(ship.id, "Misión cumplida: +%d créditos" % amount, &"mineral")
 
 
@@ -417,7 +488,7 @@ func sell_ore(ship: ShipState) -> int:
 	treasury[p.empire] -= income
 	ship.cargo -= tons
 	p.resources = minf(p.resources + tons, Rules.MAX_RESOURCES)
-	_add_credits(ship, income)
+	pay(ship, income)
 	if p.distress:
 		p.distress = false
 		sway(p, ship.side, 100.0)
@@ -446,7 +517,7 @@ func buy(ship: ShipState, item: int, amount: int = 1) -> bool:
 ## Mejora una categoría del planeta. Devuelve lo realmente invertido.
 func invest(ship: ShipState, category: int, amount: int) -> int:
 	var p: PlanetState = docked_planet(ship)
-	if p == null or not trades_with(ship, p) or ship.loan > 0 or category < 0 or category >= p.levels.size():
+	if p == null or not can_invest(ship, p) or ship.loan > 0 or category < 0 or category >= p.levels.size():
 		return 0
 	var spent: int = mini(mini(amount, ship.credits), int(p.world().cap(category) - p.levels[category]))
 	if spent <= 0:
@@ -479,7 +550,7 @@ func borrow(ship: ShipState) -> bool:
 	if docked_planet(ship) == null or ship.loan + Rules.LOAN_STEP > ship.invested:
 		return false
 	ship.loan += Rules.LOAN_STEP
-	_add_credits(ship, Rules.LOAN_STEP)
+	pay(ship, Rules.LOAN_STEP)
 	return true
 
 
@@ -553,21 +624,21 @@ func fleet_ready(ship: ShipState) -> bool:
 
 
 func attack_planet(ship: ShipState, target: int) -> bool:
-	if target < 0 or target >= planets.size() or planets[target].empire == 0 or side_of(planets[target]) == ship.side:
+	if target < 0 or target >= planets.size() or planets[target].empire == 0 or spared(planets[target], ship.side):
 		return false
 	if not _send_fleet(ship, Rules.Mission.ATTACK, target):
 		return false
-	_tell_side(side_of(planets[target]), "Una flota enemiga va hacia %s" % planets[target].title, &"alert")
+	tell_side(side_of(planets[target]), "Una flota enemiga va hacia %s" % planets[target].title, &"alert")
 	return true
 
 
 ## Manda una flota contra los cargueros de un bando rival.
 func raid_routes(ship: ShipState, side: int) -> bool:
-	if side < 0 or side >= sides or side == ship.side or not has_traders(side):
+	if side < 0 or side >= sides or not at_war(side, ship.side) or not has_traders(side):
 		return false
 	if not _send_fleet(ship, Rules.Mission.RAID, side):
 		return false
-	_tell_side(side, "Una flota enemiga busca tus cargueros", &"alert")
+	tell_side(side, "Una flota enemiga busca tus cargueros", &"alert")
 	return true
 
 
@@ -634,6 +705,15 @@ func sway(p: PlanetState, side: int, amount: float) -> void:
 	_shift(empire_standing, p.empire * Rules.CAPTAINS, side, amount / 4.0)
 	if side_of(p) != before:
 		planet_changed.emit(p.id)
+
+
+## Acerca una potencia entera a un bando.
+func please(empire: int, side: int, amount: float) -> void:
+	var before: Array = planets.map(side_of)
+	_shift(empire_standing, empire * Rules.CAPTAINS, side, amount)
+	for p: PlanetState in planets:
+		if side_of(p) != before[p.id]:
+			planet_changed.emit(p.id)
 
 
 func _shift(values: PackedFloat32Array, base: int, side: int, amount: float) -> void:
@@ -728,7 +808,7 @@ func _dock(ship: ShipState, p: PlanetState) -> void:
 	if p.distress:
 		p.distress = false
 		sway(p, ship.side, 100.0)
-	if side_of(p) == ship.side:
+	if stance(p, ship.side) == Rules.Pact.ALLY:
 		ship.energy = maxf(ship.energy, minf(p.fuel(), ship.max_energy()))
 		ship.charge = ship.max_charge()
 	if trades_with(ship, p):
@@ -767,6 +847,8 @@ func damage_ship(ship: ShipState, raw: int, attacker: int) -> void:
 	ship.energy -= hull
 	if attacker >= 0 and attacker < ships.size() and ships[attacker].side != ship.side:
 		ship.grudge += raw
+		if chief_of(attacker) != Rules.NONE:
+			Diplomacy.hurt(self, ship.side, ships[attacker].side, raw)
 		ship.grudge_id = attacker if not ships[attacker].is_drone else ship.grudge_id
 	ship_hit.emit(ship.id, hull, lost)
 	if ship.energy < 1.0:
@@ -786,18 +868,18 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 	ship.alive = false
 	ship.respawn_t = Rules.RESPAWN_TIME
 	leave_orbit(ship)
-	if attacker >= 0 and attacker < captains and ships[attacker].side != ship.side:
-		var bounty: int = 500000 + rng.randi_range(0, 32767) * 32
+	if attacker >= 0 and attacker < captains and at_war(ships[attacker].side, ship.side):
+		var bounty: int = captain_bounty(ship.side)
 		if ship.trader_of != Rules.NONE:
 			bounty = Rules.TRADER_BOUNTY + int(ship.cargo) * 20
 		elif ship.flagship == ship.id:
 			bounty = Rules.CRUISER_BOUNTY
 		elif ship.is_drone:
 			bounty = 7000 + int(favourite(planets[ship.home]).y / 2.0)
-		_add_credits(ships[attacker], bounty)
+		pay(ships[attacker], bounty)
 		notice.emit(attacker, "Recompensa: %d créditos" % bounty, &"mineral")
-	elif ship.trader_of != Rules.NONE and chief_of(attacker) != Rules.NONE and ships[attacker].side != ship.side:
-		_add_credits(ships[chief_of(attacker)], Rules.TRADER_BOUNTY)
+	elif ship.trader_of != Rules.NONE and chief_of(attacker) != Rules.NONE and at_war(ships[attacker].side, ship.side):
+		pay(ships[chief_of(attacker)], Rules.TRADER_BOUNTY)
 		notice.emit(chief_of(attacker), "Tu flota hundió un carguero: %d créditos" % Rules.TRADER_BOUNTY, &"mineral")
 	ship_destroyed.emit(ship.id, attacker)
 	if ship.is_drone:
@@ -805,7 +887,7 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 		if ship.trader_of != Rules.NONE:
 			notice.emit(ship.trader_of, "Destruyeron tu carguero a %s" % planets[ship.route_to].title, &"alert")
 		elif ship.mission == Rules.Mission.MINE:
-			_tell_side(ship.side, "Destruyeron la nave minera de %s" % planets[ship.home].title, &"alert")
+			tell_side(ship.side, "Destruyeron la nave minera de %s" % planets[ship.home].title, &"alert")
 	elif ship.hulls <= 0:
 		ship.eliminated = true
 		notice.emit(Rules.NONE, "%s: capitán sin naves" % (ship.pilot if ship.pilot != "" else ship.race.title), &"text")
@@ -839,7 +921,7 @@ func _respawn(ship: ShipState) -> void:
 	ship_respawned.emit(ship.id)
 
 
-func _add_credits(ship: ShipState, amount: int) -> void:
+func pay(ship: ShipState, amount: int) -> void:
 	ship.credits = mini(ship.credits + amount, Rules.MAX_CREDITS)
 
 
@@ -925,10 +1007,10 @@ func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, chief: in
 ## El planeta atacado saca su flota contra quien le disparó.
 func _defend(p: PlanetState, attacker: int) -> void:
 	var side: int = side_of(p)
-	if side == Rules.NONE or p.fleet_t > 0.0 or attacker < 0 or attacker >= ships.size() or ships[attacker].side == side or not ships[attacker].alive:
+	if side == Rules.NONE or p.fleet_t > 0.0 or attacker < 0 or attacker >= ships.size() or not at_war(ships[attacker].side, side) or not ships[attacker].alive:
 		return
 	if _launch_fleet(p, side, Rules.Mission.DEFEND, p.id, Rules.NONE, attacker):
-		_tell_side(side, "%s lanza su flota de defensa" % p.title, &"text")
+		tell_side(side, "%s lanza su flota de defensa" % p.title, &"text")
 
 
 ## Capitán responsable de lo que hace una nave: él mismo, o quien mandó la flota.
@@ -946,7 +1028,7 @@ func retire(helper: ShipState) -> void:
 
 func _tick_drone(drone: ShipState, dt: float) -> void:
 	var prey: ShipState = ships[drone.prey]
-	if prey.eliminated or planets[drone.home].empire == 0:
+	if prey.eliminated or planets[drone.home].empire == 0 or not at_war(drone.side, prey.side):
 		retire(drone)
 		return
 	drone.think_t -= dt
@@ -988,7 +1070,7 @@ func _tick_trader(ship: ShipState, dt: float) -> void:
 	for c: int in [Rules.Cat.PORT, Rules.Cat.MANUFACTURING]:
 		to.levels[c] = maxf(to.levels[c], minf(to.levels[c] + Rules.TRADE_GROWTH, to.world().cap(c)))
 	ship.earned += income
-	_add_credits(ships[ship.trader_of], income)
+	pay(ships[ship.trader_of], income)
 	trade_done.emit(ship.id, to.id, income)
 	ship.route_to = ship.route_from
 	ship.route_from = to.id
@@ -1063,7 +1145,7 @@ func _touched(shot: ShotState, from: Vector2, to: Vector2) -> bool:
 		if shot.armed:
 			if Rules.in_box(shot.pos, ship.pos, Rules.MINE_CONTACT):
 				return true
-		elif ship.side != shot.side and (not ship.hidden() or (gunner != null and gunner.sees(ship))):
+		elif at_war(ship.side, shot.side) and (not ship.hidden() or (gunner != null and gunner.sees(ship))):
 			var to_ship: Vector2 = Rules.delta(from, ship.pos)
 			var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(to_ship, Vector2.ZERO, path)
 			if nearest.distance_squared_to(to_ship) < Rules.CONTACT * Rules.CONTACT:
@@ -1112,6 +1194,7 @@ func _strike_planet(p: PlanetState, raw: int, shot: ShotState) -> void:
 		if p.population > 0.0 and p.population < Rules.DISTRESS_POPULATION and by_captain:
 			_ask_help(p)
 	if by_captain:
+		Diplomacy.hurt(self, side_of(p), shot.side, raw)
 		sway(p, shot.side, -raw)
 	_defend(p, shot.owner)
 
@@ -1131,7 +1214,7 @@ func _ask_help(p: PlanetState) -> void:
 		_tell_visitors(p, "%s pide auxilio" % p.title, &"alert")
 
 
-func _tell_side(side: int, text: String, kind: StringName) -> void:
+func tell_side(side: int, text: String, kind: StringName) -> void:
 	for i: int in config.humans:
 		if ships[i].side == side:
 			notice.emit(i, text, kind)
@@ -1144,6 +1227,7 @@ func _tell_visitors(p: PlanetState, text: String, kind: StringName) -> void:
 
 
 func _every_second() -> void:
+	Diplomacy.tick_offers(self)
 	for p: PlanetState in planets:
 		p.shield_heat = maxf(p.shield_heat - Rules.PLANET_COOLING, 0.0)
 		p.react_every = minf(p.react_every + Rules.REACT_RECOVER, Rules.REACT_MAX)
@@ -1168,18 +1252,18 @@ func _every_second() -> void:
 
 func _planet_reacts(p: PlanetState) -> void:
 	var side: int = side_of(p)
-	if side == Rules.NONE:
-		return
 	for i: int in captains:
 		var ship: ShipState = ships[i]
-		if not ship.alive or ship.side == side or ship.hidden() or not p.visited & 1 << i:
+		if not ship.alive or not hostile_to(ship, p) or ship.hidden() or not p.visited & 1 << i:
 			continue
 		if Rules.sector(ship.pos) != Rules.sector(p.pos):
 			continue
 		p.react_t = 0.0
 		var roll: int = rng.randi_range(0, 19)
 		if roll >= PLANET_ARMS.size():
-			_launch_drone(p, ship)
+			# Los drones necesitan bando: un planeta indeciso no los tiene.
+			if side != Rules.NONE:
+				_launch_drone(p, ship)
 			return
 		var weapon: int = PLANET_ARMS[roll]
 		var def: WeaponDef = Catalog.WEAPONS[weapon]
@@ -1199,14 +1283,11 @@ func _station_fires(p: PlanetState) -> void:
 	var tier: int = p.station()
 	if tier == 0 or (_seconds + p.id) % (Rules.STATION_TIERS + 1 - tier) != 0:
 		return
-	var side: int = side_of(p)
-	if side == Rules.NONE:
-		return
 	var from: Vector2 = p.station_pos()
 	var best: float = Rules.STATION_RANGE
 	var prey: ShipState = null
 	for ship: ShipState in ships:
-		if not ship.alive or ship.side == side or ship.hidden():
+		if not ship.alive or ship.hidden() or not hostile_to(ship, p):
 			continue
 		var distance: float = Rules.delta(from, ship.pos).length()
 		var foe: bool = ship.mission == Rules.Mission.ATTACK and ship.goal == p.id
@@ -1216,7 +1297,7 @@ func _station_fires(p: PlanetState) -> void:
 			best = distance
 			prey = ship
 	if prey != null:
-		_launch(-(p.id + 1), side, Rules.Weapon.LASER, Rules.STATION_POWER, from, lead(from, prey, Rules.Weapon.LASER))
+		_launch(-(p.id + 1), side_of(p), Rules.Weapon.LASER, Rules.STATION_POWER, from, lead(from, prey, Rules.Weapon.LASER))
 		fired.emit(-(p.id + 1), Rules.Weapon.LASER)
 
 
@@ -1279,10 +1360,11 @@ func _collect_taxes() -> void:
 			if side_of(p) == side:
 				income += p.population + p.development() / 4.0
 		for ship: ShipState in payees:
-			_add_credits(ship, int(income / payees.size()))
+			pay(ship, int(income / payees.size()))
 
 
-## Un bando cae sin capitanes o sin planetas afines. Termina si no queda ninguna persona o queda uno solo.
+## Un bando cae sin capitanes o sin planetas afines. Termina si no queda ninguna persona, queda uno solo
+## o los dos últimos son aliados.
 func _check_end() -> void:
 	var reason: String = ""
 	for side: int in sides:
@@ -1298,7 +1380,8 @@ func _check_end() -> void:
 	var people: int = 0
 	for i: int in config.humans:
 		people += int(not fallen[ships[i].side])
-	if people == 0 or fallen.count(0) == 1:
+	var standing_sides: int = fallen.count(0)
+	if people == 0 or standing_sides == 1 or (standing_sides == 2 and Diplomacy.ally_of(self, leader()) != Rules.NONE):
 		_finish(leader(), reason)
 	elif config.minutes > 0 and time >= config.minutes * 60.0:
 		_finish(leader(), "fin del tiempo")
@@ -1316,13 +1399,18 @@ func leader() -> int:
 	return found
 
 
+## Premio por destruir a un capitán de `side`.
+func captain_bounty(side: int) -> int:
+	return Rules.LEADER_BOUNTY if side == leader() else Rules.CAPTAIN_BOUNTY
+
+
 func _fall(side: int) -> void:
 	fallen[side] = 1
+	Diplomacy.forget(self, side)
 	for ship: ShipState in ships:
 		if ship.side == side and not ship.eliminated:
 			retire(ship)
-	var head: ShipState = ships[head_of(side)]
-	notice.emit(Rules.NONE, "%s: facción derrotada" % (head.pilot if head.pilot != "" else head.race.title), &"mineral")
+	notice.emit(Rules.NONE, "%s: facción derrotada" % side_title(side), &"mineral")
 	for p: PlanetState in planets:
 		if p.empire > 0:
 			planet_changed.emit(p.id)

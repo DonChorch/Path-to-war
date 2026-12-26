@@ -41,7 +41,7 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 ## 5. Planetas y economía (F)
 - Categorías 0–30.000: minería, educación, puerto, fabricación, agricultura, defensa. Desarrollo = media.
 - M (ADR-11): cada planeta tiene una afinidad por facción: propia + imperio/4, entre ±20.000. Es de la facción que aventaja a la segunda en ≥ 5.000. Lo que pasa del máximo se resta a las demás. Con dos bandos equivale al original.
-- Un planeta es hostil si es de otra facción, o si su afinidad contigo es ≤ −5.000.
+- Un planeta es hostil si es de un bando enemigo, si su afinidad contigo es ≤ −5.000 o si su potencia es enemiga (§6b).
 - Turno planetario cada 10 s y tributo cada 60 s: ver especificación §7.
 - Mejorar un planeta = invertir. 1 crédito = 1 punto, tope 30.000 por categoría.
 - Precio del mineral por 100 t: `max(1, (32767 − recursos)/10)`.
@@ -53,11 +53,28 @@ Hay dos caminos, y ninguno es automático:
    - **Ruina nuclear (ADR-18):** si el golpe final es una bomba de neutrones, nadie puede colonizar durante `población antes del impacto / 2` segundos. Una bomba mata 3.200 personas como máximo, así que el tope es de unos 27 minutos. Se puede minar mientras tanto.
 2. **Influencia:** invertir, comerciar tras un auxilio o curar la plaga hasta lograr 5.000 de ventaja.
 
+## 6b. Diplomacia (M, ADR-33)
+Cada par de bandos tiene un trato. Se empieza en guerra.
+
+| Trato | Disparos y flotas | Comercio | Recarga y refugio |
+|---|---|---|---|
+| Enemigo | sí | no | no |
+| Neutral | no | sí | no |
+| Aliado | no | sí | sí |
+
+- Para subir un escalón hacen falta los dos: uno propone y el otro acepta en 45 s. Para bajarlo alcanza uno.
+- Un aliado por bando, y solo si queda un tercero en pie. Quien declara la guerra a uno, la tiene también con su aliado. Si los dos últimos bandos son aliados, ganan juntos; también por tiempo.
+- En el planeta de otro bando no se invierte, aunque haya paz: se lo quitarías.
+- **Confianza** de un bando en otro, de −60 a 100. Cada 200 de daño recibido resta 1. Con pacto y por debajo de −25, vuelve la guerra. Cada 10 s: +2 hasta 0 si es negativa, +1 hasta 50 en paz. Romper una alianza −20, declarar la guerra −40, regalo de 20.000 créditos +10. Al firmar sube al menos a 0.
+- **IA**, cada 10 s: `confianza + carácter + 60 · (sus puntos − los míos)/(suma) + 20 si comparten enemigo − 40 si se queda sin enemigos`. Carácter: Corsario −25, Colono 0, Mercader +25. Paz desde 10, alianza desde 40 con 20 de confianza, guerra desde −25 pasada la paz inicial. Siempre contesta.
+- **Potencias neutrales:** aliada con 4.000 de afinidad de imperio, enemiga con −4.000. Vale para sus planetas indecisos: la aliada recarga y refugia; la enemiga dispara y no comercia. Regalo de 20.000 créditos: +1.000.
+
 ## 7. Derrota y victoria (F)
 - Energía 0: nave destruida. Reaparece a los 3 s en su base con ≥ 1 escudo si quedan cascos (5 de reserva).
 - Normal conserva equipo especial y la mitad del resto; difícil lo pierde todo.
-- Cae la facción sin capitanes o sin planetas afines; sus planetas quedan disponibles. La partida termina si no queda ninguna persona en pie o queda una sola facción. Con límite de tiempo gana la mayor puntuación.
+- Cae la facción sin capitanes o sin planetas afines; sus planetas quedan disponibles. La partida termina si no queda ninguna persona en pie, queda una sola facción o las dos últimas son aliadas. Con límite de tiempo gana la mayor puntuación.
 - Puntuación = Σ población + Σ desarrollo/4 + 2.000 por planeta afín.
+- Recompensa por destruir a un capitán: 500.000 si su facción va primera en puntuación, 100.000 si no. Se cobra por cada nave perdida.
 
 ## 8. IA (M, ADR-04)
 Los rivales usan las mismas órdenes, costes y límites que el jugador.
@@ -185,3 +202,5 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
   - Colonos: nacen en los planetas que prefieren a tu bando, `ventaja de afinidad / 512` cada 10 s, y esperan hasta 500 o 1 cada 8 habitantes. Antes subían solo al llegar; ahora también mientras se orbita.
   - Motor de impulso (sección 2). `Net.VERSION` 9: cambian una regla y el libro de naves.
 - **ADR-31 (2026-12-26) El impulso gasta carga.** A pedido. El original cobraba energía por exceso y pedía 1.000: la nave inicial tiene 999, así que nunca lo tenía. Ahora comparte la carga con las armas: un tanque inicial da unos 4,5 s, lo mismo que seis disparos. El tope queda por debajo de los torpedos (18 puntos) aun con tres motores. La IA lo usa para huir y en viajes de más de un sector, guardando un 35 % de carga. `Net.VERSION` 10.
+- **ADR-32 (2026-12-26) El líder vale más.** A pedido. El original paga 500.000 + azar·32 por cualquier capitán, y convenía cazar siempre al más débil. Ahora depende de la puntuación (`GameSim.captain_bounty`) y el precio del líder se ve en el marcador y bajo su nave. Montos sin medir en partida. `Net.VERSION` 11.
+- **ADR-33 (2026-12-26) Diplomacia.** A pedido. El original no tiene pactos. Se empieza en guerra para que una partida sin tocar la diplomacia se juegue como antes; todo lo que preguntaba «¿otro bando?» pregunta ahora `GameSim.relation` o `stance`. La IA pierde interés en la paz cuando se queda sin enemigos, para que la galaxia no se congele. Las partidas guardadas de antes cargan en guerra. Montos medidos solo entre bots. Entra en `Net.VERSION` 11, junto con ADR-32.
