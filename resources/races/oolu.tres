@@ -1,11 +1,13 @@
 [gd_resource type="Resource" script_class="RaceDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/sim/race_def.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/portraits/oolu.webp" id="2"]
 
 [resource]
 script = ExtResource("1")
 title = "Oolu"
 summary = "Diplomáticos de los océanos profundos."
+portrait = ExtResource("2")
 influence = 1.4
 growth = 1.5
 damage = 1.15

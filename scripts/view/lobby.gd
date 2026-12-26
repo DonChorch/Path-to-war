@@ -100,7 +100,7 @@ func _build_room() -> void:
 	halves.add_child(left)
 	left.add_child(Ui.label("Pilotos", &"LabelHeading"))
 	_people = VBoxContainer.new()
-	_people.custom_minimum_size.y = 170.0
+	_people.custom_minimum_size.y = 212.0
 	left.add_child(_people)
 	var races: PackedStringArray = []
 	for race: RaceDef in Catalog.RACES:
@@ -272,13 +272,14 @@ func _show_room() -> void:
 	for i: int in net.players.size():
 		var line: Label = Ui.label("%s, %s%s" % [net.players[i]["name"], Catalog.RACES[net.players[i]["race"]].title, " (anfitrión)" if i == 0 else ""])
 		line.modulate = Palette.captain(i)
-		if i == 0 or not net.hosting:
-			_people.add_child(line)
-			continue
-		var person := HBoxContainer.new()
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var person := HBoxContainer.new()
+		var face: TextureRect = Ui.portrait(32.0)
+		face.texture = Catalog.RACES[net.players[i]["race"]].portrait
+		person.add_child(face)
 		person.add_child(line)
-		person.add_child(Ui.button("Expulsar", _on_kick.bind(i)))
+		if i > 0 and net.hosting:
+			person.add_child(Ui.button("Expulsar", _on_kick.bind(i)))
 		_people.add_child(person)
 	for i: int in 6:
 		_controls[1].set_item_disabled(i, i + net.players.size() > Rules.CAPTAINS)

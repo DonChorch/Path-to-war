@@ -46,4 +46,6 @@ func test_number_format() -> void:
 func test_everything_for_sale_is_explained() -> void:
 	for def: ItemDef in Catalog.ITEMS:
 		ok(def.help.length() > 30, "%s explica para qué sirve" % def.title)
+	for race: RaceDef in Catalog.RACES:
+		ok(race.portrait != null, "%s tiene retrato" % race.title)
 	eq(Catalog.CATEGORY_HELP.size(), Catalog.CATEGORIES.size(), "una ayuda por mejora")

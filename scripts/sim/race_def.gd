@@ -4,6 +4,7 @@ extends Resource
 
 @export var title: String
 @export_multiline var summary: String
+@export var portrait: Texture2D
 ## Velocidad de crucero.
 @export var speed: float = 1.0
 ## Daño recibido en el casco.
