@@ -15,15 +15,15 @@ const FILES: PackedStringArray = [EXE, "EOSSDK-Win64-Shipping.dll", "libeosg.win
 const MAX_BYTES: int = 300 * 1024 * 1024
 ## Mitad pública de `firma.clave`. Cambiarla deja sin actualizaciones a las versiones ya repartidas.
 const PUBLIC_KEY: String = """-----BEGIN PUBLIC KEY-----
-MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAp6IBy7iJExWfLUYEfVdx
-uIxfwxAh5T6ozueCpzhfxMw53QoL6HvZcyquwEb0SgpJtTyBRnHovJXFldihLOSb
-n8xlUAZrY+g7ft1E+yruzncsrIKP6WsgaPnpFv0RfnU8OS/79iR6+U4C1rdJ6Pww
-jzL4o+GoyLcmdh+EX3v/IzyeaXAwUsH3CkY6IwijvBak/2f81mrPnygbjn5l901g
-3LAOqxEr09m6tfL/WRR94RbG41JMdjeB+YYSG+sM/YfYJDSMhhkiuMCJhhAk4jul
-Bzb83cWBRe8wpAMsde42jKF2CzdEVV0RQqGLR+U7PtPHSoj1bfOKC+34a+UoqMXb
-OpMhI8uMS+5GxVaB8FaaL0za4oFOqvLTv2GFcPlAF/3CUIPl/gjLGf74u7L2tGIY
-SSiNBZNPbxHEtsGR7BImWYCqPneVknnFE9LaOeBCQnd8wZeU02rUYPdRrnPTgM1U
-KUkcnsDtUBjYUma/LfrkT0xCa7MH44v1GmPjskZhOXalAgMBAAE=
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyt5dh6eAdGonIDu7V2iW
+IBulrbdw9l5H5GfpAwsD0daH1vlXxfzd4zlcuPgr77VzGz0TL3gg29rBtOaf3hD+
+GFQ9Ret2VyzT84rArI+5EP0nUuOeuwajlvgMVioiGYh7+BgqrIwVNwNn2NULPv/y
+d4HuYO4Jv8RQwCR4PabMVrYj0TyDB356gWLFP6BjbXCn2piGRgTdh0YUc71nSSgy
+lC4jQxA3bSeYFA5pFStFiMeM0anS2HUB6vMab5KhTtSg6WWtLi9EKH6roApeelgs
+hqtuCZPkEq8wxQoIBklQLas2XDehDsvMMb3on+XBfPYtORKYUmqx3vV+tZUMsqgO
+ZzSNIcjMIG48eo7YxgqPyPPR1m9lVUeCP8Q/gKulKhjEkZ1XJQ0ytGekAfFEKQKA
+0xJqkiQqIcG1xvuZmvxzF8yeJ8PVVcpnzxptn2frdMj76Rr9ilCAohUJ5vQwjYvY
+lXu4CVb6nmCSEu9eG8gppHqe+xOypWUcBmDU7U+AVP+hAgMBAAE=
 -----END PUBLIC KEY-----
 """
 
