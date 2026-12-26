@@ -11,8 +11,12 @@ var _camera := Camera3D.new()
 var _models: Dictionary[int, MeshInstance3D] = {}
 ## Quién ocupa cada modelo: los huecos de drones y cargueros se reutilizan.
 var _pilots: Dictionary[int, ShipState] = {}
+var _spin: float = 0.0
 var _rolls: Dictionary[int, Vector2] = {}
 var _rocks: Array[MeshInstance3D] = []
+var _stations: Dictionary[int, MeshInstance3D] = {}
+## Raza, nivel y color de cada estación: si algo cambia, se rehace.
+var _looks: Dictionary[int, Array] = {}
 
 
 func setup(world: WorldView) -> void:
@@ -45,6 +49,7 @@ static func design_of(ship: ShipState) -> int:
 
 
 func refresh(dt: float) -> void:
+	_spin += dt * 0.12
 	var view: Vector2 = get_viewport_rect().size
 	var lens: Camera2D = get_viewport().get_camera_2d()
 	var zoom: float = lens.zoom.x if lens != null else 1.0
@@ -60,6 +65,8 @@ func refresh(dt: float) -> void:
 		# Bajo las naves, girando cada una a su ritmo.
 		_rocks[i].position = Vector3(spot.x, -60.0, spot.y)
 		_rocks[i].rotate(Vector3(1.0, 0.6, i % 3 - 1.0).normalized(), dt * (0.05 + 0.02 * (i % 5)))
+	for p: PlanetState in _world.sim.planets:
+		_place_station(p, reach)
 	for ship: ShipState in _world.sim.ships:
 		var at: Vector2 = _world.to_view(ship.pos)
 		var shown: bool = ship.alive and at.length() < reach and (not ship.hidden() or ship.id == _world.sim.me)
@@ -78,6 +85,31 @@ func refresh(dt: float) -> void:
 		model.position = Vector3(at.x, 0.0, at.y)
 		model.basis = Basis(Vector3.RIGHT, TILT) * Basis(Vector3.UP, -ship.heading) * Basis(Vector3.RIGHT, roll.y)
 		(model.material_override as ShaderMaterial).set_shader_parameter(&"ghost", 0.6 if ship.stealth else 0.0)
+
+
+## Solo se ve en planetas ya explorados, como su emblema.
+func _place_station(p: PlanetState, reach: float) -> void:
+	var tier: int = p.station() if p.visited & 1 << _world.sim.me else 0
+	var room: float = StationForge.RADIUS[tier]
+	# Abajo a un costado, distinto en cada planeta: arriba va el emblema.
+	var turn: float = PI * (0.12 if p.id % 2 == 0 else 0.88) + 0.12 * sin(p.id * 2.4)
+	var at: Vector2 = _world.to_view(p.pos) + Vector2.from_angle(turn) * (p.reach() / WorldView.UNITS + room + 6.0)
+	if tier == 0 or at.length() > reach + room:
+		if _stations.has(p.id):
+			_stations[p.id].hide()
+		return
+	var look: Array = [Catalog.RACES.find(_world.sim.race_of(p)), tier, _world.planet_color(p)]
+	if _looks.get(p.id) != look:
+		if _stations.has(p.id):
+			_stations[p.id].queue_free()
+		_looks[p.id] = look
+		_stations[p.id] = StationForge.station(look[0], tier, look[2])
+		_stage.add_child(_stations[p.id])
+	var node: MeshInstance3D = _stations[p.id]
+	node.show()
+	# Entre las rocas y las naves, que pasan por encima.
+	node.position = Vector3(at.x, -45.0, at.y)
+	node.basis = Basis(Vector3.RIGHT, TILT) * Basis(Vector3.UP, _spin + p.id)
 
 
 func _model(ship: ShipState) -> MeshInstance3D:

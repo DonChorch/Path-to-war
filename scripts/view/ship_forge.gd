@@ -53,13 +53,17 @@ var _colors: PackedColorArray = []
 static func build(design: int, accent: Color) -> MeshInstance3D:
 	if not _made.has(design):
 		_made[design] = ShipForge.new()._forge(design)
+	return dress(_made[design], accent)
+
+
+static func dress(mesh: ArrayMesh, accent: Color) -> MeshInstance3D:
 	var paint := ShaderMaterial.new()
 	paint.shader = SHADER
 	paint.set_shader_parameter(&"metal", Palette.color(&"hull"))
 	paint.set_shader_parameter(&"shade", Palette.color(&"hull_dark"))
 	paint.set_shader_parameter(&"accent", accent)
 	var node := MeshInstance3D.new()
-	node.mesh = _made[design]
+	node.mesh = mesh
 	node.material_override = paint
 	return node
 
@@ -106,6 +110,10 @@ func _forge(design: int) -> ArrayMesh:
 		TRADER: _trader()
 		MINER: _miner()
 		_: _drone()
+	return _mesh()
+
+
+func _mesh() -> ArrayMesh:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _points

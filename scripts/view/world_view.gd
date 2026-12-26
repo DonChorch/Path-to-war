@@ -67,13 +67,13 @@ func paint_planet(id: int) -> void:
 	material_.set_shader_parameter(&"lava", Palette.captain(5))
 	material_.set_shader_parameter(&"low", base.lightened(0.12))
 	material_.set_shader_parameter(&"high", top)
-	material_.set_shader_parameter(&"air", _planet_color(p))
+	material_.set_shader_parameter(&"air", planet_color(p))
 	material_.set_shader_parameter(&"dead", 1.0 if p.ruin_t > 0.0 else 0.35 * float(p.empire == 0))
 	material_.set_shader_parameter(&"lamps", Palette.color(&"city"))
 	material_.set_shader_parameter(&"steel", Palette.color(&"hull"))
 
 
-func _planet_color(p: PlanetState) -> Color:
+func planet_color(p: PlanetState) -> Color:
 	if not p.visited & 1 << sim.me:
 		return Palette.color(&"neutral")
 	if p.ruin_t > 0.0:
@@ -145,7 +145,7 @@ func _draw_barriers() -> void:
 
 
 func _draw_planet(p: PlanetState, at: Vector2) -> void:
-	var color: Color = _planet_color(p)
+	var color: Color = planet_color(p)
 	var ring: float = p.reach() / UNITS
 	draw_arc(at, ring, 0.0, TAU, 64, Color(color, 0.22), 1.0, true)
 	_draw_traffic(p, at)
