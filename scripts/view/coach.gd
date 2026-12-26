@@ -17,7 +17,7 @@ const TIPS: Array[Array] = [
 	[&"help", &"affinity", "Un planeta tuyo pide auxilio: orbítalo y te querrá más."],
 	[&"sick", &"plague", "Un planeta tuyo tiene plaga: compra un antiplaga y úsalo allí."],
 	[&"crew", &"colonists", "Ya tienes 200 colonos: déjalos en un planeta vacío y será tuyo."],
-	[&"slow", &"engine", "¿Viaje largo? Mantén Mayús para el impulso, o compra un motor."],
+	[&"slow", &"engine", "¿Viaje largo? Mantén Mayús: vuelas mucho más rápido, pero gastas la carga de las armas."],
 	[&"shelter", &"shield", "Junto a tu estación, tus escudos aguantan mucho más."],
 ]
 

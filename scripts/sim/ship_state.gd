@@ -35,7 +35,9 @@ var vel: Vector2
 var heading: float = 0.0
 ## Empuje pedido, de longitud 0 a 1, en ejes del mundo.
 var thrust: Vector2
+## Impulso pedido, y si de verdad está encendido: necesita carga.
 var boost: bool = false
+var burning: bool = false
 
 var energy: float = 999.0
 var charge: float = 999.0
@@ -114,42 +116,35 @@ func notch() -> float:
 
 
 func cruise() -> float:
-	return minf(Rules.cruise_notch(inv[Rules.Item.ENERGY_POD], layers() > 0) * race.speed + inv[Rules.Item.ENGINE], top_notch())
-
-
-## Tope absoluto, con impulso.
-func top_notch() -> float:
-	return Rules.MAX_NOTCH + inv[Rules.Item.ENGINE]
+	return minf(Rules.cruise_notch(inv[Rules.Item.ENERGY_POD], layers() > 0) * race.speed + inv[Rules.Item.ENGINE], Rules.MAX_NOTCH + inv[Rules.Item.ENGINE])
 
 
 ## Tope de velocidad pedido ahora mismo, en puntos.
 func speed_limit() -> float:
-	return top_notch() if boost and energy >= Rules.LOW_ENERGY else cruise()
+	return Rules.BOOST_NOTCH + inv[Rules.Item.ENGINE] if burning else cruise()
 
 
 ## Integra el vuelo y su gasto. No sabe nada del mundo salvo que es toroidal.
 func fly(dt: float) -> void:
 	var push: Vector2 = thrust.limit_length(1.0)
+	var power: float = Rules.BOOST_ACCEL if burning else Rules.ACCEL
 	if push != Vector2.ZERO:
-		vel += push * Rules.ACCEL * dt
+		vel += push * power * dt
 	else:
 		vel *= exp(-Rules.DRAG * dt)
 		if vel.length_squared() < 16.0:
 			vel = Vector2.ZERO
 	var limit: float = speed_limit() * Rules.SPEED_UNIT
 	if vel.length() > limit:
-		vel = vel.normalized() * maxf(limit, vel.length() - Rules.ACCEL * 1.5 * dt)
+		vel = vel.normalized() * maxf(limit, vel.length() - power * 1.5 * dt)
 	pos = Rules.wrap_pos(pos + vel * dt)
-	var excess: float = notch() - cruise()
-	if excess > 0.0:
-		energy = maxf(energy - excess * Rules.OVERSPEED_COST * dt, 1.0)
 
 
 ## Piloto automático: empuja hacia `goal` y frena para quedar a `stand` unidades.
 func steer_to(goal: Vector2, stand: float) -> void:
 	var way: Vector2 = Rules.delta(pos, goal)
 	var gap: float = way.length() - stand
-	var wanted: Vector2 = way.normalized() * clampf(gap * 2.0, -600.0, cruise() * Rules.SPEED_UNIT)
+	var wanted: Vector2 = way.normalized() * clampf(gap * 2.0, -600.0, speed_limit() * Rules.SPEED_UNIT)
 	if stand > 0.0 and absf(gap) < 600.0:
 		# Rodea al blanco en vez de quedarse quieto.
 		wanted = way.normalized().orthogonal() * cruise() * Rules.SPEED_UNIT * 0.8
@@ -160,7 +155,9 @@ func steer_to(goal: Vector2, stand: float) -> void:
 func regenerate(dt: float) -> void:
 	if (vel == Vector2.ZERO or orbit >= 0) and not mining and not is_drone:
 		energy = minf(energy + (inv[Rules.Item.ENERGY_POD] + 1) * Rules.ENERGY_REGEN * race.regen * dt, max_energy())
-	var drain: float = (Rules.STEALTH_DRAIN if stealth else 0.0) + (Rules.SCREAM_DRAIN if scream else 0.0)
+	# Encendido aguanta hasta vaciar la carga; apagado pide un mínimo, así no parpadea.
+	burning = boost and orbit < 0 and not mining and thrust != Vector2.ZERO and charge > (0.0 if burning else Rules.BOOST_MIN_CHARGE)
+	var drain: float = (Rules.BOOST_DRAIN if burning else 0.0) + (Rules.STEALTH_DRAIN if stealth else 0.0) + (Rules.SCREAM_DRAIN if scream else 0.0)
 	if drain == 0.0:
 		charge = minf(charge + Rules.CHARGE_REGEN * race.regen * dt, max_charge())
 	else:

@@ -30,8 +30,12 @@ const SHIELDED_NOTCH: float = 5.0
 const ACCEL: float = 3000.0
 const DRAG: float = 1.6
 const TURN_RATE: float = 3.49
-const OVERSPEED_COST: float = 13.0
-const LOW_ENERGY: float = 1000.0
+## Impulso: tope, empuje, carga que gasta por segundo y la mínima para encenderlo.
+const BOOST_NOTCH: float = 14.0
+const BOOST_ACCEL: float = 7500.0
+const BOOST_DRAIN: float = 220.0
+const BOOST_MIN_CHARGE: float = 200.0
+const LOW_ENERGY: float = 400.0
 const BARRIER_DAMAGE: int = 8001
 
 const ENERGY_REGEN: float = 5.0

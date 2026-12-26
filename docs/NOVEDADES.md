@@ -1,6 +1,13 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.3.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Impulso (Mayús) mucho más fuerte:** acelera más del doble y llega a velocidad 14. Ahora gasta la carga de las armas, no la energía: elige entre correr y disparar.
+- **Arreglo:** con la nave inicial el impulso no hacía nada.
+- Los rivales también lo usan, para huir y en viajes largos.
+
 ## 1.2.0
 Todos los jugadores de una sala necesitan esta versión.
 

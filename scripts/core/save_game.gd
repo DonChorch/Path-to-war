@@ -71,6 +71,7 @@ static func thaw(data: Dictionary) -> GameSim:
 	sim.ships.clear()
 	for pair: Array in data["ships"]:
 		var ship := ShipState.new()
+		(pair[1] as Dictionary).get_or_add("burning", false)
 		good = good and _fill(ship, pair[1]) and pair[0] >= 0 and pair[0] < Catalog.RACES.size()
 		if not good:
 			return null

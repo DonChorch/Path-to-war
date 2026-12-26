@@ -254,7 +254,7 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 	var ghost: float = 0.35 if ship.stealth else 1.0
 	_draw_trail(ship, color, ghost)
 	if ship.vel != Vector2.ZERO or ship.thrust != Vector2.ZERO:
-		var push: float = 26.0 if ship.boost else (16.0 if ship.thrust != Vector2.ZERO else 8.0)
+		var push: float = 44.0 if ship.burning else (16.0 if ship.thrust != Vector2.ZERO else 8.0)
 		draw_set_transform_matrix(Transform2D(ship.heading, Vector2(1.0, cos(FleetView.TILT)), 0.0, at))
 		for jet: Vector3 in ShipForge.ENGINES[FleetView.design_of(ship)]:
 			var length: float = (push + 4.0 * sin(_clock * 45.0 + jet.y)) * jet.z / 4.0
