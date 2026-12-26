@@ -112,7 +112,7 @@ func _draw() -> void:
 	_draw_barriers()
 	for trader: ShipState in sim.routes_of(sim.me):
 		_draw_lane(trader)
-	var reach: float = get_viewport_rect().size.length() / maxf(get_viewport_transform().get_scale().x, 0.1) * 0.6
+	var reach: float = view_reach()
 	for p: PlanetState in sim.planets:
 		var at: Vector2 = to_view(p.pos)
 		_discs[p.id].visible = at.length() < reach + 100.0
@@ -123,6 +123,12 @@ func _draw() -> void:
 	for ship: ShipState in sim.ships:
 		if ship.alive and (not ship.hidden() or ship.id == sim.me):
 			_draw_ship(ship, to_view(ship.pos))
+
+
+## Distancia del centro a la que algo deja de verse, en píxeles del mundo.
+## Solo cuenta el zoom de la cámara: el rectángulo del visor ya descuenta la escala de la ventana.
+func view_reach() -> float:
+	return get_viewport_rect().size.length() / maxf(get_viewport().canvas_transform.get_scale().x, 0.1) * 0.6
 
 
 ## Cuánta ciudad se ve, de 0 a 1.
