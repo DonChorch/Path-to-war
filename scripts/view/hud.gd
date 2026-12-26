@@ -4,7 +4,7 @@ extends Control
 
 const FEED_TIME: float = 6.0
 const DEVICES: Array[Array] = [[&"stealth", Rules.Item.STEALTH], [&"scream", Rules.Item.SCREAM], [&"antiplague", Rules.Item.ANTIPLAGUE], [&"warp", Rules.Item.WARP]]
-const GAUGE_HELP: String = "Energía (verde): la vida de tu nave. En cero, la pierdes.\nSe recarga quieto o en órbita.\n\nCarga (dorado): la gastan las armas, el sigilo y el disruptor.\nSe recarga sola.\n\nEscudo (celeste): cada capa reduce el daño a la mitad.\nSe compran más en la tienda. Tecla F: subir o bajar."
+const GAUGE_HELP: String = "Energía (verde): la vida de tu nave. En cero, la pierdes.\nSe recarga quieto o en órbita.\n\nCarga (dorado): la gastan las armas, el impulso (Mayús), el sigilo\ny el disruptor. Se recarga sola.\n\nEscudo (celeste): cada capa reduce el daño a la mitad.\nSe compran más en la tienda. Tecla F: subir o bajar."
 ## Un renglón por recurso, en el orden en que se dibujan.
 const RESOURCE_HELP: PackedStringArray = [
 	"Créditos: para comprar, mejorar planetas, abrir rutas y mandar flotas.\nSe ganan vendiendo mineral, con rutas, tributos y recompensas.",
@@ -163,7 +163,7 @@ func _arc(center: Vector2, radius: float, value: float, color: Color) -> void:
 func _draw_gauges(center: Vector2) -> void:
 	draw_rect(Rect2(center.x, 14.0, 262.0, 146.0), Palette.color(&"surface"))
 	draw_circle(center, 78.0, Palette.color(&"surface"))
-	var low: bool = ship.energy < Rules.LOW_ENERGY * 0.4
+	var low: bool = ship.energy < Rules.LOW_ENERGY
 	var energy: Color = Palette.color(&"alert", 0.65 + 0.35 * sin(_clock * 8.0)) if low else Palette.color(&"energy")
 	_arc(center, 70.0, ship.energy / ship.max_energy(), energy)
 	_arc(center, 58.0, ship.charge / ship.max_charge(), Palette.color(&"mineral"))

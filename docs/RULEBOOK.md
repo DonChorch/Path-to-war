@@ -15,8 +15,8 @@ Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tre
 ## 2. Vuelo (M, ADR-01)
 - Velocidad en puntos: 1 punto = 256 u/s (F).
 - Límite de crucero = 3 + módulos de energía; con escudos activos, máximo 5 (F).
-- M (ADR-30): motor de impulso, 3 niveles de 30.000 créditos. Cada uno suma 1 punto al crucero, también con escudos, y al tope del impulso (hasta 13).
-- Impulso: hasta 10 puntos; gasta 13 de energía/s por punto de exceso (F). No disponible con energía < 1.000.
+- M (ADR-30): motor de impulso, 3 niveles de 30.000 créditos. Cada uno suma 1 punto al crucero, también con escudos, y al tope del impulso (hasta 17).
+- Impulso (M, ADR-31): hasta 14 puntos y aceleración 7.500 u/s². Gasta 220 de carga/s, que no se repone mientras dura. Se enciende con más de 200 de carga y aguanta hasta vaciarla.
 - Inercia: aceleración 3.000 u/s²; sin empuje la velocidad decae con constante 1,6/s; giro clásico 200°/s.
 - Órbita: caja de `radio·64` unidades (F). Se entra con una orden y se sale al empujar.
 
@@ -184,3 +184,4 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
   - Consejos (`Coach.TIPS`): salen una vez por persona, también en red; se apagan en Ajustes.
   - Colonos: nacen en los planetas que prefieren a tu bando, `ventaja de afinidad / 512` cada 10 s, y esperan hasta 500 o 1 cada 8 habitantes. Antes subían solo al llegar; ahora también mientras se orbita.
   - Motor de impulso (sección 2). `Net.VERSION` 9: cambian una regla y el libro de naves.
+- **ADR-31 (2026-12-26) El impulso gasta carga.** A pedido. El original cobraba energía por exceso y pedía 1.000: la nave inicial tiene 999, así que nunca lo tenía. Ahora comparte la carga con las armas: un tanque inicial da unos 4,5 s, lo mismo que seis disparos. El tope queda por debajo de los torpedos (18 puntos) aun con tres motores. La IA lo usa para huir y en viajes de más de un sector, guardando un 35 % de carga. `Net.VERSION` 10.

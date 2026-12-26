@@ -87,6 +87,8 @@ func test_saves_without_missions_still_load() -> void:
 	var data: Dictionary = SaveGame.freeze(_practice())
 	eq(SaveGame.thaw(data).mission, 0, "recuerda la misión")
 	(data["sim"] as Dictionary).erase("mission")
+	for pair: Array in data["ships"]:
+		(pair[1] as Dictionary).erase("burning")
 	var old: GameSim = SaveGame.thaw(data)
 	ok(old != null and old.mission == Rules.NONE, "las de antes cargan sin misiones")
 
@@ -111,9 +113,8 @@ func test_engine_raises_speed() -> void:
 	var slow: float = ship.cruise()
 	ship.inv[Rules.Item.ENGINE] = 3
 	near(ship.cruise(), slow + 3.0, "un punto por nivel")
-	ship.boost = true
-	ship.energy = 5000.0
-	near(ship.speed_limit(), 13.0, "y el impulso también sube")
+	ship.burning = true
+	near(ship.speed_limit(), 17.0, "y el impulso también sube")
 
 
 func test_every_icon_exists() -> void:

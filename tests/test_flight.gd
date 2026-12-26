@@ -27,20 +27,59 @@ func test_cruise_speed_matches_original() -> void:
 	near(ship.vel.length(), 1280.0, "con escudos, tope 5 puntos", 1.0)
 
 
-func test_boost_costs_energy_and_stops() -> void:
+func test_boost_costs_charge_and_stops() -> void:
 	var ship: ShipState = _ship()
-	ship.inv[Rules.Item.ENERGY_POD] = 1
-	ship.energy = 1999.0
 	ship.thrust = Vector2.RIGHT
 	ship.boost = true
-	_run(ship, 2.0)
-	near(ship.vel.length(), 2560.0, "impulso = 10 puntos", 1.0)
-	var before: float = ship.energy
-	_run(ship, 1.0)
-	near(before - ship.energy, 78.0, "6 puntos de exceso x 13 por segundo", 1.0)
-	_run(ship, 30.0)
-	ok(ship.energy > 900.0 and ship.energy < 1000.0, "el impulso se corta por debajo de 1000")
-	near(ship.vel.length(), 1024.0, "vuelve a crucero", 1.0)
+	_burn(ship, 1.0)
+	near(ship.vel.length(), 3584.0, "la nave inicial llega a 14 puntos", 1.0)
+	near(ship.charge, 779.0, "gasta 220 de carga por segundo", 5.0)
+	near(ship.energy, 999.0, "y nada de energía")
+	var lit: int = 0
+	var changes: int = 0
+	for i: int in 60 * 6:
+		var before: bool = ship.burning
+		_burn(ship, 1.0 / 60.0)
+		changes += int(before != ship.burning)
+		lit += int(ship.burning)
+	near(lit / 60.0, 3.55, "un tanque dura unos 4,5 s", 0.1)
+	eq(changes, 1, "se apaga una vez, sin parpadear")
+	near(ship.vel.length(), 768.0, "vuelve a crucero", 1.0)
+	ok(ship.charge < Rules.BOOST_MIN_CHARGE, "todavía sin carga para volver a encender")
+
+
+func test_boost_needs_thrust_and_open_space() -> void:
+	var ship: ShipState = _ship()
+	ship.boost = true
+	_burn(ship, 0.5)
+	eq(ship.charge, 999.0, "quieto no gasta")
+	ship.thrust = Vector2.RIGHT
+	ship.orbit = 3
+	ship.regenerate(0.1)
+	ok(not ship.burning, "en órbita no se enciende")
+	ship.orbit = Rules.NONE
+	ship.charge = 150.0
+	ship.regenerate(0.01)
+	ok(not ship.burning, "con poca carga no se enciende")
+
+
+func test_boosted_autopilot_does_not_overshoot() -> void:
+	var ship: ShipState = _ship()
+	ship.boost = true
+	var goal: Vector2 = ship.pos + Vector2(12000.0, 0.0)
+	var past: float = 0.0
+	for i: int in 60 * 12:
+		ship.steer_to(goal, 0.0)
+		_burn(ship, 1.0 / 60.0)
+		past = maxf(past, -Rules.delta(ship.pos, goal).x)
+	ok(past < 300.0, "se pasa %d" % past)
+	ok(Rules.delta(ship.pos, goal).length() < 100.0, "y llega")
+
+
+func _burn(ship: ShipState, seconds: float) -> void:
+	for i: int in int(roundf(seconds * 60.0)):
+		ship.regenerate(1.0 / 60.0)
+		ship.fly(1.0 / 60.0)
 
 
 func test_drag_stops_ship() -> void:

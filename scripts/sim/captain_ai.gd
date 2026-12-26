@@ -35,6 +35,10 @@ var style: int
 var state: State = State.IDLE
 var goal: Goal = Goal.MINE
 var target: int = Rules.NONE
+## Parte de la carga con la que enciende el impulso en un viaje, y la que se guarda.
+const BOOST_START: float = 0.9
+const BOOST_KEEP: float = 0.35
+
 var _wait: float = 0.0
 var _clock: float = 0.0
 
@@ -45,6 +49,7 @@ func _init(captain: ShipState, captain_style: int) -> void:
 
 
 func think(sim: GameSim, dt: float) -> void:
+	ship.boost = false
 	if not ship.alive:
 		_rest(sim)
 		return
@@ -182,6 +187,9 @@ func _travel(sim: GameSim) -> void:
 	elif _clock <= 0.0:
 		_rest(sim)
 	else:
+		# Huye a fondo; de viaje, solo si es largo y sin quedarse sin carga para pelear.
+		var spare: float = ship.max_charge() * (BOOST_KEEP if ship.burning else BOOST_START)
+		ship.boost = low_energy() or (ship.charge > spare and Rules.delta(ship.pos, p.pos).length() > Rules.SECTOR)
 		ship.steer_to(p.pos, 0.0)
 
 
