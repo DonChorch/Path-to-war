@@ -5,7 +5,17 @@ on:
 permissions:
   contents: read
 jobs:
+  version:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: La etiqueta y el juego dicen lo mismo
+        run: |
+          # Con una etiqueta mayor que config/version, cada jugador se actualizaria en bucle.
+          $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          if (-not (Select-String -Path project.godot -SimpleMatch "config/version=`"$v`"" -Quiet)) { throw "project.godot no dice $v" }
   pruebas:
+    needs: version
     uses: ./.github/workflows/pruebas.yml
     with:
       stress: true
@@ -50,4 +60,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME build/PathToWar.zip build/PathToWar.zip.firma --draft --generate-notes --title "Path to War $env:GITHUB_REF_NAME"
+          # La prueba test_news_match_version asegura que la primera seccion es la de esta version.
+          $texto = ((Get-Content -Raw -Encoding utf8 docs/NOVEDADES.md) -split '(?m)^## ')[1]
+          ($texto -split "`n", 2)[1].Trim() | Set-Content -Encoding utf8 build/novedades.md
+          gh release create $env:GITHUB_REF_NAME build/PathToWar.zip build/PathToWar.zip.firma --draft --notes-file build/novedades.md --title "Path to War $env:GITHUB_REF_NAME"
