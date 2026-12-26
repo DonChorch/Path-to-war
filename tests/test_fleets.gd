@@ -31,9 +31,10 @@ func test_only_developed_and_populated_planets_attack() -> void:
 	base.population = 1999.0
 	ok(not sim.attack_planet(sim.ships[0], 1), "con 1.999 habitantes no")
 	base.population = 2000.0
-	eq(sim.fleet_ready(sim.ships[0]), 3, "defensa sobre 50 %: 3 naves")
+	ok(sim.fleet_ready(sim.ships[0]), "lista")
+	eq(sim.fleet_cost(base), 44000, "defensa sobre 50 %: crucero y 3 escoltas")
 	ok(sim.attack_planet(sim.ships[0], 1), "con 2.000 sí")
-	eq(sim.ships[0].credits, 1000000 - 3 * Rules.FLEET_SHIP_COST, "cuesta por nave")
+	eq(sim.ships[0].credits, 1000000 - 44000, "se paga entera")
 	ok(not sim.attack_planet(sim.ships[0], 1), "el hangar queda vacío un rato")
 
 
@@ -43,7 +44,7 @@ func test_bad_targets_cost_nothing() -> void:
 		ok(not sim.order(0, &"attack_planet", [target]), "blanco inválido %d" % target)
 	for side: int in [-1, 0, 1, 9]:
 		ok(not sim.order(0, &"raid_routes", [side]), "bando sin cargueros %d" % side)
-	sim.ships[0].credits = Rules.FLEET_SHIP_COST * 4 - 1
+	sim.ships[0].credits = sim.fleet_cost(sim.planets[0]) - 1
 	ok(not sim.attack_planet(sim.ships[0], 1), "sin fondos")
 	eq(sim.ships.size(), 2, "no salió nada")
 
@@ -64,7 +65,9 @@ func test_poor_planet_still_defends() -> void:
 	sim.fire(ship, Rules.Weapon.LASER, town.pos)
 	_run(sim, 1.0)
 	var guard: Array[ShipState] = _fleet(sim, Rules.Mission.DEFEND)
-	eq(guard.size(), 1, "sale una nave")
+	eq(guard.size(), 2, "salen un crucero y una escolta")
+	eq(guard[0].flagship, guard[0].id, "el crucero se guía solo")
+	eq(guard[1].flagship, guard[0].id, "y guía a la escolta")
 	eq(guard[0].race, sim.ships[1].race, "de la raza del planeta")
 	_run(sim, 8.0)
 	ok(ship.energy < 4500.0, "y le dispara al agresor")
@@ -110,4 +113,35 @@ func test_limit_of_ships_abroad() -> void:
 	for _i: int in 5:
 		sim.planets[0].fleet_t = 0.0
 		sim.attack_planet(sim.ships[0], 1)
-	eq(_fleet(sim, Rules.Mission.ATTACK).size(), Rules.FLEET_LIMIT, "tope por bando")
+	eq(_fleet(sim, Rules.Mission.ATTACK).size(), Rules.FLEET_LIMIT * 5, "tope de flotas por bando")
+
+
+func test_escorts_retreat_without_cruiser() -> void:
+	var sim: GameSim = _sim()
+	ok(sim.attack_planet(sim.ships[0], 1), "sale")
+	_run(sim, 1.0)
+	var fleet: Array[ShipState] = _fleet(sim, Rules.Mission.ATTACK)
+	eq(fleet.size(), 5, "crucero y cuatro escoltas")
+	sim._destroy(fleet[0], 1)
+	_run(sim, 0.1)
+	eq(_fleet(sim, Rules.Mission.ATTACK).size(), 0, "sin crucero nadie sigue atacando")
+	eq(_fleet(sim, Rules.Mission.RETURN).size(), 4, "las escoltas se vuelven")
+
+
+func test_worlds_limit_growth() -> void:
+	var sim: GameSim = _sim()
+	eq(sim.planets[0].kind, 0, "la base es templada")
+	var seen: Dictionary[int, bool] = {}
+	for p: PlanetState in sim.planets:
+		seen[p.kind] = true
+		for c: int in p.levels.size():
+			ok(p.levels[c] <= p.world().cap(c), "%s respeta su tope" % p.title)
+	eq(seen.size(), Catalog.WORLDS.size(), "salen todos los tipos")
+	for def: WorldDef in Catalog.WORLDS:
+		eq(def.limits.size(), Catalog.CATEGORIES.size(), "%s: un tope por mejora" % def.title)
+	var base: PlanetState = sim.planets[0]
+	base.kind = 1
+	base.levels.fill(0.0)
+	eq(sim.invest(sim.ships[0], Rules.Cat.MANUFACTURING, 50000), 7500, "un mundo de agua no pasa del 25 % en industria")
+	eq(sim.invest(sim.ships[0], Rules.Cat.MANUFACTURING, 50000), 0, "ni aunque se insista")
+	eq(sim.invest(sim.ships[0], Rules.Cat.FARMING, 50000), 30000, "pero cultiva sin límite")

@@ -53,14 +53,22 @@ func paint_planet(id: int) -> void:
 	var warm: float = float(p.look_seed % 97) / 97.0
 	var base: Color = Palette.color(&"dust").lerp(Palette.color(&"nebula"), warm)
 	var top: Color = Palette.color(&"neutral")
-	# Tono propio por planeta; los vacíos quedan casi grises.
+	# Tono del tipo de mundo, con una variación propia de cada planeta.
 	top.h = warm
-	top.s = 0.42 if p.empire > 0 else 0.12
-	base.h = fposmod(warm + 0.08, 1.0)
+	var world: WorldDef = p.world()
+	top.h = fposmod(world.hue + (warm - 0.5) * 0.12, 1.0)
+	top.s = world.tint
+	base.h = fposmod(top.h + 0.08, 1.0)
+	if world.water > 0.6:
+		base = Palette.color(&"shield").darkened(0.62)
+	material_.set_shader_parameter(&"water", world.water)
+	material_.set_shader_parameter(&"frost", world.frost)
+	material_.set_shader_parameter(&"molten", world.molten)
+	material_.set_shader_parameter(&"lava", Palette.captain(5))
 	material_.set_shader_parameter(&"low", base.lightened(0.12))
 	material_.set_shader_parameter(&"high", top)
 	material_.set_shader_parameter(&"air", _planet_color(p))
-	material_.set_shader_parameter(&"dead", float(p.empire == 0))
+	material_.set_shader_parameter(&"dead", 1.0 if p.ruin_t > 0.0 else 0.35 * float(p.empire == 0))
 	material_.set_shader_parameter(&"lamps", Palette.color(&"city"))
 	material_.set_shader_parameter(&"steel", Palette.color(&"hull"))
 

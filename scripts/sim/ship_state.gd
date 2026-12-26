@@ -25,6 +25,9 @@ var mission: int = Rules.Mission.NONE
 var chief: int = Rules.NONE
 var goal: int = Rules.NONE
 var salvo: int = 0
+## Crucero que guía la flota (él mismo se guía) y puesto en la formación: 0 el crucero.
+var flagship: int = Rules.NONE
+var wing: int = 0
 var fuel_t: float = 0.0
 
 var pos: Vector2

@@ -6,15 +6,35 @@ signal picked(pos: Vector2, planet: int)
 
 const SIDE: float = 208.0
 const SNAP: float = 9.0
+const INFLUENCE: Shader = preload("res://shaders/influence.gdshader")
+## Radio de la mancha de un planeta, en unidades: el de uno recién ganado y lo que suma su desarrollo.
+const STAIN: float = 4200.0
+const STAIN_GROWTH: float = 3600.0
 
 var sim: GameSim
 var waypoint: Vector2 = Vector2.INF
 var _pings: Dictionary[int, float] = {}
+var _stains: PackedVector4Array = []
+var _ground := ColorRect.new()
 
 
 func setup(game: GameSim) -> void:
 	sim = game
 	sim.planet_hit.connect(_on_planet_hit)
+	for p: PlanetState in sim.planets:
+		_stains.append(Vector4(p.pos.x / Rules.WORLD, p.pos.y / Rules.WORLD, 0.0, 0.0))
+	var paint := ShaderMaterial.new()
+	paint.shader = INFLUENCE
+	paint.set_shader_parameter(&"ground", Palette.color(&"surface"))
+	var tints: PackedColorArray = []
+	for side: int in Rules.CAPTAINS:
+		tints.append(Palette.captain(sim.head_of(side) if side < sim.sides else side))
+	paint.set_shader_parameter(&"tints", tints)
+	_ground.material = paint
+	_ground.show_behind_parent = true
+	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ground)
+	_ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _process(dt: float) -> void:
@@ -22,7 +42,23 @@ func _process(dt: float) -> void:
 		_pings[id] -= dt
 		if _pings[id] <= 0.0:
 			_pings.erase(id)
+	_spread(dt)
 	queue_redraw()
+
+
+## La mancha crece al ganar un planeta y se encoge al perderlo; solo cuenta lo explorado.
+func _spread(dt: float) -> void:
+	for p: PlanetState in sim.planets:
+		var stain: Vector4 = _stains[p.id]
+		var side: int = sim.side_of(p) if _known(p) else Rules.NONE
+		var goal: float = 0.0
+		if stain.z < 0.002 and side != Rules.NONE:
+			stain.w = side
+		if side == int(stain.w):
+			goal = (STAIN + STAIN_GROWTH * p.development() / Rules.SCALE) / Rules.WORLD
+		stain.z = lerpf(stain.z, goal, 1.0 - exp(-3.0 * dt))
+		_stains[p.id] = stain
+	(_ground.material as ShaderMaterial).set_shader_parameter(&"worlds", _stains)
 
 
 func _on_planet_hit(id: int, _attacker: int) -> void:
@@ -66,8 +102,8 @@ func _get_tooltip(at: Vector2) -> String:
 	if not _known(p):
 		return "%s: sin explorar" % p.title
 	if p.empire == 0:
-		return "%s: %s, %s t" % [p.title, Hud.side_name(sim, p).to_lower(), Ui.number(p.resources)]
-	return "%s: %s. Desarrollo %d %%" % [p.title, Hud.side_name(sim, p), p.development() * 100.0 / Rules.SCALE]
+		return "%s: %s, %s, %s t" % [p.title, p.world().title.to_lower(), Hud.side_name(sim, p).to_lower(), Ui.number(p.resources)]
+	return "%s: mundo %s. %s. Desarrollo %d %%" % [p.title, p.world().title.to_lower(), Hud.side_name(sim, p), p.development() * 100.0 / Rules.SCALE]
 
 
 func _known(p: PlanetState) -> bool:
@@ -75,7 +111,6 @@ func _known(p: PlanetState) -> bool:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Palette.color(&"surface"))
 	for i: int in range(1, 8):
 		var line: Color = Palette.color(&"border", 1.0 if i == 4 else 0.4)
 		draw_line(Vector2(size.x * i / 8.0, 0.0), Vector2(size.x * i / 8.0, size.y), line)
@@ -105,7 +140,7 @@ func _draw() -> void:
 				draw_line(to_map(ship.pos), to_map(ship.pos) + Rules.delta(ship.pos, sim.planets[ship.route_to].pos) / Rules.WORLD * size, Palette.captain(sim.me, 0.25), 1.0)
 			draw_rect(Rect2(to_map(ship.pos) - Vector2.ONE * 1.5, Vector2.ONE * 3.0), Palette.captain(ship.trader_of))
 		elif ship.alive and ship.mission != Rules.Mission.NONE:
-			var bow: Vector2 = Vector2.from_angle(ship.heading) * 3.5
+			var bow: Vector2 = Vector2.from_angle(ship.heading) * (5.5 if ship.flagship == ship.id else 2.8)
 			draw_colored_polygon(PackedVector2Array([to_map(ship.pos) + bow, to_map(ship.pos) + bow.rotated(2.4), to_map(ship.pos) + bow.rotated(-2.4)]), Palette.captain(sim.head_of(ship.side)))
 	for i: int in sim.captains:
 		var ship: ShipState = sim.ships[i]

@@ -183,7 +183,7 @@ static func pack_shot(shot: ShotState) -> Array:
 
 
 static func pack_helper(ship: ShipState) -> Array:
-	return [&"helper", ship.id, ship.side, ship.home, ship.trader_of, ship.route_from, ship.route_to, ship.pos, ship.mission, ship.chief]
+	return [&"helper", ship.id, ship.side, ship.home, ship.trader_of, ship.route_from, ship.route_to, ship.pos, ship.mission, ship.chief, ship.flagship]
 
 
 static func apply_event(sim: GameSim, event: Array) -> void:
@@ -211,7 +211,7 @@ static func apply_event(sim: GameSim, event: Array) -> void:
 			if sim.shots[i].id == args[0]:
 				sim.shots.remove_at(i)
 				break
-	elif name == &"helper" and _typed(args, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR2, TYPE_INT, TYPE_INT]):
+	elif name == &"helper" and _typed(args, [TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_INT, TYPE_VECTOR2, TYPE_INT, TYPE_INT, TYPE_INT]):
 		_add_helper(sim, args)
 	elif SIGNALS.has(name) and _typed(args, SIGNALS[name]) and _in_range(sim, name, args):
 		if name == &"fired" and args[0] == sim.me:
@@ -227,7 +227,7 @@ static func _add_helper(sim: GameSim, args: Array) -> void:
 		return
 	if args[3] >= sim.captains or (args[3] >= 0 and not (_planet(sim, args[4]) and _planet(sim, args[5]))):
 		return
-	if args[7] < Rules.Mission.NONE or args[7] > Rules.Mission.RETURN or args[8] < Rules.NONE or args[8] >= sim.captains:
+	if args[7] < Rules.Mission.NONE or args[7] > Rules.Mission.RETURN or args[8] < Rules.NONE or args[8] >= sim.captains or args[9] < Rules.NONE or args[9] >= Rules.MAX_SHIPS:
 		return
 	while sim.ships.size() <= id:
 		var gap := ShipState.new()
@@ -249,6 +249,7 @@ static func _add_helper(sim: GameSim, args: Array) -> void:
 		ship.race = sim.ships[ship.trader_of].race
 	ship.mission = args[7]
 	ship.chief = args[8]
+	ship.flagship = args[9]
 	if ship.mission != Rules.Mission.NONE and sim.planets[ship.home].empire > 0:
 		ship.race = sim.race_of(sim.planets[ship.home])
 	sim.ships[id] = ship

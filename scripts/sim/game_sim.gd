@@ -362,7 +362,7 @@ func invest(ship: ShipState, category: int, amount: int) -> int:
 	var p: PlanetState = docked_planet(ship)
 	if p == null or not trades_with(ship, p) or ship.loan > 0 or category < 0 or category >= p.levels.size():
 		return 0
-	var spent: int = mini(mini(amount, ship.credits), int(Rules.SCALE - p.levels[category]))
+	var spent: int = mini(mini(amount, ship.credits), int(p.world().cap(category) - p.levels[category]))
 	if spent <= 0:
 		return 0
 	p.levels[category] += spent
@@ -438,9 +438,13 @@ func warp(ship: ShipState, target: Vector2) -> bool:
 	return true
 
 
-## Naves que puede lanzar el planeta, según su defensa.
+## Escoltas que acompañan al crucero, según la defensa del planeta.
 func fleet_size(p: PlanetState) -> int:
-	return clampi(ceili(p.percent(Rules.Cat.DEFENSE) * Rules.FLEET_MAX / 100.0), 1, Rules.FLEET_MAX)
+	return clampi(ceili(p.percent(Rules.Cat.DEFENSE) * Rules.FLEET_ESCORTS / 100.0), 1, Rules.FLEET_ESCORTS)
+
+
+func fleet_cost(p: PlanetState) -> int:
+	return Rules.CRUISER_COST + fleet_size(p) * Rules.FLEET_SHIP_COST
 
 
 ## Solo un planeta desarrollado y poblado ataca; los demás solo se defienden.
@@ -451,16 +455,15 @@ func can_attack(p: PlanetState) -> bool:
 	return p.population >= Rules.FLEET_MIN_POPULATION
 
 
-## Naves que saldrían ahora si `ship` ordenara un ataque desde donde está; 0 si no puede.
-func fleet_ready(ship: ShipState) -> int:
+## ¿Puede `ship` mandar una flota desde donde está?
+func fleet_ready(ship: ShipState) -> bool:
 	var p: PlanetState = docked_planet(ship)
-	if p == null or side_of(p) != ship.side or p.fleet_t > 0.0 or not can_attack(p):
-		return 0
+	if p == null or side_of(p) != ship.side or p.fleet_t > 0.0 or not can_attack(p) or ship.credits < fleet_cost(p):
+		return false
 	var out: int = 0
 	for other: ShipState in ships:
-		out += int(other.alive and other.side == ship.side and other.chief != Rules.NONE)
-	var count: int = mini(fleet_size(p), Rules.FLEET_LIMIT - out)
-	return maxi(count, 0) if ship.credits >= count * Rules.FLEET_SHIP_COST else 0
+		out += int(other.alive and other.side == ship.side and other.chief != Rules.NONE and other.flagship == other.id)
+	return out < Rules.FLEET_LIMIT
 
 
 func attack_planet(ship: ShipState, target: int) -> bool:
@@ -672,6 +675,8 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 		var bounty: int = 500000 + rng.randi_range(0, 32767) * 32
 		if ship.trader_of != Rules.NONE:
 			bounty = Rules.TRADER_BOUNTY + int(ship.cargo) * 20
+		elif ship.flagship == ship.id:
+			bounty = Rules.CRUISER_BOUNTY
 		elif ship.is_drone:
 			bounty = 7000 + int(favourite(planets[ship.home]).y / 2.0)
 		_add_credits(ships[attacker], bounty)
@@ -765,30 +770,39 @@ func _launch_drone(p: PlanetState, prey: ShipState) -> bool:
 
 
 func _send_fleet(ship: ShipState, mission: int, goal: int) -> bool:
-	var count: int = _launch_fleet(docked_planet(ship), ship.side, mission, goal, fleet_ready(ship), ship.id)
-	ship.credits -= count * Rules.FLEET_SHIP_COST
-	return count > 0
+	if not fleet_ready(ship):
+		return false
+	var p: PlanetState = docked_planet(ship)
+	if not _launch_fleet(p, ship.side, mission, goal, ship.id):
+		return false
+	ship.credits -= fleet_cost(p)
+	return true
 
 
-## Devuelve cuántas naves salieron.
-func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, count: int, chief: int = Rules.NONE, prey: int = Rules.NONE) -> int:
-	for i: int in count:
+## Un crucero y sus escoltas. Sin lugar para el crucero no sale nadie.
+func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, chief: int = Rules.NONE, prey: int = Rules.NONE) -> bool:
+	var flagship: int = Rules.NONE
+	for i: int in 1 + fleet_size(p):
 		var ship: ShipState = _new_helper(p, side)
 		if ship == null:
-			return i
+			break
+		if i == 0:
+			flagship = ship.id
 		p.fleet_t = Rules.FLEET_REST
-		ship.pos = Rules.wrap_pos(p.pos + Vector2.from_angle(TAU * i / count) * 400.0)
+		ship.pos = Rules.wrap_pos(p.pos + Vector2.from_angle(i * 2.4) * 900.0 * minf(i, 1.0))
 		ship.race = race_of(p)
-		ship.energy = Rules.FLEET_ENERGY
+		ship.energy = Rules.CRUISER_ENERGY if i == 0 else Rules.FLEET_ENERGY
+		ship.salvo = Rules.CRUISER_SALVO if i == 0 else Rules.FLEET_SALVO
+		ship.flagship = flagship
+		ship.wing = i
 		ship.mission = mission
 		ship.goal = goal
 		ship.chief = chief
 		ship.prey = prey
-		ship.salvo = Rules.FLEET_SALVO
 		ship.fuel_t = Rules.FLEET_FUEL
 		ship.think_t = 0.5 * i
 		helper_added.emit(ship.id)
-	return count
+	return flagship != Rules.NONE
 
 
 ## El planeta atacado saca su flota contra quien le disparó.
@@ -796,7 +810,7 @@ func _defend(p: PlanetState, attacker: int) -> void:
 	var side: int = side_of(p)
 	if side == Rules.NONE or p.fleet_t > 0.0 or attacker < 0 or attacker >= ships.size() or ships[attacker].side == side or not ships[attacker].alive:
 		return
-	if _launch_fleet(p, side, Rules.Mission.DEFEND, p.id, fleet_size(p), Rules.NONE, attacker) > 0:
+	if _launch_fleet(p, side, Rules.Mission.DEFEND, p.id, Rules.NONE, attacker):
 		_tell_side(side, "%s lanza su flota de defensa" % p.title, &"text")
 
 
@@ -855,7 +869,7 @@ func _tick_trader(ship: ShipState, dt: float) -> void:
 	var income: int = trade_income(planets[ship.route_from], to, ship.cargo, ship.race)
 	to.resources = minf(to.resources + ship.cargo, Rules.MAX_RESOURCES)
 	for c: int in [Rules.Cat.PORT, Rules.Cat.MANUFACTURING]:
-		to.levels[c] = minf(to.levels[c] + Rules.TRADE_GROWTH, Rules.SCALE)
+		to.levels[c] = maxf(to.levels[c], minf(to.levels[c] + Rules.TRADE_GROWTH, to.world().cap(c)))
 	ship.earned += income
 	_add_credits(ships[ship.trader_of], income)
 	trade_done.emit(ship.id, to.id, income)

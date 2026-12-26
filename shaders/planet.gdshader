@@ -8,6 +8,11 @@ uniform vec4 steel : source_color;
 uniform float seed = 0.0;
 uniform float dead = 0.0;
 uniform float urban = 0.0;
+// Tipo de mundo, de 0 a 1.
+uniform float water = 0.5;
+uniform float frost = 0.0;
+uniform float molten = 0.0;
+uniform vec4 lava : source_color;
 
 float hash2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -66,12 +71,17 @@ void fragment() {
 	float night = 1.0 - smoothstep(0.02, 0.4, light);
 
 	float ground = fbm(home * 2.3);
-	float land = smoothstep(0.46, 0.52, ground);
+	float shore = mix(0.22, 0.7, water);
+	float land = smoothstep(shore, shore + 0.06, ground);
 	vec3 rock = mix(low.rgb * 1.5, high.rgb, smoothstep(0.3, 0.7, fbm(home * 5.0)));
 	rock *= 1.0 - 0.5 * smoothstep(0.62, 0.7, noise(home * 7.0)) * dead;
 	vec3 sea = low.rgb * 0.8;
 	vec3 c = mix(mix(sea, rock, land), rock, dead);
-	c = mix(c, vec3(0.86, 0.92, 1.0), smoothstep(0.84, 0.92, abs(q.y) + ground * 0.12) * (1.0 - dead));
+	c = mix(c, vec3(0.86, 0.92, 1.0), smoothstep(0.84, 0.92, abs(q.y) + ground * 0.12 + frost * (0.45 + 0.5 * ground)) * (1.0 - dead) * (1.0 - molten) * step(0.01, water));
+	// Hielo agrietado y ríos de lava comparten el dibujo de grietas.
+	float crack = 1.0 - smoothstep(0.0, 0.05, abs(fbm(home * 3.1 + 11.0) - 0.5));
+	c = mix(c, low.rgb * 1.3, crack * frost * 0.6);
+	c = mix(c, low.rgb * 0.5, molten * 0.6);
 
 	// Ciudad: primero manchas en tierra firme, al final todo el planeta.
 	float sprawl = mix(0.74, 0.12, urban);
@@ -97,9 +107,10 @@ void fragment() {
 	roofs *= 1.0 - 0.45 * roads;
 	c = mix(c, roofs, city * 0.92);
 
-	float clouds = smoothstep(0.52, 0.72, fbm(home * 2.8 + vec3(TIME * 0.02, 0.0, 3.0))) * (1.0 - dead) * (1.0 - 0.75 * urban);
+	float clouds = smoothstep(0.52, 0.72, 0.12 * (water - 0.5) + fbm(home * 2.8 + vec3(TIME * 0.02, 0.0, 3.0))) * (1.0 - dead) * (1.0 - 0.75 * urban);
 	c = mix(c, vec3(0.92, 0.95, 1.0), clouds * 0.7);
 	c *= 0.07 + 1.15 * light;
+	c += lava.rgb * crack * molten * (1.0 - dead) * (1.0 - 0.8 * city) * (0.6 + 0.6 * night);
 
 	// Barrios encendidos: manchas suaves con focos redondos, no ruido por píxel.
 	vec2 lot = uv * 15.0;

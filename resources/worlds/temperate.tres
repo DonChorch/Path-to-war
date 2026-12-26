@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WorldDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/world_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Templado"
+summary = "Mares, tierra firme y aire respirable: puede desarrollarse por completo."
+weight = 26
+limits = PackedFloat32Array(100, 100, 100, 100, 100, 100)
+water = 0.5
+frost = 0.0
+molten = 0.0
+hue = 0.3
+tint = 0.42

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WorldDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/world_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Supertierra"
+summary = "Gravedad aplastante: industria y defensa fuertes, y un puerto difícil de operar."
+weight = 12
+limits = PackedFloat32Array(100, 80, 55, 100, 70, 100)
+water = 0.3
+frost = 0.0
+molten = 0.0
+hue = 0.78
+tint = 0.36

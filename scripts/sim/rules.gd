@@ -94,17 +94,26 @@ const TRADER_BOUNTY: int = 12000
 ## Flotas: requisitos para atacar, tamaño, coste y comportamiento.
 const FLEET_MIN_LEVEL: float = SCALE / 2.0
 const FLEET_MIN_POPULATION: float = 2000.0
-const FLEET_MAX: int = 4
-## Naves de ataque que un bando puede tener fuera a la vez.
-const FLEET_LIMIT: int = 8
+## Escoltas que acompañan al crucero, como máximo.
+const FLEET_ESCORTS: int = 4
+## Flotas de ataque que un bando puede tener fuera a la vez.
+const FLEET_LIMIT: int = 2
 const FLEET_SHIP_COST: int = 8000
+const CRUISER_COST: int = 20000
+const CRUISER_BOUNTY: int = 25000
 ## Segundos hasta que el hangar vuelve a estar listo.
 const FLEET_REST: float = 60.0
 const FLEET_FUEL: float = 120.0
 const FLEET_ENERGY: float = 1500.0
-const FLEET_SALVO: int = 6
+const CRUISER_ENERGY: float = 5000.0
+## Torpedos y segundos entre disparos.
+const FLEET_SALVO: int = 5
+const CRUISER_SALVO: int = 12
 const FLEET_RELOAD: float = 2.5
+const CRUISER_RELOAD: float = 1.4
 const FLEET_NOTCH: float = 5.0
+## Las escoltas corren más para no perder al crucero.
+const ESCORT_PACE: float = 1.25
 const FLEET_STANDOFF: float = 2200.0
 const FLEET_GUARD: float = 12000.0
 

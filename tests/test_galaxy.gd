@@ -123,6 +123,7 @@ func test_upgrade_limits() -> void:
 	var ship: ShipState = sim.ships[0]
 	var town: PlanetState = dock(sim, 10)
 	ship.credits = 100000
+	town.kind = 0
 	town.levels[Rules.Cat.PORT] = 29000.0
 	eq(sim.invest(ship, Rules.Cat.PORT, 50000), 1000, "tope 30000 por categoría")
 	eq(sim.invest(ship, Rules.Cat.PORT, 1), 0, "ya completa")
@@ -139,6 +140,7 @@ func test_investment_converts_planet() -> void:
 	var sim: GameSim = game()
 	var ship: ShipState = sim.ships[0]
 	var town: PlanetState = dock(sim, 10)
+	town.kind = 0
 	ship.credits = 200000
 	eq(sim.side_of(town), Rules.NONE, "empieza indeciso")
 	for c: int in 6:
