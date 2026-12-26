@@ -54,7 +54,7 @@ func _process(_dt: float) -> bool:
 			_check(game.player.charge < 999.0, "dispara y gasta carga")
 			Input.action_release(&"fire")
 			game.sim.config.difficulty = Rules.Difficulty.HARD
-			game._on_map_picked(Rules.wrap_pos(game.player.pos + Vector2.ONE * Rules.WORLD / 2.0), Rules.NONE)
+			game._on_map_picked(Rules.wrap_pos(game.player.pos + Vector2.ONE * Rules.world / 2.0), Rules.NONE)
 			_check(not game.waypoint.is_finite(), "el piloto no cruza una barrera mortal")
 			game.sim.config.difficulty = Rules.Difficulty.NORMAL
 			game._on_map_picked(game.sim.planets[40].pos, 40)

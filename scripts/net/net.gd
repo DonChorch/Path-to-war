@@ -11,7 +11,7 @@ signal port_opened(address: String, error: String)
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 5
+const VERSION: int = 6
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "pathtowar"
 const INVITE: String = "PATHTOWAR:"
@@ -33,7 +33,7 @@ var hosting: bool = false
 var in_match: bool = false
 ## Una entrada por persona; la primera es el anfitrión: peer, name, race, token, online, loaded.
 var players: Array[Dictionary] = []
-var options: Dictionary = {"bots": 1, "alliance": false, "difficulty": 1, "minutes": 40}
+var options: Dictionary = {"bots": 1, "alliance": false, "difficulty": 1, "minutes": 40, "map": 8}
 ## Puesto propio en `players`, que es también el capitán que se pilota.
 var seat: int = 0
 
@@ -420,6 +420,7 @@ func start() -> void:
 	config.alliance = options["alliance"]
 	config.difficulty = options["difficulty"]
 	config.minutes = options["minutes"]
+	config.map_size = options["map"]
 	var spare: Array = range(Catalog.RACES.size())
 	for i: int in players.size():
 		config.names.append(players[i]["name"])

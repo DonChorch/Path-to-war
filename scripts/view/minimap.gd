@@ -22,7 +22,9 @@ func setup(game: GameSim) -> void:
 	sim = game
 	sim.planet_hit.connect(_on_planet_hit)
 	for p: PlanetState in sim.planets:
-		_stains.append(Vector4(p.pos.x / Rules.WORLD, p.pos.y / Rules.WORLD, 0.0, 0.0))
+		_stains.append(Vector4(p.pos.x / Rules.world, p.pos.y / Rules.world, 0.0, 0.0))
+	# El sombreador siempre lee 64.
+	_stains.resize(64)
 	var paint := ShaderMaterial.new()
 	paint.shader = INFLUENCE
 	paint.set_shader_parameter(&"ground", Palette.color(&"surface"))
@@ -55,7 +57,7 @@ func _spread(dt: float) -> void:
 		if stain.z < 0.002 and side != Rules.NONE:
 			stain.w = side
 		if side == int(stain.w):
-			goal = (STAIN + STAIN_GROWTH * p.development() / Rules.SCALE) / Rules.WORLD
+			goal = (STAIN + STAIN_GROWTH * p.development() / Rules.SCALE) / Rules.world
 		stain.z = lerpf(stain.z, goal, 1.0 - exp(-3.0 * dt))
 		_stains[p.id] = stain
 	(_ground.material as ShaderMaterial).set_shader_parameter(&"worlds", _stains)
@@ -72,7 +74,7 @@ func ping(id: int) -> void:
 
 
 func to_map(pos: Vector2) -> Vector2:
-	return pos / Rules.WORLD * size
+	return pos / Rules.world * size
 
 
 func _planet_near(point: Vector2) -> int:
@@ -90,7 +92,7 @@ func _gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		var planet: int = _planet_near(click.position)
-		picked.emit(sim.planets[planet].pos if planet >= 0 else click.position / size * Rules.WORLD, planet)
+		picked.emit(sim.planets[planet].pos if planet >= 0 else click.position / size * Rules.world, planet)
 		accept_event()
 
 
@@ -111,10 +113,10 @@ func _known(p: PlanetState) -> bool:
 
 
 func _draw() -> void:
-	for i: int in range(1, 8):
+	for i: int in range(1, sim.config.map_size):
 		var line: Color = Palette.color(&"border", 1.0 if i == 4 else 0.4)
-		draw_line(Vector2(size.x * i / 8.0, 0.0), Vector2(size.x * i / 8.0, size.y), line)
-		draw_line(Vector2(0.0, size.y * i / 8.0), Vector2(size.x, size.y * i / 8.0), line)
+		draw_line(Vector2(size.x * i / sim.config.map_size, 0.0), Vector2(size.x * i / 8.0, size.y), line)
+		draw_line(Vector2(0.0, size.y * i / sim.config.map_size), Vector2(size.x, size.y * i / 8.0), line)
 	for p: PlanetState in sim.planets:
 		var at: Vector2 = to_map(p.pos)
 		if not _known(p):
@@ -133,11 +135,11 @@ func _draw() -> void:
 		draw_arc(to_map(sim.planets[id].pos), 5.0 + 16.0 * (1.0 - age), 0.0, TAU, 24, Palette.color(&"alert", age), 2.0, true)
 	var me: ShipState = sim.ships[sim.me]
 	if waypoint.is_finite():
-		draw_dashed_line(to_map(me.pos), to_map(me.pos) + Rules.delta(me.pos, waypoint) / Rules.WORLD * size, Palette.captain(sim.me, 0.6), 1.0, 4.0)
+		draw_dashed_line(to_map(me.pos), to_map(me.pos) + Rules.delta(me.pos, waypoint) / Rules.world * size, Palette.captain(sim.me, 0.6), 1.0, 4.0)
 	for ship: ShipState in sim.ships:
 		if ship.alive and ship.trader_of >= 0:
 			if ship.trader_of == sim.me:
-				draw_line(to_map(ship.pos), to_map(ship.pos) + Rules.delta(ship.pos, sim.planets[ship.route_to].pos) / Rules.WORLD * size, Palette.captain(sim.me, 0.25), 1.0)
+				draw_line(to_map(ship.pos), to_map(ship.pos) + Rules.delta(ship.pos, sim.planets[ship.route_to].pos) / Rules.world * size, Palette.captain(sim.me, 0.25), 1.0)
 			draw_rect(Rect2(to_map(ship.pos) - Vector2.ONE * 1.5, Vector2.ONE * 3.0), Palette.captain(ship.trader_of))
 		elif ship.alive and ship.mission != Rules.Mission.NONE:
 			var bow: Vector2 = Vector2.from_angle(ship.heading) * (5.5 if ship.flagship == ship.id else 2.8)

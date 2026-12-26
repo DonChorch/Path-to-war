@@ -126,9 +126,10 @@ func _build_room() -> void:
 		Ui.choice(["0", "1", "2", "3", "4", "5"], 1, func(i: int) -> void: Net.link.set_option("bots", i)),
 		Ui.choice(["Fácil", "Normal", "Difícil"], 1, func(i: int) -> void: Net.link.set_option("difficulty", i)),
 		Ui.choice(["10 minutos", "20 minutos", "40 minutos", "Sin límite"], 2, func(i: int) -> void: Net.link.set_option("minutes", [10, 20, 40, 0][i])),
+		Ui.choice(["Chico: 16 mundos", "Medio: 36 mundos", "Grande: 64 mundos"], 2, func(i: int) -> void: Net.link.set_option("map", Rules.MAP_SIZES[i])),
 	]
-	for i: int in 4:
-		right.add_child(Ui.row(["Modo", "Rivales de la IA", "Dificultad", "Duración"][i], _controls[i]))
+	for i: int in _controls.size():
+		right.add_child(Ui.row(["Modo", "Rivales de la IA", "Dificultad", "Duración", "Mapa"][i], _controls[i]))
 	_address = _field("", "dirección o dirección:puerto", 80)
 	var row: Control = Ui.row("Dirección para tus amigos", _address)
 	right.add_child(row)
@@ -320,6 +321,7 @@ func _show_room() -> void:
 	_controls[1].select(clampi(net.options["bots"], 0, 5))
 	_controls[2].select(clampi(net.options["difficulty"], 0, 2))
 	_controls[3].select(maxi([10, 20, 40, 0].find(net.options["minutes"]), 0))
+	_controls[4].select(maxi(Rules.MAP_SIZES.find(net.options["map"]), 0))
 	for control: OptionButton in _controls:
 		control.disabled = not net.hosting
 	for control: Control in _sharing:

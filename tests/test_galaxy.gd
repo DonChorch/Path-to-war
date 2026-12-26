@@ -235,3 +235,30 @@ func test_refuel_only_with_friends() -> void:
 	near(ship.energy, 50.0, "neutral no reabastece")
 	dock(sim, 0)
 	near(ship.energy, 999.0, "la base sí")
+
+
+func test_map_sizes() -> void:
+	for map_size: int in Rules.MAP_SIZES:
+		var closest: float = INF
+		for seed_value: int in range(1, 21):
+			var config := MatchConfig.new()
+			config.rivals = 5
+			config.seed_value = seed_value
+			config.map_size = map_size
+			var sim := GameSim.new(MatchConfig.unpack(config.pack()))
+			eq(sim.planets.size(), map_size * map_size, "un planeta por sector")
+			var sectors: Dictionary[int, bool] = {}
+			for p: PlanetState in sim.planets:
+				sectors[Rules.sector(p.pos)] = true
+				ok(p.pos.x < Rules.world and p.pos.y < Rules.world, "dentro del mapa")
+			eq(sectors.size(), map_size * map_size, "sin sectores repetidos")
+			for i: int in 6:
+				for k: int in i:
+					closest = minf(closest, Rules.delta(sim.planets[i].pos, sim.planets[k].pos).length())
+		print("SIM mapa %d: bases a %d como mínimo" % [map_size, closest])
+	var old: Array = MatchConfig.new().pack()
+	old.pop_back()
+	eq(MatchConfig.unpack(old).map_size, 8, "partida guardada antes: mapa grande")
+	eq(MatchConfig.unpack(old + [5]), null, "tamaño inválido")
+	game()
+	eq(Rules.world, 65536.0, "la partida siguiente vuelve al suyo")

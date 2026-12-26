@@ -57,7 +57,8 @@ func _init(match_config: MatchConfig) -> void:
 	sides = 2 if config.alliance and config.humans < captains else captains
 	fallen.resize(sides)
 	rng.seed = config.seed_value
-	planets = Galaxy.generate(rng, captains)
+	Rules.world = config.map_size * Rules.SECTOR
+	planets = Galaxy.generate(rng, captains, config.map_size)
 	empire_standing.resize((Rules.EMPIRES + 1) * Rules.CAPTAINS)
 	treasury.resize(Rules.EMPIRES + 1)
 	for i: int in captains:

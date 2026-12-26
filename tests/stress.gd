@@ -8,7 +8,7 @@ func _initialize() -> void:
 	var games: int = maxi(1, OS.get_cmdline_user_args()[0].to_int()) if OS.get_cmdline_user_args().size() > 0 else 6
 	var bad: int = 0
 	for i: int in games:
-		var stats: Dictionary = play(100 + i, 1 + i % 5, i % 3, 20)
+		var stats: Dictionary = play(100 + i, 1 + i % 5, i % 3, 20, Rules.MAP_SIZES[2 - i % 3])
 		print("ESTRES semilla %d: %s" % [100 + i, stats])
 		bad += int(not stats["ended"] or stats["broken"] != "")
 	if bad > 0:
@@ -16,18 +16,19 @@ func _initialize() -> void:
 	quit(1 if bad > 0 else 0)
 
 
-static func play(seed_value: int, rivals: int, difficulty: int, minutes: int) -> Dictionary:
+static func play(seed_value: int, rivals: int, difficulty: int, minutes: int, map_size: int = 8) -> Dictionary:
 	var config := MatchConfig.new()
 	config.seed_value = seed_value
 	config.rivals = rivals
 	config.difficulty = difficulty
 	config.minutes = minutes
+	config.map_size = map_size
 	config.player_is_bot = true
 	config.alliance = seed_value % 4 == 0
 	for i: int in config.races.size():
 		config.races[i] = (seed_value + i) % Catalog.RACES.size()
 	var sim := GameSim.new(config)
-	var stats: Dictionary = {"ended": false, "winner": -1, "reason": "", "captures": 0, "invested": 0, "kills": 0, "shots": 0, "trades": 0, "broken": ""}
+	var stats: Dictionary = {"map": map_size, "ended": false, "winner": -1, "reason": "", "captures": 0, "invested": 0, "kills": 0, "shots": 0, "trades": 0, "broken": ""}
 	var owned: Dictionary[int, int] = {}
 	for p: PlanetState in sim.planets:
 		owned[p.id] = sim.owner_of(p)
@@ -60,7 +61,7 @@ static func play(seed_value: int, rivals: int, difficulty: int, minutes: int) ->
 ## Primer invariante roto del reglamento, o cadena vacía.
 static func broken_rule(sim: GameSim) -> String:
 	for ship: ShipState in sim.ships:
-		if not ship.pos.is_finite() or ship.pos.x < 0.0 or ship.pos.x > Rules.WORLD or ship.pos.y < 0.0 or ship.pos.y > Rules.WORLD:
+		if not ship.pos.is_finite() or ship.pos.x < 0.0 or ship.pos.x > Rules.world or ship.pos.y < 0.0 or ship.pos.y > Rules.world:
 			return "posición de nave %d" % ship.id
 		if ship.energy < 0.0 or ship.charge < 0.0 or ship.cargo < 0.0 or ship.credits < 0 or ship.colonists < 0 or ship.hulls < 0:
 			return "valor negativo en nave %d" % ship.id
