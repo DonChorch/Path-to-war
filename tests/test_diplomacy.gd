@@ -11,6 +11,13 @@ func _pact(sim: GameSim, a: int, b: int, steps: int = 1) -> void:
 		ok(sim.order(b, &"propose", [a]), "acepta")
 
 
+## Pone a un bando primero y empata al resto.
+func _lead(sim: GameSim, side: int) -> void:
+	for i: int in sim.sides:
+		sim.planets[sim.ships[i].home].population = 90000.0 if i == side else 3000.0
+	eq(sim.leader(), side, "va primero")
+
+
 func test_offers_need_both() -> void:
 	var sim: GameSim = Game.game(2)
 	ok(sim.at_war(0, 1), "se empieza en guerra")
@@ -126,24 +133,40 @@ func test_allies_win_together() -> void:
 func test_ai_answers_by_character() -> void:
 	for style: int in CaptainAI.Style.values():
 		var sim: GameSim = Game.game(2)
+		_lead(sim, 2)
 		sim.brains.append(CaptainAI.new(sim.ships[1], style))
 		sim.order(0, &"propose", [1])
 		Diplomacy.turn(sim)
-		eq(sim.at_war(0, 1), style == CaptainAI.Style.CORSAIR, "respuesta de " + str(CaptainAI.TRAITS[style]["title"]))
+		eq(sim.at_war(0, 1), style != CaptainAI.Style.MERCHANT, "respuesta de " + str(CaptainAI.TRAITS[style]["title"]))
 		eq(sim.offers[Diplomacy.at(0, 1)], 0, "siempre contesta")
 
 
 func test_gifts_change_a_mind() -> void:
 	var sim: GameSim = Game.game(2)
+	_lead(sim, 2)
 	sim.brains.append(CaptainAI.new(sim.ships[1], CaptainAI.Style.CORSAIR))
-	sim.ships[0].credits = Rules.GIFT * 2
+	sim.ships[0].credits = Rules.GIFT * 4
 	var before: int = sim.ships[1].credits
-	ok(sim.order(0, &"gift", [1]) and sim.order(0, &"gift", [1]), "regala")
-	eq(sim.ships[1].credits, before + Rules.GIFT * 2, "los recibe")
+	for _i: int in 4:
+		ok(sim.order(0, &"gift", [1]), "regala")
+	eq(sim.ships[1].credits, before + Rules.GIFT * 4, "los recibe")
 	eq(sim.ships[0].credits, 0, "y los paga")
 	sim.order(0, &"propose", [1])
 	Diplomacy.turn(sim)
 	ok(not sim.at_war(0, 1), "el corsario acepta")
+
+
+func test_ai_distrusts_the_leader() -> void:
+	var sim: GameSim = Game.game(2)
+	sim.brains.append(CaptainAI.new(sim.ships[1], CaptainAI.Style.MERCHANT))
+	_lead(sim, 0)
+	sim.order(0, &"propose", [1])
+	Diplomacy.turn(sim)
+	ok(sim.at_war(0, 1), "ni el mercader hace las paces con el que va primero")
+	_lead(sim, 2)
+	sim.order(0, &"propose", [1])
+	Diplomacy.turn(sim)
+	ok(not sim.at_war(0, 1), "con otro sí")
 
 
 func test_ai_does_not_stay_without_rivals() -> void:
