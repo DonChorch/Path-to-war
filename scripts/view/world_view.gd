@@ -201,6 +201,8 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 				var width: float = jet.z * (1.5 - layer * 0.45)
 				draw_colored_polygon(PackedVector2Array([Vector2(jet.x + 1.0, jet.y - width), Vector2(jet.x - length * (1.0 - layer * 0.22), jet.y), Vector2(jet.x + 1.0, jet.y + width)]), Color(color.lightened(layer * 0.4), (0.25 + layer * 0.3) * ghost))
 		draw_set_transform(Vector2.ZERO)
+	if ship.mission == Rules.Mission.MINE and ship.vel.length() < 1.0:
+		_draw_beam(ship, at)
 	if ship.is_drone:
 		return
 	if ship.pilot != "" and ship.id != sim.me:
@@ -217,9 +219,18 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 	if ship.beam_t > 0.0:
 		var cure: float = fposmod(_clock * 60.0, 120.0)
 		draw_arc(at, cure, 0.0, TAU, 48, Palette.color(&"energy", 0.6 * (1.0 - cure / 120.0)), 3.0, true)
-	if ship.mining and ship.orbit >= 0:
-		var rock: Vector2 = to_view(sim.planets[ship.orbit].pos)
-		draw_line(at, rock + Vector2.from_angle(_clock * 5.0) * 8.0, Palette.color(&"mineral", 0.7), 2.0, true)
+	if ship.mining:
+		_draw_beam(ship, at)
+
+
+## Haz de minería hasta el planeta o la roca que tiene al lado.
+func _draw_beam(ship: ShipState, at: Vector2) -> void:
+	var p: PlanetState = sim.planet_at(ship.pos)
+	var rock: AsteroidState = sim.asteroid_at(ship.pos)
+	if p == null and rock == null:
+		return
+	var goal: Vector2 = to_view(p.pos if p != null else rock.pos)
+	draw_line(at, goal + Vector2.from_angle(_clock * 5.0) * 8.0, Palette.color(&"mineral", 0.7), 2.0, true)
 
 
 func _draw_trail(ship: ShipState, color: Color, ghost: float) -> void:

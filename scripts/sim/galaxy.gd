@@ -48,6 +48,33 @@ static func generate(rng: RandomNumberGenerator, captains: int, map_size: int) -
 	return planets
 
 
+## Campos de rocas lejos de los planetas. Usa su propio azar: no altera la galaxia de una semilla.
+static func asteroids(seed_value: int, planets: Array[PlanetState]) -> Array[AsteroidState]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value ^ 0x57A2
+	var found: Array[AsteroidState] = []
+	for _field: int in planets.size() / Rules.SECTORS_PER_FIELD:
+		var center: Vector2
+		var clearance: float = -1.0
+		for _try: int in 30:
+			var spot := Vector2(rng.randf(), rng.randf()) * Rules.world
+			var gap: float = INF
+			for p: PlanetState in planets:
+				gap = minf(gap, Rules.delta(spot, p.pos).length())
+			if gap > clearance:
+				clearance = gap
+				center = spot
+			if gap >= Rules.FIELD_CLEARANCE:
+				break
+		for _rock: int in Rules.FIELD_ROCKS:
+			var rock := AsteroidState.new()
+			rock.pos = Rules.wrap_pos(center + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(200.0, 1400.0))
+			rock.size = rng.randf_range(Rules.ASTEROID_MIN, Rules.ASTEROID_MAX)
+			rock.ore = rock.size
+			found.append(rock)
+	return found
+
+
 ## Distancia del planeta `id` a la base más cercana de las `homes` primeras.
 static func _room(planets: Array[PlanetState], id: int, homes: int) -> float:
 	var room: float = Rules.world

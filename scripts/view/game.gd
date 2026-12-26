@@ -210,6 +210,10 @@ func _toggle_orbit() -> void:
 		waypoint = Vector2.INF
 		command(&"enter_orbit", [], &"dock")
 		world.paint_planet(sim.planet_at(player.pos).id)
+	elif player.mining or sim.asteroid_at(player.pos) != null:
+		waypoint = Vector2.INF
+		player.thrust = Vector2.ZERO
+		command(&"mining", [], &"click")
 
 
 func _on_map_picked(pos: Vector2, planet: int) -> void:

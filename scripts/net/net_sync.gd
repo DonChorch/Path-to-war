@@ -4,6 +4,8 @@ extends RefCounted
 
 const CAPTAIN_BYTES: int = 22
 const HELPER_BYTES: int = 12
+## Toneladas por unidad del byte con que viaja el mineral de un asteroide.
+const ORE_STEP: float = 8.0
 ## Error a partir del cual se salta a la posición del anfitrión en vez de deslizarse.
 const SNAP: float = 1500.0
 ## Señales que viajan tal cual, con los tipos de sus datos.
@@ -141,11 +143,14 @@ static func pack_books(sim: GameSim, captain: int) -> Array:
 	var routes: PackedInt32Array = []
 	for trader: ShipState in sim.routes_of(captain):
 		routes.append_array([trader.id, trader.route_from, trader.route_to, trader.earned])
-	return [sim.time, sim.fallen, sim.empire_standing, fleet, own, routes]
+	var ore: PackedByteArray = []
+	for rock: AsteroidState in sim.asteroids:
+		ore.append(ceili(rock.ore / ORE_STEP))
+	return [sim.time, sim.fallen, sim.empire_standing, fleet, own, routes, ore]
 
 
 static func apply_books(sim: GameSim, data: Array) -> void:
-	if data.size() != 6 or typeof(data[0]) != TYPE_FLOAT or typeof(data[1]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[2]) != TYPE_PACKED_FLOAT32_ARRAY:
+	if data.size() != 7 or typeof(data[6]) != TYPE_PACKED_BYTE_ARRAY or data[6].size() != sim.asteroids.size() or typeof(data[0]) != TYPE_FLOAT or typeof(data[1]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[2]) != TYPE_PACKED_FLOAT32_ARRAY:
 		return
 	for i: int in range(3, 6):
 		if typeof(data[i]) != TYPE_PACKED_INT32_ARRAY:
@@ -156,6 +161,8 @@ static func apply_books(sim: GameSim, data: Array) -> void:
 	sim.time = data[0]
 	sim.fallen = data[1]
 	sim.empire_standing = data[2]
+	for i: int in sim.asteroids.size():
+		sim.asteroids[i].ore = data[6][i] * ORE_STEP
 	for i: int in sim.captains:
 		sim.ships[i].hulls = data[3][i * 3]
 		sim.ships[i].inv[Rules.Item.ENERGY_POD] = data[3][i * 3 + 1]
@@ -227,7 +234,7 @@ static func _add_helper(sim: GameSim, args: Array) -> void:
 		return
 	if args[3] >= sim.captains or (args[3] >= 0 and not (_planet(sim, args[4]) and _planet(sim, args[5]))):
 		return
-	if args[7] < Rules.Mission.NONE or args[7] > Rules.Mission.RETURN or args[8] < Rules.NONE or args[8] >= sim.captains or args[9] < Rules.NONE or args[9] >= Rules.MAX_SHIPS:
+	if args[7] < Rules.Mission.NONE or args[7] > Rules.Mission.MINE or args[8] < Rules.NONE or args[8] >= sim.captains or args[9] < Rules.NONE or args[9] >= Rules.MAX_SHIPS:
 		return
 	while sim.ships.size() <= id:
 		var gap := ShipState.new()

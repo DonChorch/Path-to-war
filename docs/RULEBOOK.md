@@ -119,6 +119,14 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - Ni la inversión ni las rutas pasan del tope. La agricultura limita la población.
 - Consecuencia: solo templados y supertierras pueden lanzar ataques, y solo un templado llega a fabricar neutrones y plaga (97 % de desarrollo).
 
+## 8f. Asteroides y naves mineras (M, ADR-25)
+- Un campo de 5 rocas cada 4 sectores, lejos de los planetas. Cada roca guarda 600 a 2.000 t y recupera 20 t cada 10 s.
+- Una nave capitana mina quieta a menos de 500 unidades: 250 t/s, escudos abajo, sin disparar. Moverse lo interrumpe.
+- Un planeta con minería, puerto y fabricación al 25 % o más manda sola una nave (una por planeta, 5 por bando). Carga 500 t a 50 t/s, alcanza 16.000 unidades y deja el mineral en los recursos del planeta.
+- Con todas las mejoras en el tope de su mundo, también mina planetas deshabitados dentro de la zona de su bando. Respeta 2.000 t. Elige el destino más cercano.
+- Si el planeta cambia de bando, la nave se retira. Destruirla avisa a su bando.
+- Zona de influencia: cada planeta suma `exp(-d²/r²)`, con `r = 4.200 + 3.600 · desarrollo`. Un punto es del bando que más suma, si pasa de 0,3. Es la mancha del radar.
+
 ## 9. Contrato de señales de `GameSim`
 | Señal | Cuándo |
 |---|---|
@@ -160,3 +168,5 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-22 (2026-12-26) Internet por Epic P2P.** Sala sin puertos ni direcciones: la invitación lleva el identificador anónimo del anfitrión, un secreto y un canal al azar. No usa salas públicas de Epic: nadie puede buscar la partida. Los mensajes rápidos van numerados y los atrasados se descartan, porque Epic no los ordena. La red local sigue con ENet y DTLS.
 - **ADR-23 (2026-12-26) Sonidos grabados.** 24 efectos creados con ElevenLabs a partir de descripciones propias reemplazan a los sintetizados al arrancar. La clave queda en `elevenlabs_clave.cfg`, fuera de git y del juego.
 - **ADR-24 (2026-12-26) Tamaño del mapa.** En la sala se elige 4 × 4, 6 × 6 u 8 × 8 sectores, siempre con un planeta por sector y la mitad habitada. Distancias, velocidades y armas no cambian. Un jugador usa el mapa original de 8 × 8.
+- **ADR-25 (2026-12-26) Asteroides y mineras.** A pedido; no están en el original. Las rocas salen de la semilla con un azar aparte, así una semilla da la misma galaxia que antes. Los capitanes de la IA no minan asteroides por su cuenta; sus planetas sí mandan naves.
+- **ADR-26 (2026-12-26) Todos listos.** A pedido. En la sala cada persona, también el anfitrión, marca que está lista; recién entonces se puede despegar. Cambiar una opción de la partida desmarca a todos.

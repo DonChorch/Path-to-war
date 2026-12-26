@@ -190,3 +190,18 @@ func test_epic_invites() -> void:
 	for bad: Array in [["eos:", good[1], good[2]], ["eos:../x", good[1], good[2]], [good[0], good[1], "corto"], [good[0], good[1]], [good[0] + "0", good[1], good[2]]]:
 		eq(Net.read_invite(Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify(bad))), [], "rechaza %s" % [bad])
 	ok(not Net.is_epic([]) and not Net.is_epic(["10.0.0.1:24680", "", ""]), "las de red local no lo son")
+
+
+func test_everyone_must_be_ready() -> void:
+	var net := Net.new()
+	net.hosting = true
+	for title: String in ["Ana", "Beto"]:
+		net.players.append(net._person(1, title, 0, ""))
+	ok(not net.can_start(), "nadie listo")
+	net.players[0]["ready"] = true
+	ok(not net.can_start(), "falta uno")
+	net.players[1]["ready"] = true
+	ok(net.can_start(), "todos listos")
+	net._unready()
+	ok(not net.can_start(), "al desmarcar no arranca")
+	net.free()

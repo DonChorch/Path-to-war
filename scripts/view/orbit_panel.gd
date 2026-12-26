@@ -293,6 +293,14 @@ func _process(dt: float) -> void:
 	_refresh(p)
 
 
+func _miner_state(p: PlanetState) -> String:
+	if MinerAI.miner_of(sim, p) != null:
+		return "trabajando"
+	if not MinerAI.equipped(p):
+		return "pide minería, puerto y fabricación al %d %%" % (Rules.MINER_MIN_LEVEL * 100.0 / Rules.SCALE)
+	return "en espera%s" % ("" if MinerAI.maxed(p) else ". Al máximo desarrollo también mina planetas vacíos de tu zona")
+
+
 func _refresh(p: PlanetState) -> void:
 	var trades: bool = sim.trades_with(ship, p)
 	_title.text = p.title
@@ -306,6 +314,8 @@ func _refresh(p: PlanetState) -> void:
 		lines.append("Afinidad: %s de ventaja%s" % [Ui.number(lead), "" if sim.side_of(p) == ship.side else ". Se une a ti en %s" % Ui.number(Rules.ALIGNED)])
 		lines.append("Población: %s de %s" % [Ui.number(p.population), Ui.number(maxf(p.max_population(), p.population))])
 		lines.append("Desarrollo: %d %%   Escudos: %d   Plaga: %d %%" % [p.development() * 100.0 / Rules.SCALE, p.shields, p.plague * 100.0 / Rules.SCALE])
+		if sim.side_of(p) == ship.side:
+			lines.append("Nave minera: %s" % _miner_state(p))
 	_facts.text = "\n".join(lines)
 	_facts.tooltip_text = "%s\nCada mejora llega hasta donde el mundo lo permite." % p.world().summary
 	_face.visible = p.empire > 0

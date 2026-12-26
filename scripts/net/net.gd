@@ -11,7 +11,7 @@ signal port_opened(address: String, error: String)
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 6
+const VERSION: int = 7
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "warpath"
 const INVITE: String = "PATHTOWAR:"
@@ -31,7 +31,7 @@ static var join_time: float = 15.0
 
 var hosting: bool = false
 var in_match: bool = false
-## Una entrada por persona; la primera es el anfitrión: peer, name, race, token, online, loaded.
+## Una entrada por persona; la primera es el anfitrión: peer, name, race, token, online, loaded, ready.
 var players: Array[Dictionary] = []
 var options: Dictionary = {"bots": 1, "alliance": false, "difficulty": 1, "minutes": 40, "map": 8}
 ## Puesto propio en `players`, que es también el capitán que se pilota.
@@ -257,7 +257,7 @@ func _end(reason: String) -> void:
 
 
 func _person(peer: int, title: String, race: int, token: String) -> Dictionary:
-	return {"peer": peer, "name": clean_name(title), "race": clampi(race, 0, Catalog.RACES.size() - 1), "token": token.left(64), "online": true, "loaded": false}
+	return {"peer": peer, "name": clean_name(title), "race": clampi(race, 0, Catalog.RACES.size() - 1), "token": token.left(64), "online": true, "loaded": false, "ready": false}
 
 
 static func clean_name(text: String) -> String:
@@ -364,7 +364,35 @@ func _refuse(reason: String) -> void:
 
 func set_option(key: String, value: Variant) -> void:
 	options[key] = value
+	_unready()
 	_share_lobby()
+
+
+## Cada persona marca que está lista. Cambiar la partida desmarca a todas.
+func set_ready(on: bool) -> void:
+	if hosting:
+		players[0]["ready"] = on
+		_share_lobby()
+	else:
+		_mark.rpc_id(1, on, options)
+
+
+## `seen`: la partida que veía al marcar. Si el anfitrión la cambió entretanto, no cuenta.
+@rpc("any_peer", "reliable")
+func _mark(on: bool, seen: Dictionary) -> void:
+	var who: int = _seat_of(multiplayer.get_remote_sender_id())
+	if hosting and not in_match and who >= 0:
+		players[who]["ready"] = on and seen == options
+		_share_lobby()
+
+
+func _unready() -> void:
+	for person: Dictionary in players:
+		person["ready"] = false
+
+
+func all_ready() -> bool:
+	return players.all(func(p: Dictionary) -> bool: return p["ready"])
 
 
 func pick_race(race: int) -> void:
@@ -386,8 +414,8 @@ func _pick(race: int) -> void:
 
 func _share_lobby() -> void:
 	options["bots"] = clampi(options["bots"], 1 if options["alliance"] or players.size() == 1 else 0, Rules.CAPTAINS - players.size())
-	# Los demás solo reciben nombre y raza; el token es secreto.
-	var list: Array = players.map(func(p: Dictionary) -> Array: return [p["name"], p["race"]])
+	# Los demás solo reciben nombre, raza y si están listos; el token es secreto.
+	var list: Array = players.map(func(p: Dictionary) -> Array: return [p["name"], p["race"], p["ready"]])
 	for i: int in range(1, players.size()):
 		if players[i]["online"]:
 			_lobby.rpc_id(players[i]["peer"], list, options, i)
@@ -400,14 +428,15 @@ func _lobby(list: Array, shared: Dictionary, my_seat: int) -> void:
 	players.clear()
 	for entry: Array in list:
 		players.append(_person(0, str(entry[0]), int(entry[1]), ""))
+		players[-1]["ready"] = entry[2] == true
 	options = shared
 	seat = my_seat
 	lobby_changed.emit()
 
 
-## Hay al menos dos bandos. En cooperativo hace falta un rival.
+## Todos marcaron listo y hay al menos dos bandos. En cooperativo hace falta un rival.
 func can_start() -> bool:
-	return hosting and players.size() + int(options["bots"]) >= 2 and players.size() + int(options["bots"]) <= Rules.CAPTAINS and (int(options["bots"]) > 0 or not options["alliance"])
+	return hosting and all_ready() and players.size() + int(options["bots"]) >= 2 and players.size() + int(options["bots"]) <= Rules.CAPTAINS and (int(options["bots"]) > 0 or not options["alliance"])
 
 
 func start() -> void:
@@ -467,6 +496,7 @@ func reopen() -> void:
 	for i: int in range(players.size() - 1, 0, -1):
 		if not players[i]["online"]:
 			players.remove_at(i)
+	_unready()
 	_share_lobby()
 
 

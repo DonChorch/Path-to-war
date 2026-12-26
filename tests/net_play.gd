@@ -156,9 +156,13 @@ func _host() -> bool:
 			if net.players.size() == 3 and _kicked and range(2, 5).all(func(i: int) -> bool: return not OS.is_process_running(_pids[i])):
 				net.set_option("bots", 2)
 				net.set_option("map", 4)
+				net.set_ready(true)
 				net.start()
+				_check(not net.in_match, "no arranca si falta alguien")
 				_next()
 		1:
+			if game == null and not net.in_match and net.can_start():
+				net.start()
 			if game != null and game.sim.time > 0.5 and net._present().size() == 2:
 				_check(game.sim.captains == 5 and game.sim.brains.size() == 2, "cinco capitanes, dos de IA")
 				_check(game.sim.ships[lag].pilot == "lag", "nombre en la nave")
@@ -192,9 +196,12 @@ func _host() -> bool:
 		7:
 			if game == null and _since > 2.0:
 				_check(net.players.size() == 3 and not net.in_match, "sala abierta de nuevo")
-				net.start()
+				_check(not net.players[0]["ready"], "al volver hay que marcar otra vez")
+				net.set_ready(true)
 				_next()
 		8:
+			if game == null and not net.in_match and net.can_start():
+				net.start()
 			if game != null and game.sim.time > 1.0 and net._present().size() == 2:
 				_check(not game.sim.over, "segunda partida en marcha")
 				net.leave()
@@ -213,6 +220,9 @@ func _last() -> bool:
 
 func _client() -> bool:
 	var game := current_scene as GameScreen
+	# Marca listo cuando ve la partida definitiva, como haría una persona.
+	if game == null and Net.link != null and not Net.link.players.is_empty() and Net.link.options["map"] == 4 and not Net.link.in_match and not Net.link.players[Net.link.seat]["ready"]:
+		Net.link.set_ready(true)
 	match _step:
 		0:
 			if game != null and game.sim.time > 0.5 and game.player.alive and (_role != "lag" or game.sim.planets[game.player.home].stock[Rules.Item.TORPEDO] == 50.0):

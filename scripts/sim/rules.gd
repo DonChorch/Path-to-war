@@ -11,7 +11,7 @@ enum Item {
 }
 enum Weapon { LASER, TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE }
 ## Encargo de una nave de flota; NONE es cualquier otra nave.
-enum Mission { NONE, DEFEND, ATTACK, RAID, RETURN }
+enum Mission { NONE, DEFEND, ATTACK, RAID, RETURN, MINE }
 enum Difficulty { EASY, NORMAL, HARD }
 
 const NONE: int = -1
@@ -116,6 +116,32 @@ const FLEET_NOTCH: float = 5.0
 const ESCORT_PACE: float = 1.25
 const FLEET_STANDOFF: float = 2200.0
 const FLEET_GUARD: float = 12000.0
+
+## Asteroides: un campo cada tantos sectores, rocas por campo, distancia mínima a un planeta y mineral.
+const SECTORS_PER_FIELD: int = 4
+const FIELD_ROCKS: int = 5
+const FIELD_CLEARANCE: float = 3000.0
+const ASTEROID_MIN: float = 600.0
+const ASTEROID_MAX: float = 2000.0
+const ASTEROID_REACH: float = 500.0
+## Mineral que recupera una roca en cada turno de planetas.
+const ASTEROID_REGROWTH: float = 20.0
+## Toneladas por segundo de una nave capitana y de una minera.
+const ASTEROID_RATE: float = 250.0
+const MINER_RATE: float = 50.0
+## Nivel de minería, fábricas y puerto que necesita un planeta para tener nave minera.
+const MINER_MIN_LEVEL: float = SCALE / 4.0
+const MINER_HOLD: float = 500.0
+const MINER_ENERGY: float = 800.0
+const MINER_RANGE: float = 16000.0
+## Mineras que un bando puede tener fuera a la vez.
+const MINER_LIMIT: int = 5
+
+## Influencia: radio de un planeta recién ganado y lo que suma su desarrollo completo.
+const INFLUENCE: float = 4200.0
+const INFLUENCE_GROWTH: float = 3600.0
+## Fuerza mínima para que un punto cuente como zona de un bando. Igual que en `influence.gdshader`.
+const INFLUENCE_EDGE: float = 0.3
 
 const PLANET_TURN: int = 10
 const TAX_TURN: int = 60

@@ -61,6 +61,9 @@ func _host_turn() -> void:
 	if _step == 0 and Net.link.players.size() == 2:
 		print("EPIC invitado en la sala a los %.1f s" % _time)
 		Net.link.set_option("map", 4)
+		Net.link.set_ready(true)
+		_step = -1
+	elif _step == -1 and Net.link.can_start():
 		Net.link.start()
 		_step = 1
 	elif _step == 1 and game != null and game.sim != null and Net.link.players[1]["loaded"] and game.sim.time > 1.0:
@@ -80,6 +83,9 @@ func _guest_turn() -> void:
 	var game := current_scene as GameScreen
 	if Net.link == null:
 		_finish("cortado: " + _reason)
+	elif game == null and _step == 0:
+		if Net.link.players.size() == 2 and Net.link.options["map"] == 4 and not Net.link.players[Net.link.seat]["ready"]:
+			Net.link.set_ready(true)
 	elif _step == 0 and game != null and game.sim != null and game.sim.time > 0.5:
 		Input.action_press(&"right")
 		_from = game.sim.ships[1].pos
