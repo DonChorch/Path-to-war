@@ -1,0 +1,53 @@
+# Path to War
+Remake en Godot 4.7 (GDScript tipado) de un clásico de 1994: conquista espacial en tiempo real contra hasta tres capitanes rivales.
+Toma las **reglas** del original y tiene código, arte y sonido propios.
+La referencia de solo lectura es `../`.
+
+## Reglas duras
+- `../` es de solo lectura: no modificar, mover, renombrar ni crear archivos ahí.
+- No ejecutar los binarios antiguos sin confirmación explícita de un entorno aislado.
+- No analizar ni tocar registro, activación, licencias ni límites shareware.
+- No copiar sprites, sonidos, música, textos ni código desensamblado del original.
+- No gastar dinero real (servicios, recursos, API de pago) sin permiso explícito.
+
+## Comandos
+Godot no está en el PATH. Por defecto se usa `C:\Tools\godot\Godot_v4.7.2-stable_win64_console.exe`; se cambia con la variable `GODOT`.
+
+```powershell
+$g = 'C:\Tools\godot\Godot_v4.7.2-stable_win64_console.exe'
+& $g --headless --path . --import               # importar (tras crear un class_name)
+& $g --path .                                   # jugar
+powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1          # suite + humo
+powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1 -Stress  # suma el estrés
+& $g --headless --path . --fixed-fps 60 --quit-after 600                # humo de la escena principal
+```
+
+La suite sale con 0 solo si no hay fallos, `SCRIPT ERROR`, `Parse Error` ni `ERROR:`.
+
+## Arquitectura
+- `scripts/sim/`: simulación pura (`RefCounted`), sin nodos, en **unidades del original**. Corre igual en pantalla y headless.
+- `scripts/view/`: nodos que leen la simulación y dibujan. Nunca deciden reglas.
+- `scripts/core/`: paleta, ajustes, controles y audio.
+- `resources/`: tema, ítems y armas en `.tres`.
+- Órdenes hacia abajo (`sim.fire(...)`), señales hacia arriba (`sim.exploded`).
+
+## Convenciones GDScript
+- Tipado estático en variables, parámetros y retornos, también en bucles.
+- `class_name` en lo reutilizable; `snake_case` en archivos y métodos; `PascalCase` en nodos y clases.
+- Tabuladores; dos líneas en blanco entre funciones.
+- Números de balance solo en `scripts/sim/rules.gd` y `resources/**/*.tres`.
+- Colores solo por `Palette`; fuentes y tamaños solo por el tema.
+
+## Ponytail
+Primero no hacerlo; luego reutilizar; luego lo nativo de Godot; por último el mínimo código.
+- Sin gestores genéricos ni capas vacías.
+- No se recorta: validación de entrada, límites numéricos, manejo de errores, accesibilidad ni pruebas de lógica con riesgo.
+- Atajo deliberado: `# shortcut: <motivo y cuándo revisarlo>`, y se anota en `docs/PROJECT_STATE.md`.
+
+## Documentos
+| Archivo | Para qué |
+|---|---|
+| `docs/PROJECT_STATE.md` | Fase actual y próximo paso. **Leer primero.** |
+| `docs/RULEBOOK.md` | Reglas y fórmulas del remake. Fuente única de verdad. |
+| `docs/STYLE_GUIDE.md` | Paleta, formas, interfaz y efectos. |
+| `.claude/rules/` | Reglas cortas por área. |

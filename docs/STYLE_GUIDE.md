@@ -1,0 +1,36 @@
+# Guía de estilo: neo-táctico espacial 2D
+
+Todo el arte es vectorial o procedural y propio. Los valores están en `resources/theme/main_theme.tres`, tipo `Palette`; en código, `Palette.color(&"nombre")`.
+
+## Paleta
+| Nombre | Valor | Uso |
+|---|---|---|
+| `space` / `nebula` / `dust` | `#070A14` / `#1C1036` / `#0E243B` | fondo |
+| `surface` | `#0D1323` al 85 % | paneles |
+| `border` | `#263554` | bordes, 1 px |
+| `text` / `text_dim` | `#EAF1FF` / `#8B9BB8` | texto |
+| `player` | `#2EE6FF` | jugador: rombo o chevrón |
+| `neutral` | `#7C8AA5` | neutral: círculo abierto |
+| `rival_a` | `#FF4D6D` | rival A: triángulo |
+| `rival_b` | `#FFB703` | rival B: cuadrado |
+| `rival_c` | `#B36BFF` | rival C: hexágono |
+| `shield` / `energy` | `#4CC9F0` / `#A8FF60` | escudo y energía |
+| `alert` / `mineral` | `#FF3355` / `#FFD166` | alerta y mineral |
+
+**El color nunca va solo:** cada bando tiene su forma, en el mundo y en el radar.
+
+## Tipografía
+Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 60 título, 21 encabezado, 15 cuerpo, 13 secundario (variaciones `LabelTitle`, `LabelHeading`, `LabelDim`).
+
+## Interfaz
+- Base 1280 × 720, `canvas_items` + `expand`; el HUD se ancla a las esquinas y admite ultrapanorámico.
+- Margen exterior 16 px, separación 8 px, radio 6 px en paneles y 4 px en controles.
+- HUD en arcos compactos: energía, carga y escudo. Armas 1–6 abajo al centro. Radar abajo a la derecha.
+- El panel orbital ocupa un lateral y no tapa el centro del combate.
+- Todo se puede manejar con teclado y el foco siempre es visible.
+
+## Movimiento y efectos
+- Entrada de paneles ≤ 180 ms. Nada parpadea a más de 3 Hz.
+- Sacudida de cámara regulable de 0 a 100 %.
+- Resplandor por halos aditivos suaves, no por posproceso.
+- Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, tres capas de estrellas y nebulosa.

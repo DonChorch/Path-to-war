@@ -1,0 +1,86 @@
+# Reglamento de Path to War
+
+Fuente única de verdad. Si el código y este documento difieren, uno de los dos tiene un error.
+Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tres`.
+**F** = fiel al original · **M** = modernizado, con su decisión (ADR).
+
+## 1. Mundo
+- F: 65.536 × 65.536 unidades, toroidal; 8 × 8 sectores; 4 cuadrantes; 64 planetas (16 por cuadrante).
+- F: 4 bases, 28 planetas habitados neutrales y 32 deshabitados. La semilla es explícita y reproduce la galaxia.
+- F: la barrera entre cuadrantes daña 8.001 solo en difícil y solo al jugador.
+- Vista: 10 unidades = 1 píxel con zoom 1.
+
+## 2. Vuelo (M, ADR-01)
+- Velocidad en puntos: 1 punto = 256 u/s (F).
+- Límite de crucero = 3 + módulos de energía; con escudos activos, máximo 5 (F).
+- Impulso: hasta 10 puntos; gasta 13 de energía/s por punto de exceso (F). No disponible con energía < 1.000.
+- Inercia: aceleración 3.000 u/s²; sin empuje la velocidad decae con constante 1,6/s; giro clásico 200°/s.
+- Órbita: caja de `radio·64` unidades (F). Se entra con una orden y se sale al empujar.
+
+## 3. Energía, carga y escudos (F)
+- Máximos de energía, carga y bodega: `(módulos + 1)·1000 − 1`.
+- Energía: +5·(módulos + 1)/s detenido u orbitando. Carga: +41/s sin sigilo ni disruptor.
+- Sigilo −66/s, disruptor −264/s; ambos se cortan por debajo de 660 de carga.
+- Sigilo: 2 s de transición vulnerable. Encendido: sin escudos, sin armas, invisible para planetas, drones e IA.
+- Daño: se ignora < 20. El casco recibe `daño >> capas`. La capa exterior absorbe el daño íntegro sobre 8.000 (regenera 133/s) y revienta al agotarse.
+- El disruptor divide entre 2 las capas de todos los del sector, y se acumula.
+- Impacto > 500 al casco: 3/16 de perder un módulo.
+
+## 4. Armas
+Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades por eje (F). Cada disparo cuesta 166 de carga (F).
+- M (ADR-03): alcance de puntería 6.000 unidades y cadencia propia por arma.
+- M (ADR-03): los proyectiles estallan también al tocar una nave hostil (120 unidades).
+- F: mina, contacto a 320 unidades, vida 120 s. Plaga: no daña naves; suma infección al planeta.
+- F: el láser disparado por un planeta tiene potencia 2.000.
+
+## 5. Planetas y economía (F)
+- Categorías 0–30.000: minería, educación, puerto, fabricación, agricultura, defensa. Desarrollo = media.
+- Afinidad total = propia + imperio/4. ≥ 5.000 Verde, ≤ −5.000 Rojo.
+- Turno planetario cada 10 s y tributo cada 60 s: ver especificación §7.
+- Mejorar un planeta = invertir. 1 crédito = 1 punto, tope 30.000 por categoría.
+- Precio del mineral por 100 t: `max(1, (32767 − recursos)/10)`.
+- Préstamos: pasos de 100.000, sin interés, garantía = lo invertido. Con deuda no se invierte.
+
+## 6. Conquista (F, ADR-02)
+Hay dos caminos, y ninguno es automático:
+1. **Fuerza:** bombardear hasta población 0 y colonizar con al menos 200 colonos.
+2. **Influencia:** invertir, comerciar tras un auxilio o curar la plaga hasta cruzar ±5.000.
+
+## 7. Derrota y victoria (F)
+- Energía 0: nave destruida. Reaparece a los 3 s en su base con ≥ 1 escudo si quedan cascos (5 de reserva).
+- Normal conserva equipo especial y la mitad del resto; difícil lo pierde todo.
+- Pierde el bando sin capitanes o sin planetas afines. Con límite de tiempo gana la mayor puntuación.
+- Puntuación = Σ población + Σ desarrollo/4 + 2.000 por planeta afín.
+
+## 8. IA (M, ADR-04)
+Estados: PAUSA → ELEGIR → VIAJAR → LLEGAR → MINAR | COMERCIAR → … ; COMBATIR interrumpe.
+Metas: minar, vender, comprar, reabastecer, invertir, colonizar, bombardear, pelear.
+
+| Personalidad | Pelea | Bombardea | Invierte | Pausa |
+|---|---|---|---|---|
+| Corsario | alta | sí | poco | corta |
+| Mercader | solo si lo atacan | no | mucho | media |
+| Colono | media | a veces | medio | media |
+
+## 9. Contrato de señales de `GameSim`
+| Señal | Cuándo |
+|---|---|
+| `exploded(pos, weapon, power)` | estalla un proyectil |
+| `fired(ship_id, weapon)` | alguien dispara; −1 si es un planeta |
+| `ship_hit(ship_id, damage, shield_lost)` | una nave recibe daño |
+| `ship_destroyed(ship_id, killer_id)` | nave o dron destruido |
+| `ship_respawned(ship_id)` | un capitán reaparece |
+| `planet_hit(planet_id, attacker_id)` | un planeta recibe daño |
+| `planet_changed(planet_id)` | cambia de dueño o de bando |
+| `notice(text, kind)` | aviso para el jugador local |
+| `game_over(winner_side, reason)` | fin de partida |
+
+## 10. Decisiones (ADR)
+- **ADR-01 (2026-12-26) Inercia.** El original no tiene. El encargo pide inercia parametrizada; se conservan los topes y el consumo.
+- **ADR-02 (2026-12-26) Captura.** El encargo habla de capturar bombardeando. Se mantiene la regla original: bombardear vacía, colonizar captura.
+- **ADR-03 (2026-12-26) Armas.** Se añade cadencia, alcance y contacto: con botón mantenido, el gasto de carga solo no frena la ráfaga inicial.
+- **ADR-04 (2026-12-26) Personalidades.** El original usa la misma lógica para los tres rivales. Se diferencian con pesos sobre la misma máquina.
+- **ADR-05 (2026-12-26) Bandos.** Como en el original, los rivales forman un solo bando (Rojo) contra el jugador (Verde). Los colores distinguen capitanes.
+- **ADR-06 (2026-12-26) Colisiones.** La simulación resuelve colisiones por distancia, sin cuerpos ni capas de física: el original es puntual y así el resultado es determinista. Quién golpea a quién se decide por bando.
+- **ADR-07 (2026-12-26) Red.** Fuera de alcance. Un jugador.
+- **ADR-08 (2026-12-26) Guía planetaria.** Con la guía, el radar muestra el bando de todos los planetas; sin ella, solo los visitados.
