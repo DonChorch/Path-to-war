@@ -36,6 +36,7 @@ var _seed: LineEdit
 var _rival_rows: Array[Control] = []
 var _time: float = 0.0
 var _stage: SubViewport
+var _news: Label
 var _model: MeshInstance3D
 var _race_face: TextureRect
 var _race_title: Label
@@ -79,6 +80,13 @@ func _ready() -> void:
 	var credit: Label = Ui.label("Un tributo a un clásico de 1994. © 2026 Jorge Gustavo Bozzarello", &"LabelDim")
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(credit)
+	_news = Ui.label("", &"LabelDim")
+	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_news)
+	Updater.begin(get_tree())
+	if Updater.link != null:
+		Updater.link.changed.connect(_show_news)
+	_show_news()
 	_build_setup()
 	_help = _page()
 	var help: VBoxContainer = Ui.dialog(_help, "Cómo se juega", 720.0)
@@ -97,6 +105,11 @@ func _ready() -> void:
 	add_child(_lobby)
 	_lobby.back.connect(_open.bind(0))
 	_open(4 if Net.link != null or LobbyScreen.last_error != "" else 0)
+
+
+func _show_news() -> void:
+	var status: String = Updater.link.status if Updater.link != null else ""
+	_news.text = status if status != "" else "Versión " + Updater.current()
 
 
 func _process(dt: float) -> void:
