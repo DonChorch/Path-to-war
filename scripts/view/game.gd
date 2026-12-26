@@ -23,6 +23,8 @@ var _waypoint_planet: int = Rules.NONE
 var _shake: float = 0.0
 ## Punto que sigue la cámara.
 var _eye: Vector2
+## Como `_eye`, pero sin saltar al cruzar el borde: el fondo no se corta.
+var _sky_eye: Vector2
 var _zoom: float = 1.0
 var _pause: Control
 var _pause_first: Button
@@ -41,7 +43,8 @@ var _net: Net
 
 static func paint_sky(rect: ColorRect) -> void:
 	var stars: ShaderMaterial = rect.material
-	for pair: Array in [[&"space", &"space"], [&"nebula", &"nebula"], [&"dust", &"dust"], [&"star", &"text"], [&"tint", &"player"]]:
+	stars.set_shader_parameter(&"gas", preload("res://resources/nebula.png"))
+	for pair: Array in [[&"space", &"space"], [&"nebula", &"nebula"], [&"dust", &"dust"], [&"hot", &"nebula_hot"], [&"cold", &"nebula_cold"], [&"star", &"text"], [&"tint", &"player"]]:
 		stars.set_shader_parameter(pair[0], Palette.color(pair[1]))
 
 
@@ -106,7 +109,9 @@ func _process(dt: float) -> void:
 		sim.tick(minf(dt, 0.1))
 	if _net != null and _net.hosting:
 		_net.broadcast(dt)
+	var before: Vector2 = _eye
 	_eye = _watched().pos
+	_sky_eye += Rules.delta(before, _eye)
 	_move_camera(dt)
 	world.refresh(0.0 if frozen else dt, _eye)
 	fx.refresh(0.0 if frozen else dt)
@@ -141,7 +146,8 @@ func _steer(dt: float) -> bool:
 			var wanted: float = Rules.delta(player.pos, aim()).angle() if axis == Vector2.ZERO else axis.angle()
 			player.heading = rotate_toward(player.heading, wanted, 12.0 * dt)
 	var trigger: bool = Input.is_action_pressed(&"fire") and not in_ui
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and get_viewport().gui_get_hovered_control() == null:
+	var hovered: Control = get_viewport().gui_get_hovered_control()
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and (hovered == null or hovered.is_in_group(&"help")):
 		trigger = true
 	return trigger
 
@@ -260,7 +266,7 @@ func _move_camera(dt: float) -> void:
 	camera.zoom = Vector2.ONE * _zoom
 	camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 14.0 * _shake * _shake * Settings.shake
 	var stars: ShaderMaterial = sky.material
-	stars.set_shader_parameter(&"offset", _eye / WorldView.UNITS + camera.offset)
+	stars.set_shader_parameter(&"offset", _sky_eye / WorldView.UNITS + camera.offset)
 	stars.set_shader_parameter(&"zoom", _zoom)
 	stars.set_shader_parameter(&"screen", sky.size)
 
