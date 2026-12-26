@@ -42,6 +42,18 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 
 ## 5. Planetas y economía (F)
 - Categorías 0–30.000: minería, educación, puerto, fabricación, agricultura, defensa. Desarrollo = media.
+- Se muestran en niveles de 1.500 puntos (M, ADR-40): 20 en total, o hasta donde deje el mundo (§8e).
+
+| Mejora | Qué da | Por nivel |
+|---|---|---|
+| Minería | Mineral propio cada 10 s | 1, 2 y 3 t en los niveles 6, 11 y 17 |
+| Educación | Tributo del planeta | 5 %, hasta el doble |
+| Puerto | Energía que recarga al orbitar | 300 |
+| Fabricación | Velocidad con que repone la tienda | 5 % |
+| Agricultura | Tope de población | 5.000 |
+| Defensa | Escudos y escoltas de la flota | 1 escudo cada 4 niveles; 1 escolta cada 5 |
+
+- Con Minería, Puerto y Fabricación en nivel 5 manda una nave minera (§8f). Con todo en nivel 10, flotas de ataque (§8d).
 - M (ADR-11): cada planeta tiene una afinidad por facción: propia + imperio/4, entre ±20.000. Es de la facción que aventaja a la segunda en ≥ 5.000. Lo que pasa del máximo se resta a las demás. Con dos bandos equivale al original.
 - Un planeta es hostil si es de un bando enemigo, si su afinidad contigo es ≤ −5.000 o si su potencia es enemiga (§6b).
 - Turno planetario cada 10 s y tributo cada 60 s: ver especificación §7.
@@ -140,7 +152,7 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 
 ## 8d. Flotas de los planetas (M, ADR-20)
 - **Defensa:** todo planeta con facción lanza solo su flota contra la nave enemiga que lo daña. Es gratis.
-- **Ataque:** lo ordena un capitán en órbita de un planeta suyo con **todas las mejoras por encima del 50 %** y **2.000 habitantes** o más. Cuesta 20.000 por el crucero más 8.000 por escolta.
+- **Ataque:** lo ordena un capitán en órbita de un planeta suyo con **todas las mejoras en nivel 10 (50 %)** o más y **2.000 habitantes** o más. Cuesta 20.000 por el crucero más 8.000 por escolta.
   - Bombardear un planeta de otra facción o indeciso. Los daños y la afinidad perdida cuentan como si disparara el capitán.
   - Cortar rutas: persigue los cargueros de un bando. Cada uno hundido paga 12.000.
 - Composición: siempre un **crucero de batalla** y de 1 a 4 escoltas, una por cada 25 % de Defensa. Viajan en cuña; **si cae el crucero, las escoltas se retiran**. El hangar tarda 60 s en rearmarse, también para defenderse.
@@ -235,3 +247,4 @@ Tope de cada mejora en %. Valores en `resources/worlds/*.tres`.
 - **ADR-37 (2026-12-26) Misiones secretas.** A pedido. El anfitrión manda a cada invitado solo la de su bando y las revela al final; el reparto no sale de la semilla si juega más de una persona, para que nadie pueda deducirlo. Las partidas guardadas de antes cargan sin misiones. En alianza se multiplica por capitanes porque un bando de cinco cumplía en minutos. Entra en `Net.VERSION` 13.
 - **ADR-38 (2026-12-26) Esfera de Dyson.** A pedido. Un objetivo a la vista de todos para cerrar la partida. El tope por golpe evita que caiga por unas pocas bombas de neutrones. A pedido, la constructora siente la mitad del daño, porque es cara, y cada llegada durante la obra la acorta; el ahorro se duplica en 40 min, igual que la construcción. Entra en `Net.VERSION` 13.
 - **ADR-39 (2026-12-26) Más carga.** A pedido. La carga máxima sube un 15 % para disparar y usar el impulso más tiempo; la recarga por segundo y los gastos no cambian, así que llenarla del todo tarda un 15 % más. Entra en `Net.VERSION` 15.
+- **ADR-40 (2026-12-26) Mejoras por niveles.** A pedido: el porcentaje no decía qué se ganaba. Son 20 niveles de 5 % porque así todos los topes de los mundos caen en un nivel entero. La inversión sigue siendo punto a punto. Para atacar alcanza con el 50 % justo; antes había que pasarlo. Educación no hacía nada propio: ahora sube el tributo (`EDUCATION_TAX`).

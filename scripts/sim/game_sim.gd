@@ -621,7 +621,7 @@ func warp(ship: ShipState, target: Vector2) -> bool:
 
 ## Escoltas que acompañan al crucero, según la defensa del planeta.
 func fleet_size(p: PlanetState) -> int:
-	return clampi(ceili(p.percent(Rules.Cat.DEFENSE) * Rules.FLEET_ESCORTS / 100.0), 1, Rules.FLEET_ESCORTS)
+	return PlanetState.escorts(p.levels[Rules.Cat.DEFENSE])
 
 
 func fleet_cost(p: PlanetState) -> int:
@@ -631,7 +631,7 @@ func fleet_cost(p: PlanetState) -> int:
 ## Solo un planeta desarrollado y poblado ataca; los demás solo se defienden.
 func can_attack(p: PlanetState) -> bool:
 	for level: float in p.levels:
-		if level <= Rules.FLEET_MIN_LEVEL:
+		if level < Rules.FLEET_MIN_LEVEL:
 			return false
 	return p.population >= Rules.FLEET_MIN_POPULATION
 
@@ -1380,7 +1380,7 @@ func _planet_turn(p: PlanetState) -> void:
 	var liked: Vector2 = favourite(p)
 	if p.distress and liked.x >= 0.0:
 		sway(p, int(liked.x), -50.0)
-	if p.shields < int(p.percent(Rules.Cat.DEFENSE) / 20.0) and p.stock[Rules.Item.SHIELD] >= 10.0:
+	if p.shields < PlanetState.shield_slots(p.levels[Rules.Cat.DEFENSE]) and p.stock[Rules.Item.SHIELD] >= 10.0:
 		p.shields += 1
 		p.stock[Rules.Item.SHIELD] -= 10.0
 	var use: float = maxf(floorf((p.population - development / 4.0) / 1024.0), 0.0)
@@ -1392,7 +1392,7 @@ func _planet_turn(p: PlanetState) -> void:
 		_grow(p, minf(p.population / 128.0 * (race_of(p).growth if p.empire > 0 else 1.0), p.max_population() - p.population))
 	if p.empire == 0:
 		return
-	p.resources = minf(p.resources + floorf(p.levels[Rules.Cat.MINING] / 8192.0), Rules.MAX_RESOURCES)
+	p.resources = minf(p.resources + PlanetState.ore_gain(p.levels[Rules.Cat.MINING]), Rules.MAX_RESOURCES)
 	if liked.x >= 0.0 and p.colonist_side != int(liked.x):
 		p.colonist_side = int(liked.x)
 		p.colonists = 0.0
@@ -1426,7 +1426,8 @@ func tribute(p: PlanetState) -> float:
 	var payees: int = 0
 	for i: int in captains:
 		payees += int(ships[i].side == side_of(p) and not ships[i].eliminated)
-	return (p.population + p.development() / 4.0) / payees if payees > 0 else 0.0
+	var taught: float = 1.0 + Rules.EDUCATION_TAX * p.levels[Rules.Cat.EDUCATION] / Rules.SCALE
+	return (p.population + p.development() / 4.0) * taught / payees if payees > 0 else 0.0
 
 
 func _collect_taxes() -> void:

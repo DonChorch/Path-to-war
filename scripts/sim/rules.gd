@@ -25,6 +25,8 @@ const CAPTAINS: int = 6
 const MAX_SHIPS: int = 96
 const EMPIRES: int = 12
 const SCALE: float = 30000.0
+## Puntos (y créditos) de cada nivel de una mejora: 20 niveles en total.
+const LEVEL: float = SCALE / 20.0
 
 const SPEED_UNIT: float = 256.0
 const MAX_NOTCH: float = 10.0
@@ -215,7 +217,7 @@ const MISSION_PAY: PackedInt32Array = [2000, 3000, 5000, 5000, 15000, 5000, 2500
 ## Cantidad de cada `Quest` en partidas de 10, 20 y 40 minutos o sin límite. La de Dominio depende del mapa.
 const QUEST_GOALS: Array[Array] = [
 	[0, 0, 0], [3, 5, 6], [600000, 1000000, 1500000], [3, 4, 5], [15000, 25000, 30000],
-	[1, 2, 2], [75000, 100000, 150000], [250000, 600000, 800000], [2000, 3000, 5000],
+	[1, 2, 2], [75000, 100000, 150000], [500000, 1200000, 2500000], [2000, 3000, 5000],
 ]
 ## Parte de los planetas habitados, por tamaño de mapa.
 const DOMINION_SHARE: PackedFloat32Array = [0.5, 0.35, 0.25]
@@ -253,6 +255,8 @@ const BUILDER_RING: float = 900.0
 
 const PLANET_TURN: int = 10
 const TAX_TURN: int = 60
+## Tributo que suma Educación al máximo: 1 es el doble.
+const EDUCATION_TAX: float = 1.0
 const SCORE_PER_PLANET: float = 2000.0
 
 ## Lado del mundo de la partida en curso; lo fija `GameSim`.

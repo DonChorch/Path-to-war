@@ -68,6 +68,30 @@ func percent(category: int) -> float:
 	return levels[category] * 100.0 / Rules.SCALE
 
 
+func level(category: int) -> int:
+	return int(levels[category] / Rules.LEVEL + 0.0001)
+
+
+## Hasta qué nivel deja llegar este mundo.
+func top_level(category: int) -> int:
+	return roundi(world().cap(category) / Rules.LEVEL)
+
+
+## Toneladas que repone solo en cada turno, con estos puntos de Minería.
+static func ore_gain(points: float) -> int:
+	return int(points / 8192.0)
+
+
+## Escudos que puede levantar con estos puntos de Defensa.
+static func shield_slots(points: float) -> int:
+	return int(points * 5.0 / Rules.SCALE)
+
+
+## Escoltas de su flota con estos puntos de Defensa.
+static func escorts(points: float) -> int:
+	return clampi(ceili(points * Rules.FLEET_ESCORTS / Rules.SCALE), 1, Rules.FLEET_ESCORTS)
+
+
 func max_population() -> float:
 	return percent(Rules.Cat.FARMING) * Rules.MAX_POPULATION / 100.0
 

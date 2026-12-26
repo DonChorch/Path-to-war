@@ -274,3 +274,25 @@ func test_tribute_matches_what_is_paid() -> void:
 	sim._collect_taxes()
 	ok(due > 1.0, "hay tributo")
 	near(ship.credits - before, due, "lo que se muestra es lo que se cobra", 1.0)
+
+
+func test_levels_are_whole_for_every_world() -> void:
+	var p := PlanetState.new()
+	for kind: int in Catalog.WORLDS.size():
+		p.kind = kind
+		for c: int in p.levels.size():
+			near(p.top_level(c) * Rules.LEVEL, p.world().cap(c), "%s: tope entero" % Catalog.WORLDS[kind].title)
+			p.levels[c] = p.world().cap(c)
+			eq(p.level(c), p.top_level(c), "lleno es el último nivel")
+	p.levels[0] = Rules.LEVEL - 1.0
+	eq(p.level(0), 0, "un nivel a medias no cuenta")
+	eq(PlanetState.shield_slots(Rules.SCALE), 5, "cinco escudos al máximo")
+
+
+func test_education_raises_tribute() -> void:
+	var sim: GameSim = game()
+	var p: PlanetState = sim.planets[0]
+	p.levels[Rules.Cat.EDUCATION] = 0.0
+	near(sim.tribute(p), p.population + p.development() / 4.0, "sin educación, el tributo de siempre", 1.0)
+	p.levels[Rules.Cat.EDUCATION] = Rules.SCALE
+	near(sim.tribute(p), (p.population + p.development() / 4.0) * 2.0, "al máximo, el doble", 1.0)

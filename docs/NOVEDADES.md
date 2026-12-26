@@ -1,6 +1,14 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.7.3
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Rey de las rutas:** con buenas rutas se ganaba en pocos minutos. Ahora pide 500.000 créditos en partidas de 10 minutos, 1.200.000 en las de 20 y 2.500.000 en las de 40 o sin límite.
+- **Mejoras por niveles:** cada mejora de un planeta muestra «nivel 7 de 12» y lo que da en ese momento. Pasa el ratón por encima para ver qué cambia después. Los botones suben 1 o 10 niveles.
+- **Educación sirve:** cada nivel suma un 5 % al tributo del planeta, hasta el doble en nivel 20. Antes solo sumaba al desarrollo.
+- **Flotas de ataque:** alcanza con tener todas las mejoras en nivel 10.
+
 ## 1.7.2
 Todos los jugadores de una sala necesitan esta versión.
 

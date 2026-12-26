@@ -18,15 +18,15 @@ const ITEMS: Array[ItemDef] = [
 	preload("res://resources/items/hull.tres"), preload("res://resources/items/detector.tres"),
 	preload("res://resources/items/engine.tres"),
 ]
-const CATEGORIES: PackedStringArray = ["Minería", "Educación", "Puerto espacial", "Fabricación", "Agricultura", "Defensa"]
+const CATEGORIES: PackedStringArray = ["Minería", "Educación", "Puerto", "Fabricación", "Agricultura", "Defensa"]
 ## Para qué sirve mejorar cada categoría.
 const CATEGORY_HELP: PackedStringArray = [
-	"El planeta repone mineral por su cuenta y no se agota.\nCon puerto y fabricación al 25 %, manda una nave a traer mineral de los asteroides.",
-	"No tiene efecto propio: solo suma al desarrollo.",
+	"El planeta repone mineral por su cuenta y no se agota.\nCon minería, puerto y fabricación en nivel 5, manda una nave a traer mineral de los asteroides.",
+	"El planeta paga más tributo, una vez por minuto.",
 	"Recarga más energía a las naves de tu facción que orbitan.",
 	"La tienda repone sus artículos más rápido.",
 	"Admite más población: más impuestos y más puntos.",
-	"El planeta levanta más escudos, si tiene capas en su tienda.",
+	"El planeta levanta más escudos, si tiene capas en su tienda,\ny su flota lleva más escoltas.",
 ]
 ## Orden estable: el índice es `PlanetState.kind`. El 0 es el de todas las bases.
 const WORLDS: Array[WorldDef] = [
