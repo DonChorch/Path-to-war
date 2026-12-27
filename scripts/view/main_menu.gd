@@ -16,6 +16,14 @@ const HELP: Array[Array] = [
 ]
 const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T misión secreta · Esc pausa y guardar\nclic en el radar: piloto automático"
 
+## Ícono y explicación de cada tutorial, en el orden de `Missions.NAMES`.
+const COURSES: Array[Array] = [
+	[&"planet", "Aprende jugando: misiones cortas, mapa chico y un rival tranquilo."],
+	[&"target", "Prueba cada arma y cada aparato con blancos de práctica."],
+	[&"neutron", "Derriba una nave nodriza, conquista un planeta y arrasa otro."],
+	[&"diplomacy", "Suma un planeta sin pelear, y pacta la paz y una alianza."],
+]
+
 const FOG: PackedStringArray = ["Inactiva", "Activa"]
 const FOG_HELP: String = "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nLa guía planetaria solo marca los habitados al empezar."
 
@@ -67,35 +75,25 @@ func _ready() -> void:
 	buttons.custom_minimum_size.x = 340.0
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
-	var courses := GridContainer.new()
-	courses.columns = 2
-	buttons.add_child(courses)
-	var about: PackedStringArray = [
-		"Aprende jugando: misiones cortas, mapa chico y un rival tranquilo.",
-		"Prueba cada arma y cada aparato con blancos de práctica. Empiezas con todo el equipo.",
-		"Derriba una nave nodriza, infecta y conquista un planeta, cúralo, y arrasa otro con una bomba nuclear.",
-		"Suma un planeta indeciso, gánate a su potencia y pacta la paz y una alianza con un rival.",
-	]
-	for i: int in about.size():
-		var node: Button = Ui.button(Missions.NAMES[i], start_guided.bind(Missions.COURSES[i]))
-		node.tooltip_text = about[i]
-		node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		courses.add_child(node)
-	var first: Button = courses.get_child(0)
+	buttons.add_child(Ui.button("Cómo jugar", _open.bind(2)))
 	buttons.add_child(Ui.button("Nueva partida", _open.bind(1)))
 	var resume: Button = Ui.button("Cargar partida", _open.bind(5))
 	resume.disabled = not SavesPanel.any()
 	buttons.add_child(resume)
 	buttons.add_child(Ui.button("Multijugador", _open.bind(4)))
-	buttons.add_child(Ui.button("Cómo se juega", _open.bind(2)))
 	buttons.add_child(Ui.button("Ajustes", _open.bind(3)))
 	buttons.add_child(Ui.button("Salir", func() -> void: get_tree().quit()))
+	# Zócalo: lejos de los botones, contra el borde de abajo.
+	var foot := VBoxContainer.new()
+	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
+	foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_main.add_child(foot)
 	var credit: Label = Ui.label("Un tributo a un clásico de 1994. © 2026 Jorge Gustavo Bozzarello", &"LabelDim")
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(credit)
+	foot.add_child(credit)
 	_news = Ui.label("", &"LabelDim")
 	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_news)
+	foot.add_child(_news)
 	_update = Ui.icon_button(&"refresh", "", "Descarga la versión nueva. Al terminar, el juego se cierra y se abre solo.", func() -> void: Updater.link.update())
 	_update.theme_type_variation = &"ButtonNews"
 	_main.add_child(_update)
@@ -104,28 +102,7 @@ func _ready() -> void:
 		Updater.link.changed.connect(_show_news)
 	_show_news()
 	_build_setup()
-	_help = _page()
-	var help: VBoxContainer = Ui.dialog(_help, "Cómo se juega", 760.0)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override(&"h_separation", 28)
-	grid.add_theme_constant_override(&"v_separation", 16)
-	help.add_child(grid)
-	for entry: Array in HELP:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override(&"separation", 14)
-		row.add_child(Ui.picture(entry[0], 38.0, &"player"))
-		var words := VBoxContainer.new()
-		words.add_theme_constant_override(&"separation", 0)
-		words.custom_minimum_size.x = 300.0
-		words.add_child(Ui.label(entry[1], &"LabelHeading"))
-		var line: Label = Ui.label(entry[2])
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		words.add_child(line)
-		row.add_child(words)
-		grid.add_child(row)
-	help.add_child(Ui.label(KEYS_HELP, &"LabelDim"))
-	help.add_child(Ui.button("Volver", _open.bind(0)))
+	_build_help()
 	_options = OptionsPanel.new()
 	add_child(_options)
 	_options.closed.connect(_open.bind(0))
@@ -214,6 +191,51 @@ func _build_setup() -> void:
 	_goals_panel = GoalsPanel.new()
 	_setup.add_child(_goals_panel)
 	_show_rivals()
+
+
+## A la izquierda, las reglas y las teclas; a la derecha, los tutoriales.
+func _build_help() -> void:
+	_help = _page()
+	var outer: VBoxContainer = Ui.dialog(_help, "Cómo jugar", 1080.0)
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override(&"separation", 28)
+	outer.add_child(halves)
+	var rules := VBoxContainer.new()
+	rules.add_theme_constant_override(&"separation", 20)
+	halves.add_child(rules)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", 28)
+	grid.add_theme_constant_override(&"v_separation", 16)
+	rules.add_child(grid)
+	for entry: Array in HELP:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 14)
+		row.add_child(Ui.picture(entry[0], 38.0, &"player"))
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override(&"separation", 0)
+		words.custom_minimum_size.x = 270.0
+		words.add_child(Ui.label(entry[1], &"LabelHeading"))
+		var line: Label = Ui.label(entry[2])
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_child(line)
+		row.add_child(words)
+		grid.add_child(row)
+	rules.add_child(Ui.label(KEYS_HELP, &"LabelDim"))
+	halves.add_child(VSeparator.new())
+	var courses := VBoxContainer.new()
+	courses.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	courses.add_theme_constant_override(&"separation", 14)
+	halves.add_child(courses)
+	courses.add_child(Ui.label("Tutoriales", &"LabelHeading"))
+	for i: int in COURSES.size():
+		var course := VBoxContainer.new()
+		course.add_child(Ui.icon_button(COURSES[i][0], Missions.NAMES[i], "", start_guided.bind(Missions.COURSES[i])))
+		var about: Label = Ui.label(COURSES[i][1])
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		course.add_child(about)
+		courses.add_child(course)
+	outer.add_child(Ui.button("Volver", _open.bind(0)))
 
 
 ## Elección de raza con su nave girando.

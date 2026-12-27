@@ -134,7 +134,7 @@ func test_every_icon_exists() -> void:
 	for table: Array in [Coach.TIPS, OrbitPanel.TABS]:
 		for row: Array in table:
 			names.append(row[1])
-	for row: Array in MainMenu.HELP:
+	for row: Array in MainMenu.HELP + MainMenu.COURSES:
 		names.append(row[0])
 	for step: Dictionary in Missions.LIST:
 		names.append(step["icon"])

@@ -29,8 +29,10 @@ func _process(_dt: float) -> bool:
 			Updater.link.free()
 			Updater.link = null
 			(current_scene as MainMenu)._show_news()
-			_press("Cómo se juega")
+			_press("Cómo jugar")
 		10:
+			for title: String in Missions.NAMES:
+				_check((current_scene as MainMenu)._help.find_children("*", "Button", true, false).any(func(node: Button) -> bool: return node.text == title and node.is_visible_in_tree()), "«Cómo jugar» ofrece " + title)
 			_press("Volver")
 			_press("Ajustes")
 		15:
