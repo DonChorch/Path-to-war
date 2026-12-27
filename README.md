@@ -1,5 +1,4 @@
 <p align="center">
-  <img src="resources/brand/icon.svg" width="128" alt="Icono de Path to War"><br>
   <img src="docs/logo.png" alt="Path to War">
 </p>
 

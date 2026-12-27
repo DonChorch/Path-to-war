@@ -73,7 +73,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.
 
 ## Marca
-- Emblema: una lanza parte un planeta; una mitad queda entera y la otra en esquirlas («conquista o arruina»). Vectores propios en `resources/brand/`.
-- Isologotipo: el emblema es la «O» de «TO»; no separarlo del texto. Para usarlo solo está el icono.
-- `logo.svg` para el menú, `icon.svg` para la ventana, `icon.ico` (16 a 256 px) para el `.exe`, `docs/logo.png` para compartir.
+- Emblema: una nave terrana parte un planeta de placas hexagonales, como las del escudo; una mitad queda entera y la otra se deshace («conquista o arruina»). Vectores propios en `resources/brand/`.
+- Isologotipo: el emblema va centrado arriba y el nombre completo lo pisa apenas; nunca reemplaza a la «O». Letras macizas de esquinas cortadas, en dos tonos de acero. Para usar el emblema solo está el icono, una placa de esquinas cortadas.
+- `logo.svg` para el menú, `icon.svg` para la ventana, `icon.ico` (16 a 256 px; hasta 32, un dibujo simplificado) para el `.exe`, `docs/logo.png` para compartir.
 - Lema: «Conquista la galaxia o arruínala».

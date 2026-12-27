@@ -1,6 +1,9 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.14.1
+- **Logo e ícono nuevos:** la nave terrana parte un planeta de placas, con el nombre completo debajo.
+
 ## 1.14.0
 Todos los jugadores de una sala necesitan esta versión.
 
