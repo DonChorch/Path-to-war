@@ -75,7 +75,7 @@ func _ready() -> void:
 	buttons.custom_minimum_size.x = 340.0
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
-	buttons.add_child(Ui.button("Cómo jugar", _open.bind(2)))
+	buttons.add_child(Ui.button("¿Cómo jugar?", _open.bind(2)))
 	buttons.add_child(Ui.button("Nueva partida", _open.bind(1)))
 	var resume: Button = Ui.button("Cargar partida", _open.bind(5))
 	resume.disabled = not SavesPanel.any()
@@ -196,7 +196,7 @@ func _build_setup() -> void:
 ## A la izquierda, las reglas y las teclas; a la derecha, los tutoriales.
 func _build_help() -> void:
 	_help = _page()
-	var outer: VBoxContainer = Ui.dialog(_help, "Cómo jugar", 1080.0)
+	var outer: VBoxContainer = Ui.dialog(_help, "¿Cómo jugar?", 1080.0)
 	var halves := HBoxContainer.new()
 	halves.add_theme_constant_override(&"separation", 28)
 	outer.add_child(halves)

@@ -2,7 +2,7 @@
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
 ## 1.15.1
-- **Cómo jugar:** una sola pantalla con las reglas y las teclas a la izquierda, y los cuatro tutoriales a la derecha. El menú principal queda más corto, con los créditos y la versión al pie de la pantalla.
+- **¿Cómo jugar?** una sola pantalla con las reglas y las teclas a la izquierda, y los cuatro tutoriales a la derecha. El menú principal queda más corto, con los créditos y la versión al pie de la pantalla.
 
 ## 1.15.0
 Todos los jugadores de una sala necesitan esta versión.
