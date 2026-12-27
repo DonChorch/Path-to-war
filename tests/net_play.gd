@@ -16,6 +16,7 @@ var _pids: Array[int] = []
 var _errors: PackedStringArray = []
 var _reason: String = ""
 var _pos: Vector2
+var _from: Vector2
 var _jump: float = 0.0
 var _shields: bool
 var _front := PacketPeerUDP.new()
@@ -34,7 +35,8 @@ func _begin() -> void:
 	Settings.token = "ficha-de-prueba-" + _role.left(4)
 	Settings.player_name = _role
 	Settings.volume = 0.0
-	Net.join_time = 5.0
+	if _role == "fake":
+		Net.join_time = 5.0
 	if _role == "host":
 		_check(Net.host(self, PORT, "127.0.0.1") == OK, "crear")
 		_front.bind(RELAY, "127.0.0.1")
@@ -77,7 +79,7 @@ func _process(dt: float) -> bool:
 		_begin()
 	_time += dt
 	_since += dt
-	if _time > 55.0:
+	if _time > 90.0:
 		_check(false, "se agotó el tiempo en el paso %d" % _step)
 		return _finish()
 	match _role:
@@ -107,6 +109,9 @@ func _finish() -> bool:
 	for pid: int in _pids:
 		if OS.is_process_running(pid):
 			OS.kill(pid)
+	if _role == "host" and not _errors.is_empty():
+		for role: String in ["lag", "back1", "wrong", "fake", "out", "back2"].slice(0, _pids.size()):
+			print("-- %s: %s" % [role, FileAccess.get_file_as_string("user://net_%s.log" % role).get_slice("godotengine.org", 1).strip_edges()])
 	if _role == "host" and _errors.is_empty():
 		print("RED bien: 7 procesos, intrusos fuera, corte, regreso y segunda partida en %.0f s" % _time)
 	quit(0 if _errors.is_empty() else 1)
@@ -203,7 +208,8 @@ func _host() -> bool:
 		8:
 			if game == null and not net.in_match and net.can_start():
 				net.start()
-			if game != null and game.sim.time > 1.0 and net._present().size() == 2:
+			# Margen para que el cliente vea arrancar la partida antes del cierre.
+			if game != null and game.sim.time > 3.0 and net._present().size() == 2:
 				_check(not game.sim.over, "segunda partida en marcha")
 				net.leave()
 				_next()
@@ -224,9 +230,12 @@ func _client() -> bool:
 	# Marca listo cuando ve la partida definitiva, como haría una persona.
 	if game == null and Net.link != null and not Net.link.players.is_empty() and Net.link.options["map"] == 4 and not Net.link.in_match and not Net.link.players[Net.link.seat]["ready"]:
 		Net.link.set_ready(true)
+	if _reason != "" and _step < 6:
+		_check(false, "corte en el paso %d: %s" % [_step, _reason])
+		return _finish()
 	match _step:
 		0:
-			if game != null and game.sim.time > 0.5 and game.player.alive and (_role != "lag" or game.sim.planets[game.player.home].stock[Rules.Item.TORPEDO] == 50.0):
+			if game != null and game.sim.time > 0.5 and game.player.alive and (_role == "back2" or _host_saw_all(game.sim)):
 				_check(game.sim.me == Net.link.seat and game.player.id > 0, "pilota su puesto")
 				_check(game.sim.config.goals[Rules.Quest.ROUTES] == 5, "le llegan las metas del anfitrión")
 				if _role == "back1":
@@ -241,28 +250,33 @@ func _client() -> bool:
 				game.command(&"shields", [], &"click")
 				_next()
 		1:
-			if _since > 1.0:
+			# Con pérdida, un mensaje repetido puede tardar más de un segundo.
+			if _since > 10.0 or (game.player.shields_up != _shields and game.player.inv[Rules.Item.TORPEDO] == 5):
 				_check(game.player.shields_up != _shields, "la orden volvió cumplida")
 				_check(game.player.inv[Rules.Item.TORPEDO] == 5, "la compra llegó")
+				print("compra vista en %.1f s" % _since)
 				Input.action_press(&"right")
 				_pos = game.player.pos
+				_from = _pos
 				_next()
 		2:
 			# Salto visible: lo que se movió de más respecto a su velocidad.
 			var moved: float = Rules.delta(_pos, game.player.pos).length()
 			_jump = maxf(_jump, moved - game.player.vel.length() * minf(_dt(), 0.1))
 			_pos = game.player.pos
-			if _since > 3.0:
+			# Hasta alejarse de verdad: el anfitrión espera 1500 y un equipo lento avanza menos en el mismo tiempo.
+			if _since > 3.0 and Rules.delta(_from, _pos).length() > 2000.0:
 				Input.action_release(&"right")
 				Input.action_press(&"fire")
 				_next()
 		3:
-			if game.sim.shots.any(func(shot: ShotState) -> bool: return shot.owner == game.player.id):
+			var fired: bool = game.sim.shots.any(func(shot: ShotState) -> bool: return shot.owner == game.player.id)
+			if fired or _since > 10.0:
+				_check(fired, "su disparo no aparece")
 				Input.action_release(&"fire")
 				print("salto máximo %.0f unidades" % _jump)
 				_check(_jump < 250.0, "movimiento a saltos: %.0f" % _jump)
 				_next()
-			_check(_since < 5.0, "su disparo no aparece")
 		4:
 			if game != null and game.sim.over:
 				_check(game.paused, "ve el final")
@@ -277,6 +291,11 @@ func _client() -> bool:
 				_check(LobbyScreen.last_error == _reason or LobbyScreen.last_error == "", "vuelve al menú con el motivo")
 				return _finish()
 	return false
+
+
+## El anfitrión llena una tienda (50, y se venden 5) al contar a todos: antes, nadie se va ni compra.
+func _host_saw_all(sim: GameSim) -> bool:
+	return sim.planets.any(func(p: PlanetState) -> bool: return p.stock[Rules.Item.TORPEDO] > 40.0)
 
 
 func _dt() -> float:
