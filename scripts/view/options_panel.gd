@@ -16,6 +16,9 @@ func _ready() -> void:
 	column.add_child(Ui.row("Volumen", _slider(Settings.volume, func(v: float) -> void:
 		Settings.volume = v
 		Settings.apply())))
+	column.add_child(Ui.row("Música", _slider(Settings.music, func(v: float) -> void:
+		Settings.music = v
+		Settings.apply())))
 	column.add_child(Ui.row("Sacudida y destellos", _slider(Settings.shake, func(v: float) -> void: Settings.shake = v)))
 	column.add_child(Ui.toggle("Pantalla completa", Settings.fullscreen, func(on: bool) -> void:
 		Settings.fullscreen = on
@@ -53,4 +56,5 @@ func _slider(value: float, action: Callable) -> HSlider:
 	slider.value = value
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.value_changed.connect(action)
+	slider.value_changed.connect(func(_v: float) -> void: Sfx.tick())
 	return slider

@@ -17,6 +17,9 @@ const GAIN: Dictionary[StringName, float] = {
 
 static var _bank: Dictionary[StringName, AudioStreamMP3] = {}
 
+## Voz de los menús: cuelga de la raíz para no cortarse al cambiar de pantalla.
+static var _menu_voice: AudioStreamPlayer
+
 var _voices: Array[AudioStreamPlayer] = []
 var _next: int = 0
 var _last_alert: int = -100000
@@ -26,6 +29,20 @@ static func stream(name_: StringName) -> AudioStreamMP3:
 	if not _bank.has(name_):
 		_bank[name_] = load("res://resources/sfx/%s.mp3" % name_)
 	return _bank[name_]
+
+
+## Clic de menú, sin necesitar una partida.
+static func tick() -> void:
+	# Sin pantalla (pruebas) no suena: ver `Music`.
+	if DisplayServer.get_name() == "headless":
+		return
+	if _menu_voice == null:
+		_menu_voice = AudioStreamPlayer.new()
+		_menu_voice.stream = stream(&"click")
+		_menu_voice.volume_linear = GAIN[&"click"]
+		(Engine.get_main_loop() as SceneTree).root.add_child(_menu_voice)
+	_menu_voice.pitch_scale = randf_range(0.94, 1.06)
+	_menu_voice.play()
 
 
 func _ready() -> void:

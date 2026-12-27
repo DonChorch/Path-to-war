@@ -46,9 +46,16 @@ static func portrait(side: float) -> TextureRect:
 	return node
 
 
+## Los botones del HUD dan órdenes, que ya tienen su propio sonido.
+static func _tick(node: Node) -> void:
+	if node.find_parent("Hud") == null:
+		Sfx.tick()
+
+
 static func button(text: String, action: Callable) -> Button:
 	var node := Button.new()
 	node.text = text
+	node.pressed.connect(_tick.bind(node))
 	node.pressed.connect(action)
 	return node
 
@@ -68,6 +75,8 @@ static func choice(options: PackedStringArray, selected: int, action: Callable) 
 	for option: String in options:
 		node.add_item(option)
 	node.select(clampi(selected, 0, options.size() - 1))
+	node.pressed.connect(_tick.bind(node))
+	node.get_popup().index_pressed.connect(func(_i: int) -> void: _tick(node))
 	node.item_selected.connect(action)
 	return node
 
@@ -76,6 +85,7 @@ static func toggle(text: String, on: bool, action: Callable) -> CheckButton:
 	var node := CheckButton.new()
 	node.text = text
 	node.button_pressed = on
+	node.pressed.connect(_tick.bind(node))
 	node.toggled.connect(action)
 	return node
 

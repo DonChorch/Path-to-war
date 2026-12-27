@@ -55,6 +55,7 @@ static func paint_sky(rect: ColorRect) -> void:
 
 func _ready() -> void:
 	Controls.setup()
+	Music.shared().play(&"explore")
 	var resumed: bool = next_sim != null
 	sim = next_sim if resumed else GameSim.new(next_config)
 	next_sim = null
@@ -382,6 +383,8 @@ func _on_ship_hit(id: int, damage: int, shield_lost: bool) -> void:
 		world.fleet.strike(sim.ships[id], _last_blast, damage)
 	if shield_lost and _nearness(sim.ships[id].pos) > 0.0:
 		fx.blast(sim.ships[id].pos, 52.0, Palette.color(&"shield"))
+	if id == sim.me or _nearness(sim.ships[id].pos) > 0.5:
+		Music.shared().fight()
 	if id != sim.me:
 		return
 	_shake = minf(_shake + damage / 2500.0, 1.0)
@@ -481,6 +484,7 @@ func _to_menu() -> void:
 
 func _on_game_over(winner: int, reason: String) -> void:
 	paused = true
+	Music.shared().stop()
 	var won: bool = sim.relation(winner, player.side) == Rules.Pact.ALLY
 	var screen := Control.new()
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)

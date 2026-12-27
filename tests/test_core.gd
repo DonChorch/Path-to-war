@@ -7,10 +7,14 @@ const TEMP: String = "user://test_settings.cfg"
 func test_settings_survive_and_reject_garbage() -> void:
 	var before: float = Settings.volume
 	Settings.volume = 0.25
+	var music: float = Settings.music
+	Settings.music = 0.35
 	Settings.save_file(TEMP)
 	Settings.volume = 1.0
+	Settings.music = 1.0
 	Settings.load_file(TEMP)
 	near(Settings.volume, 0.25, "ida y vuelta")
+	near(Settings.music, 0.35, "música: ida y vuelta")
 	var file := ConfigFile.new()
 	file.set_value("game", "volume", "mucho")
 	file.set_value("game", "shake", 99.0)
@@ -20,6 +24,7 @@ func test_settings_survive_and_reject_garbage() -> void:
 	near(Settings.shake, 1.0, "fuera de rango: se recorta")
 	DirAccess.remove_absolute(TEMP)
 	Settings.volume = before
+	Settings.music = music
 	Settings.shake = 0.6
 
 
@@ -58,3 +63,22 @@ func test_everything_for_sale_is_explained() -> void:
 	for race: RaceDef in Catalog.RACES:
 		ok(race.portrait != null, "%s tiene retrato" % race.title)
 	eq(Catalog.CATEGORY_HELP.size(), Catalog.CATEGORIES.size(), "una ayuda por mejora")
+
+
+func test_music_follows_the_fight() -> void:
+	var music := Music.new()
+	music.play(&"explore")
+	music.fight()
+	music._process(Music.CALM_AFTER - 1.0)
+	eq(music._track, &"combat", "sigue en combate")
+	music.fight()
+	music._process(2.0)
+	eq(music._track, &"combat", "otro golpe lo prolonga")
+	music._process(Music.CALM_AFTER)
+	eq(music._track, &"explore_2", "vuelve con el tema siguiente")
+	music.fight()
+	music.stop()
+	music.fight()
+	music._process(Music.CALM_AFTER + 1.0)
+	eq(music._track, &"", "terminada la partida no vuelve a sonar")
+	music.free()

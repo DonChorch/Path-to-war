@@ -6,6 +6,7 @@ const PATH: String = "user://settings.cfg"
 
 static var classic_controls: bool = false
 static var volume: float = 0.7
+static var music: float = 0.6
 static var shake: float = 0.6
 static var fullscreen: bool = false
 static var pause_in_orbit: bool = false
@@ -27,6 +28,7 @@ static func load_file(path: String = PATH) -> void:
 		return
 	classic_controls = _read(file, "classic_controls", classic_controls)
 	volume = clampf(_read(file, "volume", volume), 0.0, 1.0)
+	music = clampf(_read(file, "music", music), 0.0, 1.0)
 	shake = clampf(_read(file, "shake", shake), 0.0, 1.0)
 	fullscreen = _read(file, "fullscreen", fullscreen)
 	pause_in_orbit = _read(file, "pause_in_orbit", pause_in_orbit)
@@ -43,6 +45,7 @@ static func save_file(path: String = PATH) -> void:
 	var file := ConfigFile.new()
 	file.set_value("game", "classic_controls", classic_controls)
 	file.set_value("game", "volume", volume)
+	file.set_value("game", "music", music)
 	file.set_value("game", "shake", shake)
 	file.set_value("game", "fullscreen", fullscreen)
 	file.set_value("game", "pause_in_orbit", pause_in_orbit)
@@ -64,9 +67,13 @@ static func ensure_token() -> void:
 		save_file()
 
 
-## Aplica pantalla y volumen general.
+## Aplica pantalla y volúmenes. La música tiene su propio canal, dentro del general.
 static func apply() -> void:
 	AudioServer.set_bus_volume_linear(0, volume)
+	if AudioServer.get_bus_index(&"Music") < 0:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, &"Music")
+	AudioServer.set_bus_volume_linear(AudioServer.get_bus_index(&"Music"), music)
 	# Solo si cambia: forzar el modo ventana desharía una ventana maximizada.
 	var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	if DisplayServer.get_name() != "headless" and is_full != fullscreen:

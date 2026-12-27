@@ -258,6 +258,7 @@ func _show_rivals() -> void:
 
 
 func _open(page: int) -> void:
+	Music.shared().play(&"lobby" if page == 4 else &"menu")
 	_main.visible = page == 0
 	_setup.visible = page == 1
 	_help.visible = page == 2

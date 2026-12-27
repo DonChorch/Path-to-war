@@ -1,6 +1,10 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.12.0
+- **Música:** cinco temas para el menú, la sala, la partida y el combate. Tiene su propio volumen en *Ajustes*.
+- **Menús con sonido:** botones, listas y controles hacen clic al elegir.
+
 ## 1.11.0
 - **Rivales que exploran:** la IA ya no conoce el mapa entero desde el inicio. Solo usa los planetas que visitó, o todos si compra la Guía planetaria. Al principio crece un poco más lento.
 
