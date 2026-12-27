@@ -74,7 +74,10 @@ static func thaw(data: Dictionary) -> GameSim:
 		Secrets.clear(sim)
 	for name: String in ["deals", "quests", "quest_sum", "quest_now", "quest_hold", "quest_warned", "marks", "mark_kills", "suns", "spheres", "sphere_hp", "sphere_t"]:
 		(data["sim"] as Dictionary).get_or_add(name, sim.get(name))
+	# Ni las de antes de la niebla de batalla.
+	(data["sim"] as Dictionary).get_or_add("memory", sim.memory)
 	var good: bool = _fill(sim, data["sim"]) and data["planets"].size() == sim.planets.size()
+	good = good and sim.memory.size() == (sim.sides * sim.planets.size() if config.fog else 0)
 	good = good and sim.pacts.size() == sim.trust.size() and sim.offers.size() == sim.trust.size() and sim.trust.size() == Rules.CAPTAINS * Rules.CAPTAINS
 	sim.rng.state = data["rng"]
 	sim.ships.clear()
@@ -83,6 +86,7 @@ static func thaw(data: Dictionary) -> GameSim:
 		(pair[1] as Dictionary).get_or_add("burning", false)
 		(pair[1] as Dictionary).get_or_add("slow_t", 0.0)
 		(pair[1] as Dictionary).get_or_add("worth", 0)
+		(pair[1] as Dictionary).get_or_add("dummy", false)
 		good = good and _fill(ship, pair[1]) and pair[0] >= 0 and pair[0] < Catalog.RACES.size()
 		if not good:
 			return null

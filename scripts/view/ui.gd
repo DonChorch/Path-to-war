@@ -35,6 +35,27 @@ static func label(text: String, variation: StringName = &"") -> Label:
 	return node
 
 
+## Latido de lo que ilumina la guía: despacio, se nota sin parpadear.
+static func beat() -> float:
+	return 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.004)
+
+
+static var _neon: StyleBoxFlat
+
+
+## Marco y halo de lo que ilumina la guía.
+static func neon() -> StyleBoxFlat:
+	if _neon == null:
+		_neon = StyleBoxFlat.new()
+		_neon.set_border_width_all(2)
+		_neon.set_corner_radius_all(4)
+		_neon.shadow_size = 5
+	_neon.bg_color = Palette.color(&"neon", 0.16 * beat())
+	_neon.border_color = Palette.color(&"neon", beat())
+	_neon.shadow_color = Palette.color(&"neon", 0.35 * beat())
+	return _neon
+
+
 ## Retrato de una raza, cuadrado.
 static func portrait(side: float) -> TextureRect:
 	var node := TextureRect.new()

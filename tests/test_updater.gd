@@ -35,6 +35,14 @@ func test_versions_compare_as_numbers() -> void:
 		eq(Updater.number(bad), -1, "rechaza «%s»" % bad)
 
 
+func test_only_newer_releases_are_offered() -> void:
+	eq(Updater.newer('{"tag_name": "v999.0.0"}'), "999.0.0", "avisa de una más nueva")
+	eq(Updater.newer('{"tag_name": "v%s"}' % Updater.current()), "", "la misma no")
+	eq(Updater.newer('{"tag_name": "v0.0.1"}'), "", "una vieja no")
+	for bad: String in ["", "[]", "{}", '{"tag_name": 5}', '{"tag_name": "v9.9.9/../x"}']:
+		eq(Updater.newer(bad), "", "ignora «%s»" % bad)
+
+
 func test_only_the_right_signature_passes() -> void:
 	var path: String = _pack(Updater.FILES)
 	var crypto := Crypto.new()

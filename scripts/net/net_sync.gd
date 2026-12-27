@@ -148,11 +148,11 @@ static func pack_books(sim: GameSim, captain: int) -> Array:
 	var ore: PackedByteArray = []
 	for rock: AsteroidState in sim.asteroids:
 		ore.append(ceili(rock.ore / ORE_STEP))
-	return [sim.time, sim.fallen, sim.empire_standing, fleet, own, routes, ore, sim.pacts, sim.trust, sim.offers, Secrets.pack(sim, ship.side), Dyson.pack(sim)]
+	return [sim.time, sim.fallen, sim.empire_standing, fleet, own, routes, ore, sim.pacts, sim.trust, sim.offers, Secrets.pack(sim, ship.side), Dyson.pack(sim), _memory(sim, ship.side)]
 
 
 static func apply_books(sim: GameSim, data: Array) -> void:
-	if data.size() != 12 or typeof(data[10]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[11]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[7]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[8]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[9]) != TYPE_PACKED_BYTE_ARRAY:
+	if data.size() != 13 or typeof(data[12]) != TYPE_PACKED_INT32_ARRAY or data[12].size() != _memory(sim, sim.ships[sim.me].side).size() or typeof(data[10]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[11]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[7]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[8]) != TYPE_PACKED_FLOAT32_ARRAY or typeof(data[9]) != TYPE_PACKED_BYTE_ARRAY:
 		return
 	if data[7].size() != sim.pacts.size() or data[8].size() != sim.trust.size() or data[9].size() != sim.offers.size() or typeof(data[6]) != TYPE_PACKED_BYTE_ARRAY or data[6].size() != sim.asteroids.size() or typeof(data[0]) != TYPE_FLOAT or typeof(data[1]) != TYPE_PACKED_BYTE_ARRAY or typeof(data[2]) != TYPE_PACKED_FLOAT32_ARRAY:
 		return
@@ -170,6 +170,8 @@ static func apply_books(sim: GameSim, data: Array) -> void:
 	sim.offers = data[9]
 	Secrets.unpack(sim, ship.side, data[10])
 	Dyson.unpack(sim, data[11])
+	for i: int in data[12].size():
+		sim.memory[ship.side * sim.planets.size() + i] = _clean_note(sim, data[12][i])
 	for i: int in sim.asteroids.size():
 		sim.asteroids[i].ore = data[6][i] * ORE_STEP
 	for i: int in sim.captains:
@@ -192,6 +194,16 @@ static func apply_books(sim: GameSim, data: Array) -> void:
 			sim.ships[routes[i]].route_from = routes[i + 1]
 			sim.ships[routes[i]].route_to = routes[i + 2]
 			sim.ships[routes[i]].earned = routes[i + 3]
+
+
+## Lo que un bando recuerda de los planetas; vacío sin niebla.
+static func _memory(sim: GameSim, side: int) -> PackedInt32Array:
+	return sim.memory.slice(side * sim.planets.size(), (side + 1) * sim.planets.size())
+
+
+## Un bando o un imperio que no existen se leen como planeta vacío.
+static func _clean_note(sim: GameSim, note: int) -> int:
+	return note if note >= 0 and note >> 5 <= Rules.EMPIRES and (note >> 2 & 7) <= sim.sides else 0
 
 
 # --- Sucesos: en orden y sin pérdidas ----------------------------------------------

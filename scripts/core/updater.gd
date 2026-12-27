@@ -1,6 +1,6 @@
 class_name Updater
 extends Node
-## Actualiza el juego exportado desde las publicaciones de GitHub, al abrirlo.
+## Actualiza el juego exportado desde las publicaciones de GitHub: solo al abrirlo; después, avisa y espera el botón del menú.
 ## Solo instala lo firmado con la clave del autor: ni GitHub ni la red alcanzan para colar otra cosa.
 
 signal changed
@@ -13,6 +13,8 @@ const EXE: String = "path_to_war.exe"
 ## Lo único que se reemplaza.
 const FILES: PackedStringArray = [EXE, "EOSSDK-Win64-Shipping.dll", "libeosg.windows.template_release.x86_64.dll", "xaudio2_9redist.dll"]
 const MAX_BYTES: int = 300 * 1024 * 1024
+## Milisegundos entre búsquedas con el menú abierto. GitHub admite 60 por hora.
+const EVERY: int = 10 * 60 * 1000
 ## Mitad pública de `firma.clave`. Cambiarla deja sin actualizaciones a las versiones ya repartidas.
 const PUBLIC_KEY: String = """-----BEGIN PUBLIC KEY-----
 MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAyt5dh6eAdGonIDu7V2iW
@@ -31,12 +33,17 @@ static var link: Updater
 
 ## Lo que muestra el menú.
 var status: String = ""
+## Versión nueva que espera el botón, o vacío.
+var available: String = ""
+var updating: bool = false
+var _searching: bool = false
+var _searched_at: int = 0
 var _http: HTTPRequest
 var _version: String = ""
 var _ready_pack: String = ""
 
 
-## Busca una versión nueva, una vez por ejecución. En el editor no hace nada.
+## En el editor no hace nada.
 static func begin(tree: SceneTree) -> void:
 	if link != null or not OS.has_feature("template") or not OS.has_feature("windows"):
 		return
@@ -51,20 +58,26 @@ static func current() -> String:
 func _ready() -> void:
 	for file: String in FILES:
 		DirAccess.remove_absolute(_place(OS.get_executable_path().get_base_dir(), file) + ".old")
-	_search()
+	await _search()
+	update()
 
 
 ## Reinicia solo desde el menú y sin sala abierta: nunca corta una partida.
 func _process(_dt: float) -> void:
-	if _http != null and _version != "" and _http.get_body_size() > 0:
+	if updating and _http != null and _http.get_body_size() > 4096:
 		_say("Actualizando a la versión %s: %d %%" % [_version, _http.get_downloaded_bytes() * 100.0 / _http.get_body_size()])
-	if _ready_pack == "" or Net.link != null or not get_tree().current_scene is MainMenu:
+	if Net.link != null or not get_tree().current_scene is MainMenu:
+		return
+	if _ready_pack == "":
+		if not updating and not _searching and Time.get_ticks_msec() - _searched_at > EVERY:
+			_search()
 		return
 	var pack: String = _ready_pack
 	_ready_pack = ""
 	var done: bool = install(pack, OS.get_executable_path().get_base_dir())
 	DirAccess.remove_absolute(pack)
 	if not done:
+		available = _version
 		_say("Hay una versión nueva (%s), pero no se pudo instalar en la carpeta del juego." % _version)
 		return
 	OS.set_restart_on_exit(true)
@@ -77,16 +90,36 @@ func _say(text: String) -> void:
 		changed.emit()
 
 
+## Sin internet o sin publicaciones se juega igual, sin avisos.
 func _search() -> void:
+	_searching = true
+	var found: String = newer((await _get_bytes(LATEST, 1024 * 1024)).get_string_from_utf8())
+	_searching = false
+	_searched_at = Time.get_ticks_msec()
+	# El botón pudo empezar a bajar mientras tanto.
+	if found != "" and not updating:
+		available = found
+		changed.emit()
+
+
+## La versión publicada, si es más nueva que esta; si no, vacío.
+static func newer(answer: String) -> String:
 	var json := JSON.new()
-	json.parse((await _get_bytes(LATEST, 1024 * 1024)).get_string_from_utf8())
-	var answer: Variant = json.data
-	# Sin internet o sin publicaciones se juega igual, sin avisos.
-	if not answer is Dictionary or not answer.get("tag_name") is String:
+	json.parse(answer)
+	if not json.data is Dictionary or not json.data.get("tag_name") is String:
+		return ""
+	var version: String = str(json.data["tag_name"]).trim_prefix("v")
+	return version if number(version) > number(current()) else ""
+
+
+## Baja la versión disponible y la comprueba; `_process` la instala y reinicia.
+func update() -> void:
+	if available == "" or updating:
 		return
-	var version: String = str(answer["tag_name"]).trim_prefix("v")
-	if number(version) <= number(current()):
-		return
+	var version: String = available
+	available = ""
+	updating = true
+	_say("Actualizando a la versión %s" % version)
 	var signature: PackedByteArray = Marshalls.base64_to_raw((await _get_bytes(DOWNLOADS + "v%s/%s.firma" % [version, PACK], 4096)).get_string_from_ascii().strip_edges())
 	_version = version
 	var path: String = ProjectSettings.globalize_path("user://actualizacion.zip")
@@ -95,28 +128,33 @@ func _search() -> void:
 	key.load_from_string(PUBLIC_KEY, true)
 	if not verify(path, version, signature, key):
 		DirAccess.remove_absolute(path)
+		available = version
+		updating = false
 		_say("No se pudo comprobar la versión %s. Sigues con la %s." % [version, current()])
 		return
-	_say("Versión %s lista: se instala al volver al menú." % version)
 	_ready_pack = path
+	updating = false
+	_say("Versión %s lista: se instala al volver al menú." % version)
 
 
 ## Descarga a memoria, o a `path`. Vacío si algo falla.
 func _get_bytes(url: String, limit: int, path: String = "") -> PackedByteArray:
-	_http = HTTPRequest.new()
-	_http.use_threads = true
-	_http.body_size_limit = limit
-	_http.download_file = path
+	var http := HTTPRequest.new()
+	http.use_threads = true
+	http.body_size_limit = limit
+	http.download_file = path
 	# El límite de tiempo cuenta la descarga entera: solo sirve para lo chico.
-	_http.timeout = 15.0 if path == "" else 1800.0
-	add_child(_http)
+	http.timeout = 15.0 if path == "" else 1800.0
+	add_child(http)
+	_http = http
 	var out: PackedByteArray = []
-	if _http.request(url, ["User-Agent: PathToWar", "Accept: */*"]) == OK:
-		var answer: Array = await _http.request_completed
+	if http.request(url, ["User-Agent: PathToWar", "Accept: */*"]) == OK:
+		var answer: Array = await http.request_completed
 		if answer[0] == HTTPRequest.RESULT_SUCCESS and answer[1] == 200:
 			out = answer[3]
-	_http.queue_free()
-	_http = null
+	http.queue_free()
+	if _http == http:
+		_http = null
 	return out
 
 

@@ -63,7 +63,7 @@ static func _guided(sim: GameSim, ship: ShipState) -> bool:
 static func _has_target(sim: GameSim, ship: ShipState) -> bool:
 	if ship.mission == Rules.Mission.ATTACK:
 		var p: PlanetState = sim.planets[ship.goal]
-		return p.empire > 0 and not sim.spared(p, ship.side)
+		return (p.empire > 0 and not sim.spared(p, ship.side)) or Fog.believes_enemy(sim, ship.side, p)
 	if ship.prey != Rules.NONE and _valid(sim, ship, sim.ships[ship.prey], true):
 		return true
 	ship.prey = Rules.NONE

@@ -140,7 +140,7 @@ func _place_shield(ship: ShipState, model: MeshInstance3D, dt: float) -> void:
 	if not node.visible:
 		return
 	var box: AABB = model.mesh.get_aabb()
-	var long: float = box.size.x * 0.62 + 6.0
+	var long: float = shield_radius(ship)
 	# Casi redonda, aunque la nave sea angosta.
 	var size := Vector3(long, 12.0, maxf(box.size.z * 0.62 + 6.0, long * 0.94))
 	node.position = model.position
@@ -152,6 +152,10 @@ func _place_shield(ship: ShipState, model: MeshInstance3D, dt: float) -> void:
 	hits = hits.duplicate()
 	hits.resize(4)
 	look.set_shader_parameter(&"hits", hits)
+
+
+func shield_radius(ship: ShipState) -> float:
+	return _model(ship).mesh.get_aabb().size.x * 0.62 + 6.0
 
 
 ## El escudo ondula desde el lado de `from`.

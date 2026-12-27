@@ -73,6 +73,8 @@ var suns: PackedVector2Array = []
 var spheres: PackedInt32Array = []
 var sphere_hp: PackedFloat32Array = []
 var sphere_t: PackedFloat32Array = []
+## Lo que cada bando recuerda de los planetas: ver `Fog`.
+var memory: PackedInt32Array = []
 var _seconds: int = 0
 var _shot_count: int = 0
 
@@ -113,6 +115,7 @@ func _init(match_config: MatchConfig) -> void:
 			treasury[p.empire] += p.population * 6.0
 	Dyson.place(self)
 	Secrets.deal(self)
+	Fog.start(self)
 
 
 func tick(dt: float) -> void:
@@ -675,7 +678,9 @@ func fleet_ready(ship: ShipState) -> bool:
 
 
 func attack_planet(ship: ShipState, target: int) -> bool:
-	if target < 0 or target >= planets.size() or planets[target].empire == 0 or spared(planets[target], ship.side):
+	if target < 0 or target >= planets.size():
+		return false
+	if (planets[target].empire == 0 or spared(planets[target], ship.side)) and not Fog.believes_enemy(self, ship.side, planets[target]):
 		return false
 	if not _send_fleet(ship, Rules.Mission.ATTACK, target):
 		return false
@@ -965,6 +970,8 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 	elif ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
 		notice.emit(Rules.NONE, "Destruyeron la nave constructora de %s" % side_title(ship.side), &"mineral")
 	ship_destroyed.emit(ship.id, attacker)
+	if ship.mission == Rules.Mission.ATTACK and ship.flagship == ship.id:
+		Missions.check(self, &"cruiser_down", [ship.side])
 	if ship.is_drone:
 		ship.eliminated = true
 		if ship.in_fleet() and side_of(planets[ship.home]) == ship.side:
@@ -973,7 +980,11 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 			notice.emit(ship.trader_of, "Destruyeron tu carguero a %s" % planets[ship.route_to].title, &"alert")
 		elif ship.mission == Rules.Mission.MINE:
 			tell_side(ship.side, "Destruyeron la nave minera de %s" % planets[ship.home].title, &"alert")
-	elif ship.hulls <= 0:
+	else:
+		Missions.check(self, &"mother_down", [ship.id])
+	if ship.is_drone:
+		return
+	if ship.hulls <= 0:
 		ship.eliminated = true
 		notice.emit(Rules.NONE, "%s: capitán sin naves" % (ship.pilot if ship.pilot != "" else ship.race.title), &"text")
 	else:
@@ -1323,12 +1334,18 @@ func _explode(shot: ShotState) -> void:
 		for ship: ShipState in ships.duplicate():
 			var raw: int = Rules.blast(shot.power, shot.pos, ship.pos)
 			damage_ship(ship, raw, shot.owner)
+			if shot.owner == 0 and raw >= Rules.MIN_DAMAGE:
+				Missions.check(self, &"hit", [shot.weapon, ship.id])
 			if shot.weapon == Rules.Weapon.MINE and ship.alive and raw >= Rules.MIN_DAMAGE:
 				ship.slow_t = Rules.MINE_SLOW * Balance.of(Balance.Part.MINE_SLOW)
 	for p: PlanetState in planets:
 		var damage: int = Rules.blast(shot.power, shot.pos, p.pos)
 		if damage > 100 and shot.owner != -(p.id + 1):
 			_strike_planet(p, damage, shot)
+			if shot.owner == 0:
+				Missions.check(self, &"strike", [shot.weapon, p.id])
+	if shot.life == INF:
+		Missions.check(self, &"mine_gone")
 	if shot.weapon != Rules.Weapon.PLAGUE:
 		for sun: int in suns.size():
 			Dyson.strike(self, sun, Rules.blast(shot.power, shot.pos, suns[sun]), shot)
@@ -1397,7 +1414,7 @@ func tell_side(side: int, text: String, kind: StringName) -> void:
 
 func _tell_visitors(p: PlanetState, text: String, kind: StringName) -> void:
 	for i: int in config.humans:
-		if p.visited & 1 << i:
+		if p.visited & 1 << i and Fog.sees(self, ships[i].side, p):
 			notice.emit(i, text, kind)
 
 
@@ -1428,6 +1445,7 @@ func _every_second() -> void:
 					sway(p, ship.side, 500.0)
 	Dyson.tick(self)
 	Secrets.tick(self)
+	Fog.tick(self)
 
 
 func _planet_reacts(p: PlanetState) -> void:

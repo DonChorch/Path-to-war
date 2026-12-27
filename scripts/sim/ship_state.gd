@@ -11,6 +11,8 @@ var pilot: String = ""
 var race: RaceDef = Catalog.RACES[0]
 ## Dron o carguero: sin equipo, sin escudos y sin reaparición.
 var is_drone: bool = false
+## Blanco de la práctica de armas (`Drill`): el único dron que puede llevar escudo.
+var dummy: bool = false
 ## Capitán al que persigue un dron.
 var prey: int = Rules.NONE
 var think_t: float = 0.0
@@ -125,7 +127,7 @@ func spots(at: Vector2) -> bool:
 
 ## Capas propias activas, sin contar disruptores del sector.
 func layers() -> int:
-	if is_drone or not shields_up or mining or stealth or stealth_t > 0.0:
+	if (is_drone and not dummy) or not shields_up or mining or stealth or stealth_t > 0.0:
 		return 0
 	return inv[Rules.Item.SHIELD]
 

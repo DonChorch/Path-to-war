@@ -308,6 +308,8 @@ func test_map_sizes() -> void:
 		print("SIM mapa %d: bases a %d como mínimo" % [map_size, closest])
 	var old: Array = MatchConfig.new().pack()
 	old.pop_back()
+	eq(MatchConfig.unpack(old).fog, false, "partida guardada antes: sin niebla")
+	old.pop_back()
 	eq(MatchConfig.unpack(old).goals.count(0), 9, "partida guardada antes: metas recomendadas")
 	old.pop_back()
 	eq(MatchConfig.unpack(old).map_size, 8, "partida guardada antes: mapa grande")

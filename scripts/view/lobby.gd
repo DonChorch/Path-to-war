@@ -276,12 +276,14 @@ func _build_room() -> void:
 		Ui.choice(["Fácil", "Normal", "Difícil"], 1, func(i: int) -> void: Net.link.set_option("difficulty", i)),
 		Ui.choice(["10 minutos", "20 minutos", "40 minutos", "Sin límite"], 2, func(i: int) -> void: Net.link.set_option("minutes", Net.MINUTES[i])),
 		Ui.choice(["Chico: 16 mundos", "Medio: 36 mundos", "Grande: 64 mundos"], 2, func(i: int) -> void: Net.link.set_option("map", Rules.MAP_SIZES[i])),
+		Ui.choice(MainMenu.FOG, 0, func(i: int) -> void: Net.link.set_option("fog", i == 1)),
 	]
 	for i: int in _controls.size():
-		var option: HBoxContainer = Ui.row(["Modo", "Rivales de la IA", "Dificultad", "Duración", "Mapa"][i], _controls[i])
-		option.add_child(Ui.picture([&"ally", &"enemy", &"target", &"clock", &"planet"][i], 20.0, &"text_dim"))
+		var option: HBoxContainer = Ui.row(["Modo", "Rivales de la IA", "Dificultad", "Duración", "Mapa", "Niebla de batalla"][i], _controls[i])
+		option.add_child(Ui.picture([&"ally", &"enemy", &"target", &"clock", &"planet", &"guide"][i], 20.0, &"text_dim"))
 		option.move_child(option.get_child(-1), 0)
 		right.add_child(option)
+	_controls[5].tooltip_text = MainMenu.FOG_HELP
 	_goals = Ui.button("", func() -> void: _goals_panel.open(Net.link.plan(), _set_goals if Net.link.hosting else Callable(), _goals))
 	right.add_child(_goals)
 	right.add_child(HSeparator.new())
@@ -589,6 +591,7 @@ func _show_room() -> void:
 	_controls[2].select(clampi(net.options["difficulty"], 0, 2))
 	_controls[3].select(maxi(Net.MINUTES.find(net.options["minutes"]), 0))
 	_controls[4].select(maxi(Rules.MAP_SIZES.find(net.options["map"]), 0))
+	_controls[5].select(int(net.options.get("fog") == true))
 	for control: OptionButton in _controls:
 		control.disabled = not net.hosting
 	var plan: MatchConfig = net.plan()

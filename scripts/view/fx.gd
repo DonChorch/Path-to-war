@@ -20,6 +20,7 @@ const MUZZLE: int = -2
 const STAR: int = -3
 const REMNANT: int = -4
 const BLOOM: int = -5
+const SHATTER: int = -6
 ## Color de cada `Rules.Cat`, también en las marcas del planeta.
 const TINTS: Array[StringName] = [&"mineral", &"city", &"player", &"rival_e", &"energy", &"shield"]
 
@@ -65,6 +66,25 @@ static func glow() -> GradientTexture2D:
 
 static func halo(on: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
 	on.draw_texture_rect(glow(), Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)
+
+
+## Un arco que salta en `count` pedazos hacia afuera. `age`, de 0 a 1.
+static func shards(on: CanvasItem, center: Vector2, radius: float, from: float, to: float, thick: float, count: int, reach: float, age: float, color: Color) -> void:
+	var left: float = 1.0 - age
+	var out: float = 1.0 - left * left * left
+	var ink := Color(color.lerp(Palette.color(&"text"), left * left), minf(left * 2.0, 1.0))
+	var part: float = (to - from) / count
+	for i: int in count:
+		# Azar fijo por pedazo: el corte es irregular pero no tiembla.
+		var luck: float = absf(sin(i * 12.9 + from * 7.0))
+		var mid: float = from + part * (i + 0.5)
+		var way: Vector2 = Vector2.from_angle(mid)
+		var home: Vector2 = way * radius
+		var shape: PackedVector2Array = []
+		for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5 + 0.5 * luck), Vector2(0.5 - 0.6 * luck, 0.5), Vector2(-0.5, 0.5 - 0.3 * luck)]:
+			var tip: Vector2 = Vector2.from_angle(mid + part * corner.x) * (radius + thick * corner.y) - home
+			shape.append(center + home + way.rotated((luck - 0.5) * 1.4) * reach * (0.4 + luck) * out + tip.rotated((luck - 0.5) * 7.0 * out) * (0.35 + 0.65 * left))
+		on.draw_colored_polygon(shape, ink)
 
 
 func setup(world: WorldView) -> void:
@@ -121,6 +141,8 @@ func setup(world: WorldView) -> void:
 		add_child(burst)
 		_bursts.append(burst)
 		_places.append(Vector2.ZERO)
+	# Encima de los carteles del mundo.
+	_text.z_index = 2
 	_text.draw.connect(_draw_pops)
 	_text.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_text)
@@ -136,6 +158,12 @@ func blast(pos: Vector2, size: float, color: Color, weapon: int = Rules.NONE) ->
 ## Fogonazo en la boca del arma.
 func flash(ship: ShipState, color: Color, size: float) -> void:
 	_rings.append({"pos": ship.pos, "size": size, "color": color, "age": 0.35, "weapon": MUZZLE, "turn": ship.heading, "rate": 3.4})
+
+
+## Se rompió una capa: el contorno del escudo salta en pedazos, que siguen el rumbo de la nave.
+func shatter(ship: ShipState, radius: float) -> void:
+	_rings.append({"pos": ship.pos, "drift": ship.vel, "size": radius, "color": Palette.color(&"shield"), "age": 0.0, "weapon": SHATTER, "turn": randf() * TAU, "rate": 1.2})
+	_sparks(ship.pos, radius, Palette.color(&"shield"))
 
 
 ## Número o palabra que sube y se apaga. Con ícono, dura más.
@@ -212,6 +240,8 @@ func _shock(pos: Vector2, radius: float, time: float) -> void:
 func refresh(dt: float) -> void:
 	for ring: Dictionary in _rings:
 		ring["age"] += dt * float(ring["rate"])
+		if ring.has("drift"):
+			ring["pos"] = Rules.wrap_pos(ring["pos"] + ring["drift"] * dt)
 	_rings = _rings.filter(func(ring: Dictionary) -> bool: return ring["age"] < 1.0)
 	for i: int in BURSTS:
 		_bursts[i].position = _world.to_view(_places[i])
@@ -325,6 +355,11 @@ func _draw_ring(ring: Dictionary, at: Vector2) -> void:
 			var nose: Vector2 = at + Vector2.from_angle(turn) * 26.0
 			halo(self, nose, full * (0.6 + left), Color(color, left))
 			halo(self, nose, full * 0.4, Color(pale, left))
+			return
+		SHATTER:
+			halo(self, at, full * 1.5, Color(pale, 0.6 * left * left * left * Settings.shake))
+			shards(self, at, full, turn, turn + TAU, full * 0.22, 18, full * 0.9, ring["age"], color)
+			shards(self, at, full * 0.72, turn, turn + TAU, full * 0.12, 11, full * 0.7, ring["age"], color)
 			return
 		STAR:
 			halo(self, at, full * (0.5 + left), Color(pale, left * left))

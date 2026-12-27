@@ -21,6 +21,14 @@ func _process(_dt: float) -> bool:
 	var game := current_scene as GameScreen
 	match _frame:
 		5:
+			_check(not (current_scene as MainMenu)._update.visible, "sin versión nueva no hay botón")
+			Updater.link = Updater.new()
+			Updater.link.available = "9.9.9"
+			(current_scene as MainMenu)._show_news()
+			_check((current_scene as MainMenu)._update.is_visible_in_tree() and (current_scene as MainMenu)._update.text.contains("9.9.9"), "el menú avisa de la versión nueva")
+			Updater.link.free()
+			Updater.link = null
+			(current_scene as MainMenu)._show_news()
 			_press("Cómo se juega")
 		10:
 			_press("Volver")
@@ -59,6 +67,7 @@ func _process(_dt: float) -> bool:
 			Input.action_press(&"fire")
 		120:
 			_check(game.player.charge < 999.0, "dispara y gasta carga")
+			_check(Reticle._shown.x == game.weapon and Reticle._shown.y == 1, "la mira es la del arma elegida")
 			Input.action_release(&"fire")
 			game.sim.config.difficulty = Rules.Difficulty.HARD
 			game._on_map_picked(Rules.wrap_pos(game.player.pos + Vector2.ONE * Rules.world / 2.0), Rules.NONE)
@@ -113,6 +122,7 @@ func _process(_dt: float) -> bool:
 			_press("Menú principal")
 		390:
 			_check(current_scene is MainMenu, "vuelve al menú")
+			_check(Reticle._shown == Vector3i.ZERO, "en el menú vuelve la flecha")
 			_check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0.0, "sin nodos huérfanos")
 			current_scene.queue_free()
 		600:

@@ -117,6 +117,29 @@ func test_route_rules() -> void:
 	eq(sim.routes_of(0).size(), 0, "sin rutas")
 
 
+func test_radar_route_joins_planets_and_warns() -> void:
+	var sim: GameSim = _empire()
+	sim.ships[0].credits = 200000
+	sim.open_route(sim.ships[0], 40)
+	var trader: ShipState = sim.routes_of(0)[0]
+	var map := Minimap.new()
+	map.size = Vector2.ONE * Minimap.SIDE
+	map.setup(sim)
+	for b: int in range(1, sim.planets.size()):
+		var parts: Array[PackedVector2Array] = map.lane(0, b)
+		var length: float = 0.0
+		for part: PackedVector2Array in parts:
+			length += part[0].distance_to(part[-1])
+		near(length, Rules.delta(sim.planets[0].pos, sim.planets[b].pos).length() / Rules.world * Minimap.SIDE, "la línea mide lo que separa los planetas 0 y %d" % b, 0.6)
+	sim.ship_hit.emit(0, 5, false)
+	ok(map._raided.is_empty(), "un golpe a la nave no avisa de la ruta")
+	sim.ship_hit.emit(trader.id, 5, false)
+	ok(map._raided.has(trader.id), "un golpe al carguero sí")
+	map._process(5.0)
+	ok(map._raided.is_empty(), "y el aviso se apaga")
+	map.free()
+
+
 func test_routes_follow_planets_and_affinity() -> void:
 	var sim: GameSim = _empire()
 	var ship: ShipState = sim.ships[0]

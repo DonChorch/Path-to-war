@@ -10,8 +10,8 @@ static var next_config: MatchConfig = MatchConfig.new()
 ## Partida cargada que hay que seguir en vez de crear una; la escribe el menú.
 static var next_sim: GameSim
 
-## La próxima partida empieza con misiones; la escribe el menú y la repite «Reiniciar mapa».
-static var next_guided: bool = false
+## Misión con la que empieza la próxima partida, o NONE; la escribe el menú y la repite «Reiniciar mapa».
+static var next_mission: int = Rules.NONE
 
 var sim: GameSim
 var player: ShipState
@@ -21,6 +21,10 @@ var paused: bool = false
 var waypoint: Vector2 = Vector2.INF
 var _waypoint_planet: int = Rules.NONE
 var _shake: float = 0.0
+## Si se estaba disparando en el fotograma anterior.
+var _trigger: bool = false
+## Arma elegida y munición que tenía: avisa al gastar la última.
+var _stock: Vector2i
 ## Instante congelado que da peso a un gran impacto; en red no se usa.
 var _freeze: float = 0.0
 var _flash := ColorRect.new()
@@ -63,8 +67,14 @@ func _ready() -> void:
 	Balance.apply(Settings.tuning if BalancePanel.available() else {})
 	if _net != null:
 		sim.me = _net.seat
-	elif next_guided and not resumed:
-		sim.mission = 0
+	elif next_mission == Missions.DRILL and not resumed:
+		Drill.start(sim)
+	elif next_mission == Missions.CONQUEST and not resumed:
+		Conquest.start(sim)
+	elif next_mission == Missions.ENVOY and not resumed:
+		Envoy.start(sim)
+	elif not resumed:
+		sim.mission = next_mission
 	player = sim.ships[sim.me]
 	world.setup(sim)
 	fx.setup(world)
@@ -87,6 +97,9 @@ func _ready() -> void:
 	hud.coach.skipped.connect(func() -> void:
 		get_viewport().gui_release_focus()
 		command(&"skip_missions", [], &"click"))
+	hud.coach.course_wanted.connect(func(mission: int) -> void:
+		MainMenu.guide(mission)
+		restart())
 	paint_sky(sky)
 	_build_pause()
 	sim.exploded.connect(_on_exploded)
@@ -144,10 +157,13 @@ func _process(dt: float) -> void:
 	world.refresh(0.0 if frozen else dt, _eye)
 	fx.refresh(0.0 if frozen else dt)
 	hud.weapon = weapon
+	_show_reticle(trigger, dt)
 	hud.minimap.waypoint = waypoint
 	hud.minimap.goal = hud.coach.goal()
 	world.goal = hud.minimap.goal
-	hud.orbit.wanted_tab = hud.coach.tab()
+	hud.minimap.aims = hud.orbit.aims()
+	hud.minimap.hostile = hud.orbit.on_fleets()
+	hud.orbit.away = world.goal.is_finite()
 
 
 # --- Entrada -----------------------------------------------------------------
@@ -197,6 +213,30 @@ func aim() -> Vector2:
 	if Settings.classic_controls:
 		return Rules.wrap_pos(player.pos + Vector2.from_angle(player.heading) * 3500.0)
 	return world.to_sim(world.get_local_mouse_position())
+
+
+## La mira del arma elegida. Con el control clásico el ratón no apunta: queda la flecha.
+func _show_reticle(trigger: bool, dt: float) -> void:
+	var ammo: int = Catalog.WEAPONS[weapon].ammo
+	var stock: int = 1 if ammo < 0 else player.inv[ammo]
+	var clicked: bool = trigger and not _trigger
+	_trigger = trigger
+	if player.alive and stock <= 0 and (clicked or (_stock.x == weapon and _stock.y > 0)):
+		hud.notify("Sin munición de %s: compra más en un planeta" % Catalog.WEAPONS[weapon].title.to_lower(), &"alert")
+		sfx.play(&"deny")
+		Reticle.kick(true)
+	elif clicked:
+		Reticle.kick()
+	_stock = Vector2i(weapon, stock)
+	if Settings.classic_controls or player.eliminated or sim.over:
+		Reticle.clear(get_tree())
+		return
+	var ready: bool = player.alive and not player.mining and player.charge > Rules.SHOT_COST and stock > 0
+	Reticle.aim(get_tree(), weapon, ready, get_window().get_final_transform().get_scale().x, dt)
+
+
+func _exit_tree() -> void:
+	Reticle.clear(get_tree())
 
 
 func _input(event: InputEvent) -> void:
@@ -324,7 +364,7 @@ func _on_exploded(pos: Vector2, kind: int, power: int) -> void:
 	var near: float = _nearness(pos)
 	if near <= 0.0:
 		return
-	var color: Color = Palette.color([&"player", &"mineral", &"alert", &"rival_c", &"text", &"energy"][kind])
+	var color: Color = Palette.color(Reticle.COLORS[kind])
 	fx.blast(pos, [14.0, 34.0, 44.0, 60.0, 110.0, 70.0][kind], color, kind)
 	if kind == Rules.Weapon.NEUTRON:
 		_nuke(pos, power, near)
@@ -364,6 +404,8 @@ func _blaze(strength: float) -> void:
 
 
 func _on_fired(id: int, kind: int) -> void:
+	if id == sim.me:
+		Reticle.kick()
 	var near: float = _nearness(sim.ships[id].pos if id >= 0 else sim.planets[-id - 1].pos)
 	sfx.play([&"laser", &"torpedo", &"mine", &"plasma", &"neutron", &"plague"][kind], near * 0.7)
 	if id >= 0 and near > 0.0:
@@ -382,7 +424,7 @@ func _on_ship_hit(id: int, damage: int, shield_lost: bool) -> void:
 	if shield_lost or sim.effective_layers(sim.ships[id]) > 0:
 		world.fleet.strike(sim.ships[id], _last_blast, damage)
 	if shield_lost and _nearness(sim.ships[id].pos) > 0.0:
-		fx.blast(sim.ships[id].pos, 52.0, Palette.color(&"shield"))
+		fx.shatter(sim.ships[id], world.fleet.shield_radius(sim.ships[id]))
 	if id == sim.me or _nearness(sim.ships[id].pos) > 0.5:
 		Music.shared().fight()
 	if id != sim.me:

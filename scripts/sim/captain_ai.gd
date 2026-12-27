@@ -206,7 +206,7 @@ func _guard(sim: GameSim) -> bool:
 		return false
 	for i: int in sim.captains:
 		var foe: ShipState = sim.ships[i]
-		if foe.alive and sim.at_war(foe.side, ship.side) and ship.sees(foe) and Rules.delta(foe.pos, sim.suns[own]).length() < GUARD_RANGE:
+		if foe.alive and sim.at_war(foe.side, ship.side) and ship.sees(foe) and Rules.delta(foe.pos, sim.suns[own]).length() < GUARD_RANGE and Fog.spots(sim, ship.side, foe, Fog.lookouts(sim, ship.side)):
 			_hunt(i)
 			return true
 	return false
@@ -245,6 +245,9 @@ func _go(sim: GameSim, new_goal: Goal) -> bool:
 	if goal == Goal.HUNT:
 		var prey: int = _nearest_foe(sim)
 		if prey == Rules.NONE:
+			# Con niebla y sin nadie a la vista, los busca en un planeta enemigo que conozca.
+			if sim.config.fog:
+				return _go(sim, Goal.BOMB)
 			_rest(sim)
 			return false
 		_hunt(prey)
@@ -268,8 +271,9 @@ func _go(sim: GameSim, new_goal: Goal) -> bool:
 
 
 ## ¿Sabe qué hay en `p`? Misma regla que el radar del jugador.
-func _knows(p: PlanetState) -> bool:
-	return p.visited & 1 << ship.id or ship.inv[Rules.Item.GUIDE] > 0
+func _knows(sim: GameSim, p: PlanetState) -> bool:
+	# shortcut: con niebla, lo que cambió sin que lo viera cuenta como sin explorar; no va a buscar lo que ya no está. Revisar si se la ve adivinar.
+	return Fog.known(sim, ship, p) and not Fog.stale(sim, ship.side, p)
 
 
 ## Coste de cumplir la meta en `p`: distancia más penalización. `HOPELESS` si no sirve. `first`: el bando que va primero.
@@ -277,7 +281,7 @@ func _cost(sim: GameSim, p: PlanetState, first: int) -> float:
 	if sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(p.pos):
 		return HOPELESS
 	var distance: float = Rules.delta(ship.pos, p.pos).length()
-	if not _knows(p):
+	if not _knows(sim, p):
 		# Explora cuando el mineral conocido queda lejos: del planeta solo ve dónde está.
 		return distance + ORE_WORTH if goal == Goal.MINE else HOPELESS
 	match goal:
@@ -310,7 +314,7 @@ func _wish(sim: GameSim) -> int:
 			if ship.credits < Catalog.ITEMS[want.x].price * maxi(1, want.y / 4):
 				continue
 			for p: PlanetState in sim.planets:
-				if _knows(p) and p.stock[want.x] >= 1.0 and sim.trades_with(ship, p):
+				if _knows(sim, p) and p.stock[want.x] >= 1.0 and sim.trades_with(ship, p):
 					return want.x
 	return Rules.NONE
 
@@ -370,7 +374,7 @@ func _send_fleet(sim: GameSim) -> void:
 		var side: int = sim.side_of(p)
 		# El almirante busca los que su flota puede vaciar de una vez.
 		var cost: float = Rules.delta(ship.pos, p.pos).length() * (0.1 if admiral else 1.0) + p.shields * 6000.0 + p.population * float(admiral) * 4.0
-		if _knows(p) and side != Rules.NONE and sim.at_war(side, ship.side) and cost < best:
+		if _knows(sim, p) and side != Rules.NONE and sim.at_war(side, ship.side) and cost < best:
 			best = cost
 			found = p.id
 	sim.attack_planet(ship, found)
@@ -420,6 +424,7 @@ func _nearest_foe(sim: GameSim) -> int:
 	var best: float = HOPELESS
 	var found: int = Rules.NONE
 	var first: int = sim.leader()
+	var eyes: PackedVector2Array = Fog.lookouts(sim, ship.side)
 	# También asalta cargueros.
 	for i: int in sim.ships.size():
 		var foe: ShipState = sim.ships[i]
@@ -429,7 +434,7 @@ func _nearest_foe(sim: GameSim) -> int:
 		var builder: bool = foe.mission == Rules.Mission.BUILD and foe.flagship == i
 		if not sim.at_war(foe.side, ship.side) or (foe.is_drone and foe.trader_of == Rules.NONE and not builder) or (sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(foe.pos)):
 			continue
-		if foe.alive and ship.sees(foe) and distance < best:
+		if foe.alive and distance < best and ship.sees(foe) and Fog.spots(sim, ship.side, foe, eyes):
 			best = distance
 			found = i
 	return found
@@ -437,7 +442,7 @@ func _nearest_foe(sim: GameSim) -> int:
 
 func _fight(sim: GameSim, dt: float) -> void:
 	var prey: ShipState = sim.ships[target]
-	if _clock <= 0.0 or not prey.alive or not ship.sees(prey) or not sim.at_war(ship.side, prey.side):
+	if _clock <= 0.0 or not prey.alive or not ship.sees(prey) or not sim.at_war(ship.side, prey.side) or not Fog.spots(sim, ship.side, prey, Fog.lookouts(sim, ship.side)):
 		_rest(sim)
 		return
 	ship.steer_to(prey.pos, STANDOFF)

@@ -1,6 +1,26 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.15.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Niebla de batalla:** una opción nueva al crear la partida, solo o en sala. El radar muestra cada planeta como lo viste por última vez: si un rival arrasa a otro lejos de ti, no te enteras hasta volver a pasar. Las naves rivales aparecen solo cerca de tus naves, tus planetas o tu esfera; las aliadas, siempre. La guía planetaria solo marca los habitados al empezar.
+- **Recursos de la nave en un vistazo:** abajo a la izquierda, un cuarto de círculo para la vida, envuelto por el escudo, y otro para la carga. Adentro van la velocidad, las naves de reserva, los colonos y el mineral. Abajo al centro quedan solo las armas y los aparatos.
+- **Escudo que se rompe a la vista:** el escudo tiene cinco tramos, uno por capa. Al perder una, salta en pedazos alrededor de la nave y también en su tramo.
+- **Tienda más clara:** los artículos van en tres filas: armamento, mejoras de nave y utilitarios. Al elegir uno, el precio y los botones de compra se abren justo debajo.
+- **Tutorial que ilumina el camino:** en «Primer vuelo», todo lo que toca usar brilla en amarillo neón: pestañas, botones, armas, avisos y la flecha hacia el destino. Al minar o juntar colonos también brilla dónde se cuentan. Ya no hay signos de exclamación.
+- **Combate en el tutorial:** una flota rival ataca tu base. Tu planeta lanza la suya solo, y al caer el crucero que las guía, el resto se retira. Después te toca lanzar la tuya.
+- **Práctica de armas:** un tutorial nuevo en el menú, de nueve pasos. Primero un blanco quieto, después en movimiento y después con escudo. También enseña los aparatos y a romper el escudo de un planeta.
+- **Conquista:** otro tutorial, de seis pasos. Peleas contra una nave nodriza, infectas y vacías un planeta rival, lo colonizas, lo curas, y arrasas otro con una bomba nuclear.
+- **Diplomacia:** un tutorial de cinco pasos. Sumas un planeta indeciso sin pelear, te ganas a su potencia neutral, y pactas la paz y una alianza con un rival.
+- **Vega te acompaña:** los cuatro tutoriales tienen libreto. Presenta cada paso, festeja cuando lo logras y te da una pista si te trabas. Al terminar un tutorial, te ofrece seguir con el próximo.
+- **Blancos a la vista:** al pasar el cursor por un ataque o una ruta del panel, el radar muestra la línea y marca el destino con una mira. Al cortar las rutas de un rival, muestra todas las suyas.
+- **Rutas fijas en el radar:** cada ruta es una línea de planeta a planeta, y tu carguero va y viene sobre ella. Si lo atacan, la línea parpadea en rojo.
+- **Una mira por arma:** el cursor cambia de forma y color según el arma elegida, y se cierra de golpe al disparar. Se pone gris si no puedes disparar. Sobre los paneles vuelve la flecha.
+- **Aviso de munición:** el juego avisa al gastar la última y cada vez que disparas sin tener más.
+- **Carteles siempre legibles:** las minas camufladas y las explosiones ya no deforman los nombres, los habitantes ni los emblemas.
+- **Aviso de versión nueva:** si sale una con el juego abierto, aparece un botón dorado arriba a la derecha del menú. Un clic la instala. Al abrir el juego se sigue actualizando solo.
+
 ## 1.14.1
 - **Logo e ícono nuevos:** la nave terrana parte un planeta de placas, con el nombre completo debajo.
 

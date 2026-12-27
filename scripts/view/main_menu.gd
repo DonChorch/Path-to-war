@@ -16,7 +16,10 @@ const HELP: Array[Array] = [
 ]
 const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T misión secreta · Esc pausa y guardar\nclic en el radar: piloto automático"
 
-static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5], "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
+const FOG: PackedStringArray = ["Inactiva", "Activa"]
+const FOG_HELP: String = "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nLa guía planetaria solo marca los habitados al empezar."
+
+static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "fog": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5], "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
 
 var _main: Control
 var _setup: Control
@@ -31,6 +34,7 @@ var _rival_rows: Array[Control] = []
 var _time: float = 0.0
 var _stage: SubViewport
 var _news: Label
+var _update: Button
 var _model: MeshInstance3D
 var _race_face: TextureRect
 var _race_title: Label
@@ -63,9 +67,21 @@ func _ready() -> void:
 	buttons.custom_minimum_size.x = 340.0
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
-	var first: Button = Ui.button("Primer vuelo", start_guided)
-	first.tooltip_text = "Aprende jugando: misiones cortas, mapa chico y un rival tranquilo."
-	buttons.add_child(first)
+	var courses := GridContainer.new()
+	courses.columns = 2
+	buttons.add_child(courses)
+	var about: PackedStringArray = [
+		"Aprende jugando: misiones cortas, mapa chico y un rival tranquilo.",
+		"Prueba cada arma y cada aparato con blancos de práctica. Empiezas con todo el equipo.",
+		"Derriba una nave nodriza, infecta y conquista un planeta, cúralo, y arrasa otro con una bomba nuclear.",
+		"Suma un planeta indeciso, gánate a su potencia y pacta la paz y una alianza con un rival.",
+	]
+	for i: int in about.size():
+		var node: Button = Ui.button(Missions.NAMES[i], start_guided.bind(Missions.COURSES[i]))
+		node.tooltip_text = about[i]
+		node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		courses.add_child(node)
+	var first: Button = courses.get_child(0)
 	buttons.add_child(Ui.button("Nueva partida", _open.bind(1)))
 	var resume: Button = Ui.button("Cargar partida", _open.bind(5))
 	resume.disabled = not SavesPanel.any()
@@ -80,6 +96,9 @@ func _ready() -> void:
 	_news = Ui.label("", &"LabelDim")
 	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_news)
+	_update = Ui.icon_button(&"refresh", "", "Descarga la versión nueva. Al terminar, el juego se cierra y se abre solo.", func() -> void: Updater.link.update())
+	_update.theme_type_variation = &"ButtonNews"
+	_main.add_child(_update)
 	Updater.begin(get_tree())
 	if Updater.link != null:
 		Updater.link.changed.connect(_show_news)
@@ -123,6 +142,11 @@ func _ready() -> void:
 func _show_news() -> void:
 	var status: String = Updater.link.status if Updater.link != null else ""
 	_news.text = status if status != "" else "Versión " + Updater.current()
+	_update.visible = Updater.link != null and (Updater.link.available != "" or Updater.link.updating)
+	if _update.visible:
+		_update.disabled = Updater.link.updating
+		_update.text = "Actualizando…" if _update.disabled else "Actualizar a la " + Updater.link.available
+		_update.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 
 
 func _process(dt: float) -> void:
@@ -176,6 +200,9 @@ func _build_setup() -> void:
 	column.add_child(Ui.row("Facciones", Ui.choice(["Todos contra todos", "Alianza rival"], _last["alliance"], func(i: int) -> void: _last["alliance"] = i)))
 	column.add_child(Ui.row("Dificultad", Ui.choice(["Fácil", "Normal", "Difícil"], _last["difficulty"], func(i: int) -> void: _last["difficulty"] = i)))
 	column.add_child(Ui.row("Duración", Ui.choice(["10 minutos", "20 minutos", "40 minutos", "Sin límite"], _last["minutes"], func(i: int) -> void: _last["minutes"] = i)))
+	var fog: OptionButton = Ui.choice(FOG, _last["fog"], func(i: int) -> void: _last["fog"] = i)
+	fog.tooltip_text = FOG_HELP
+	column.add_child(Ui.row("Niebla de batalla", fog))
 	_seed = LineEdit.new()
 	_seed.placeholder_text = "al azar"
 	_seed.max_length = 12
@@ -279,25 +306,32 @@ func _open(page: int) -> void:
 
 func resume_match(saved: GameSim) -> void:
 	GameScreen.next_sim = saved
-	GameScreen.next_guided = false
+	GameScreen.next_mission = Rules.NONE
 	# Para que «Reiniciar mapa» repita esta partida y no la anterior.
 	GameScreen.next_config = saved.config
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
 ## Mapa de práctica: chico, siempre el mismo, sin límite de tiempo y con un mercader que no busca pelea.
-func start_guided() -> void:
-	GameScreen.next_config = practice()
-	GameScreen.next_guided = true
+func start_guided(mission: int = 0) -> void:
+	guide(mission)
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
-static func practice() -> MatchConfig:
+static func guide(mission: int) -> void:
+	GameScreen.next_config = practice(mission)
+	GameScreen.next_mission = mission
+
+
+static func practice(mission: int = 0) -> MatchConfig:
 	var config := MatchConfig.new()
 	config.seed_value = 5
 	config.difficulty = Rules.Difficulty.EASY
 	config.styles[1] = CaptainAI.Style.MERCHANT
 	config.races[1] = 1
+	config.races[2] = 2
+	# Una alianza pide un tercero en pie.
+	config.rivals = 2 if mission == Missions.ENVOY else 1
 	config.map_size = Rules.MAP_SIZES[0]
 	return config
 
@@ -313,7 +347,7 @@ func start() -> void:
 	var typed: String = _seed.text.strip_edges()
 	config.seed_value = randi() if typed == "" else (typed.to_int() if typed.is_valid_int() else typed.hash())
 	GameScreen.next_config = config
-	GameScreen.next_guided = false
+	GameScreen.next_mission = Rules.NONE
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
@@ -327,4 +361,5 @@ static func _config() -> MatchConfig:
 	config.races = PackedInt32Array(_last["races"])
 	config.alliance = _last["alliance"] == 1
 	config.goals = _last["goals"]
+	config.fog = _last["fog"] == 1
 	return config

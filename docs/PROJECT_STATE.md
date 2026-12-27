@@ -12,11 +12,14 @@
 - **Planetas muy poblados (1.14.0, 2026-12-27):** cada impacto mata más gente cuanto más lleno está, y la plaga mata una parte de la población. RULEBOOK §6 y ADR-48.
 - **Arte nuevo (1.13.0, 2026-12-27):** naves, estaciones, minas, planetas, plaga, escudo planetario, atraque y misiles en enjambre. Ver `NAVES.md`, `STYLE_GUIDE.md` y ADR-46.
 - **HUD nuevo (1.14.0, 2026-12-27):** panel de abajo con la nave completa, dinero arriba a la derecha, peligro junto a la nave, menú de planeta angosto y misión secreta en cartas. Ver `STYLE_GUIDE.md`.
-- **Última prueba (2026-12-26):** 159 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Tutoriales, recursos y niebla (1.15.0, 2026-12-27):** cuatro cursos con libreto (`Missions`, `Drill`, `Conquest`, `Envoy`), recursos de la nave en cuartos de círculo, una mira por arma y niebla de batalla optativa (`Fog`, RULEBOOK §1b y ADR-49). El menú avisa de versiones nuevas con el juego abierto.
+- **Última prueba (2026-12-27):** 191 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 6 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
-- **Atajos (`# shortcut:`):** `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
+- **Atajos (`# shortcut:`):** con niebla, la IA trata como sin explorar lo que cambió sin que lo viera (`CaptainAi._knows`); revisarlo si se la ve adivinar. `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
 ## Sin comprobar
+- Niebla de batalla con personas y por internet: solo pruebas automáticas, capturas y red en este equipo.
+- «Práctica de armas», «Conquista» y «Diplomacia» con alguien que nunca jugó.
 - HUD de la 1.14.0 con una persona jugando: se probó con capturas, clics simulados y un invitado en red en este equipo.
 - El corazón de la afinidad y de la confianza se parece al de la vida: ver si alguien los confunde.
 - Máximos de las metas de las misiones: salen de partidas entre bots, y a 40 minutos hubo pocas.

@@ -22,21 +22,25 @@ var names: PackedStringArray = []
 var map_size: int = 8
 ## Ajuste de la meta de cada `Rules.Quest`, en pasos: 0 es la recomendada (`Secrets.amount`).
 var goals: PackedInt32Array = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+## Niebla de batalla: ver `Fog`.
+var fog: bool = false
 
 
 func pack() -> Array:
-	return [seed_value, rivals, difficulty, minutes, styles, races, alliance, humans, names, map_size, goals]
+	return [seed_value, rivals, difficulty, minutes, styles, races, alliance, humans, names, map_size, goals, fog]
 
 
 ## `null` si los datos no tienen la forma esperada.
 static func unpack(data: Array) -> MatchConfig:
 	var c := MatchConfig.new()
 	var shape: Array = c.pack()
-	# Las partidas guardadas antes de elegir el tamaño son del mapa grande, y las de antes de ajustar metas usan las recomendadas.
-	if data.size() == shape.size() - 2:
+	# Las partidas guardadas antes de elegir el tamaño son del mapa grande, las de antes de ajustar metas usan las recomendadas, y las de antes de la niebla van sin ella.
+	if data.size() == shape.size() - 3:
 		data = data + [8]
-	if data.size() == shape.size() - 1:
+	if data.size() == shape.size() - 2:
 		data = data + [c.goals]
+	if data.size() == shape.size() - 1:
+		data = data + [c.fog]
 	if data.size() != shape.size():
 		return null
 	for i: int in shape.size():
@@ -55,6 +59,7 @@ static func unpack(data: Array) -> MatchConfig:
 	c.styles = data[4]
 	c.races = data[5]
 	c.goals = clean_goals(data[10])
+	c.fog = data[11]
 	return c
 
 

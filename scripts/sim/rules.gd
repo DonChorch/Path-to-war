@@ -240,6 +240,8 @@ const STATION_SPIN: float = 0.25
 const DOME: float = 1.62
 ## Cuántas veces más aguantan los escudos de una nave propia en órbita, por nivel de la estación.
 const STATION_SHELTER: float = 1.5
+## Con niebla de batalla, a qué distancia ve una nave: lo que entra en la pantalla al volar rápido.
+const FOG_SIGHT: float = 10000.0
 ## Láser de la estación: alcance y potencia. Dispara cada 3, 2 o 1 segundos según el nivel.
 const STATION_RANGE: float = 5000.0
 const STATION_POWER: int = 250
@@ -252,7 +254,33 @@ const INFLUENCE_GROWTH: float = 3600.0
 const INFLUENCE_EDGE: float = 0.3
 
 ## Créditos por cada misión de `Missions.LIST`.
-const MISSION_PAY: PackedInt32Array = [2000, 3000, 5000, 5000, 15000, 5000, 25000, 60000, 20000]
+const MISSION_PAY: PackedInt32Array = [2000, 3000, 5000, 5000, 15000, 5000, 25000, 60000, 20000, 20000, 2000, 2000, 3000, 2000, 3000, 3000, 3000, 3000, 5000, 20000, 5000, 5000, 10000, 5000, 10000, 5000, 5000, 5000, 5000, 10000]
+## Flota que ataca en la misión de defensa: menos escoltas que una de verdad, y un crucero que aguanta más para que haya pelea.
+const PRACTICE_ESCORTS: int = 2
+const PRACTICE_CRUISER: float = 15000.0
+## Segundos entre la tarjeta y la salida de la flota.
+const PRACTICE_WAIT: float = 12.0
+## Práctica de armas: distancia de la base al dron, vida del dron, radio y ritmo de sus vueltas, y gente, escudos y plaga del planeta de prueba.
+const DUMMY_RANGE: float = 3500.0
+const DUMMY_ENERGY: float = 6000.0
+const DUMMY_ORBIT: float = 1100.0
+const DUMMY_TURN: float = 0.55
+const DUMMY_PEOPLE: float = 6000.0
+const DUMMY_SHIELDS: int = 2
+const DUMMY_PLAGUE: float = 3000.0
+## Plaga por debajo de la que el paso de curar se da por cumplido.
+const DUMMY_CURED: float = 100.0
+## Conquista: distancia de la base a la nodriza rival, sus escudos, módulos de vida y misiles; gente de las colonias rivales, la que queda al sitiarla y antes de la bomba, y los colonos que se regalan.
+const DUEL_RANGE: float = 9000.0
+const DUEL_SHIELDS: int = 2
+const DUEL_PODS: int = 4
+const DUEL_TORPEDOES: int = 20
+const PREY_PEOPLE: float = 3000.0
+const SIEGE_PEOPLE: float = 1500.0
+const NUKE_PEOPLE: float = 1500.0
+const SIEGE_CREW: int = 500
+## Diplomacia: afinidad con la que empieza el planeta indeciso, a poco de unirse.
+const WARD_LIKING: float = 4500.0
 
 # Misiones secretas (RULEBOOK §7b).
 ## Mínimo, valor recomendado y máximo de cada `Quest` en partidas de 10, 20 y 40 minutos o sin límite.

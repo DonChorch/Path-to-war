@@ -7,19 +7,29 @@ signal left
 
 const REFRESH: float = 0.2
 ## Alto máximo de una pestaña; si no entra, se desplaza.
-const MOST: float = 420.0
+const MOST: float = 380.0
 ## Planetas que se ofrecen para mandar una flota de construcción.
 const YARDS: int = 5
-## Título e ícono de cada pestaña; solo la abierta, o la que pide la misión, muestra el título.
+## Título e ícono de cada pestaña; solo la abierta muestra el título.
 const TABS: Array[Array] = [["Planeta", &"planet"], ["Mejoras", &"upgrades"], ["Rutas", &"routes"], ["Tienda", &"shop"], ["Flotas", &"fleets"]]
+## Estantes de la tienda: hasta seis artículos, para que cada uno sea una sola fila.
+const SHELVES: Array[Array] = [
+	["Armamento", [Rules.Item.TORPEDO, Rules.Item.MINE, Rules.Item.PLASMA, Rules.Item.NEUTRON, Rules.Item.PLAGUE, Rules.Item.SCREAM]],
+	["Mejoras de nave", [Rules.Item.SHIELD, Rules.Item.ENERGY_POD, Rules.Item.CHARGE_POD, Rules.Item.CARGO_POD, Rules.Item.ENGINE, Rules.Item.WARP]],
+	["Utilitarios", [Rules.Item.STEALTH, Rules.Item.DETECTOR, Rules.Item.GUIDE, Rules.Item.ANTIPLAGUE, Rules.Item.HULL]],
+]
 
 var sim: GameSim
 var ship: ShipState
 var _planet_id: int = Rules.NONE
 var _due: float = 0.0
 var _title: Label
-## Pestaña que pide la misión, o NONE.
-var wanted_tab: int = Rules.NONE
+## La misión manda a otro planeta.
+var away: bool = false
+## Botones que la misión pide usar ahora, y la pestaña que los tiene si no es la abierta.
+var _lit: Array[Button] = []
+var _lit_tab: int = Rules.NONE
+var _leave: Button
 var _facts: Label
 var _values: Dictionary[StringName, Label] = {}
 var _face: TextureRect
@@ -34,6 +44,9 @@ var _repay: Button
 var _tabs: TabContainer
 var _shop: Array[Dictionary] = []
 var _tiles: Array[Button] = []
+## Compra del artículo elegido, pegada a su fila.
+var _drawer: PanelContainer
+var _picked: int = 0
 var _upgrades: Array[Dictionary] = []
 ## Relleno de las casillas de una mejora completa.
 var _gold: StyleBoxFlat
@@ -61,9 +74,9 @@ func setup(game: GameSim) -> void:
 	_title = Ui.label("")
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
-	var leave: Button = Ui.button("Partir (E)", func() -> void: left.emit())
-	_slim(leave, 10.0, 4.0)
-	head.add_child(leave)
+	_leave = Ui.button("Partir (E)", func() -> void: left.emit())
+	_slim(_leave, 10.0, 4.0)
+	head.add_child(_leave)
 	_tabs = TabContainer.new()
 	_tabs.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	column.add_child(_tabs)
@@ -76,7 +89,17 @@ func setup(game: GameSim) -> void:
 	for i: int in TABS.size():
 		_tabs.set_tab_icon(i, Ui.icon(TABS[i][1]))
 		_tabs.set_tab_tooltip(i, TABS[i][0])
-	_tabs.tab_changed.connect(func(_i: int) -> void: _name_tabs())
+	_tabs.tab_changed.connect(func(_i: int) -> void:
+		_name_tabs()
+		refresh_soon())
+	for node: Button in find_children("*", "Button", true, false):
+		node.draw.connect(func() -> void:
+			if _lit.has(node):
+				node.draw_style_box(Ui.neon(), Rect2(Vector2.ZERO, node.size)))
+	var bar: TabBar = _tabs.get_tab_bar()
+	bar.draw.connect(func() -> void:
+		if _lit_tab != Rules.NONE:
+			bar.draw_style_box(Ui.neon(), bar.get_tab_rect(_lit_tab).grow(-2.0)))
 	hide()
 
 
@@ -116,7 +139,92 @@ func _listed(node: Button) -> Button:
 
 func _name_tabs() -> void:
 	for i: int in TABS.size():
-		_tabs.set_tab_title(i, TABS[i][0] if i == _tabs.current_tab else ("!" if i == wanted_tab else ""))
+		_tabs.set_tab_title(i, TABS[i][0] if i == _tabs.current_tab else "")
+
+
+## Botones con los que se cumple la misión actual, de los que ya se pueden pulsar.
+func _options() -> Array[Button]:
+	var out: Array[Button] = []
+	match sim.mission:
+		1:
+			if not ship.mining:
+				out.append(_mine)
+		2:
+			out.append(_sell)
+		3, Missions.ENVOY:
+			for row: Dictionary in _upgrades:
+				out.append(row["buy"])
+		Missions.SETTLE, Missions.CONQUEST + 3:
+			# En un planeta ya habitado solo suma gente: la colonia se funda en uno vacío.
+			if sim.planets[_planet_id].empire == 0:
+				out.append(_settle)
+		5:
+			out.assign(_offers)
+		6, 7:
+			var item: int = Rules.Item.TORPEDO if sim.mission == 6 else Rules.Item.GUIDE
+			out.assign(_shop[item]["buttons"])
+			# Primero se elige el artículo; después se compra.
+			if _picked != item and not (out[0] as Button).disabled:
+				out.assign([_tiles[item]])
+		9:
+			out.assign(_targets + _raids)
+	return out.filter(func(node: Button) -> bool: return node.visible and not node.disabled)
+
+
+## Marca el próximo paso: la pestaña, el botón o, si aquí no hay nada que hacer, partir.
+func _light() -> void:
+	var before: Array[Button] = _lit
+	_lit = []
+	_lit_tab = Rules.NONE
+	if sim.mission >= 0:
+		var tab: int = Missions.LIST[sim.mission]["tab"]
+		var options: Array[Button] = _options()
+		if options.is_empty() and away and not ship.mining:
+			_lit = [_leave]
+		elif tab != _tabs.current_tab:
+			_lit_tab = tab
+		else:
+			_lit = options
+	for node: Button in _lit:
+		# El tinte del bando rival volvería naranja el neón.
+		node.modulate = Palette.color(&"text")
+	for node: Button in before:
+		node.queue_redraw()
+	_tabs.get_tab_bar().queue_redraw()
+
+
+func _glow() -> void:
+	for node: Button in _lit:
+		node.queue_redraw()
+	if _lit_tab != Rules.NONE:
+		_tabs.get_tab_bar().queue_redraw()
+
+
+func on_fleets() -> bool:
+	return _fleet_note.is_visible_in_tree()
+
+
+## Lo que señala el botón bajo el ratón o con el foco, para el radar: salida y destino de cada tramo.
+func aims() -> Array[Vector2i]:
+	var button: Button = null
+	for one: Button in _targets + _raids + _offers + _routes:
+		if one.is_visible_in_tree() and (one.is_hovered() or (button == null and one.has_focus(true))):
+			button = one
+	return _aims_of(button)
+
+
+func _aims_of(button: Button) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if button in _targets:
+		out.append(Vector2i(_planet_id, button.get_meta(&"id")))
+	elif button in _offers:
+		out.append(Vector2i(_planet_id, button.get_meta(&"planet")))
+	elif button != null:
+		var eyes: PackedVector2Array = Fog.lookouts(sim, ship.side)
+		for trader: ShipState in sim.ships:
+			if trader.alive and trader.trader_of >= 0 and (trader.id == button.get_meta(&"trader") if button in _routes else trader.side == _raids.find(button) and Fog.spots(sim, ship.side, trader, eyes)):
+				out.append(Vector2i(trader.route_from, trader.route_to))
+	return out
 
 
 ## Dato con ícono; `help` lo explica al pasar el ratón.
@@ -274,14 +382,26 @@ func _refresh_trade(p: PlanetState) -> void:
 			_routes[i].text = "%s - %s   ganó %s   ✕" % [sim.planets[mini(mine[i].route_from, mine[i].route_to)].title, sim.planets[maxi(mine[i].route_from, mine[i].route_to)].title, Ui.number(mine[i].earned)]
 
 
-## Una casilla por artículo, con los que llevas; abajo, el elegido con su precio.
+## Una casilla por artículo, con los que llevas; bajo la fila del elegido, su compra.
 func _build_shop() -> void:
 	var box: VBoxContainer = _page("Tienda")
-	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override(&"h_separation", 5)
-	grid.add_theme_constant_override(&"v_separation", 5)
-	box.add_child(grid)
+	var rows: Array[HBoxContainer] = []
+	for shelf: Array in SHELVES:
+		var group := VBoxContainer.new()
+		group.add_child(Ui.label(shelf[0], &"LabelDim"))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override(&"separation", 5)
+		group.add_child(line)
+		box.add_child(group)
+		rows.append(line)
+	_drawer = PanelContainer.new()
+	var look: StyleBoxFlat = ThemeDB.get_project_theme().get_stylebox(&"pressed", &"Button").duplicate()
+	look.set_content_margin_all(8.0)
+	_drawer.add_theme_stylebox_override(&"panel", look)
+	_drawer.draw.connect(_point.bind(look.border_color))
+	box.add_child(_drawer)
+	var details := VBoxContainer.new()
+	_drawer.add_child(details)
 	var pick := ButtonGroup.new()
 	for i: int in Catalog.ITEMS.size():
 		var def: ItemDef = Catalog.ITEMS[i]
@@ -292,7 +412,6 @@ func _build_shop() -> void:
 		tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		_slim(tile, 4.0, 5.0)
-		grid.add_child(tile)
 		_tiles.append(tile)
 		var count: Label = Ui.label("", &"LabelDim")
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -317,15 +436,28 @@ func _build_shop() -> void:
 			row.add_child(node)
 			buttons.append(node)
 		_shop.append({"row": row, "count": count, "info": info, "buttons": buttons})
-	for entry: Dictionary in _shop:
-		box.add_child(entry["row"])
+		details.add_child(row)
+	for s: int in SHELVES.size():
+		for i: int in SHELVES[s][1]:
+			rows[s].add_child(_tiles[i])
 	_pick(0)
 
 
 func _pick(i: int) -> void:
+	_picked = i
+	refresh_soon()
 	_tiles[i].set_pressed_no_signal(true)
+	_drawer.reparent(_tiles[i].get_parent().get_parent(), false)
+	_drawer.queue_redraw()
 	for k: int in _shop.size():
 		(_shop[k]["row"] as Control).visible = k == i
+
+
+## Punta que une la compra con la casilla elegida.
+func _point(color: Color) -> void:
+	var tile: Button = _tiles[_picked]
+	var x: float = tile.position.x + tile.size.x * 0.5
+	_drawer.draw_colored_polygon(PackedVector2Array([Vector2(x - 6.0, 0.0), Vector2(x, -6.0), Vector2(x + 6.0, 0.0)]), color)
 
 
 func _build_fleets() -> void:
@@ -446,14 +578,15 @@ func _refresh_fleets(p: PlanetState) -> void:
 	var foes: Array[PlanetState] = []
 	if able:
 		foes = sim.planets.filter(func(q: PlanetState) -> bool:
-			return sim.side_of(q) != Rules.NONE and not sim.spared(q, ship.side) and (q.visited & 1 << ship.id or ship.inv[Rules.Item.GUIDE] > 0))
+			var owner: int = Fog.side_of(sim, ship.side, q)
+			return owner != Rules.NONE and sim.at_war(owner, ship.side) and Fog.known(sim, ship, q))
 		foes.sort_custom(func(a: PlanetState, b: PlanetState) -> bool: return Rules.delta(p.pos, a.pos).length_squared() < Rules.delta(p.pos, b.pos).length_squared())
 	for i: int in _targets.size():
 		_targets[i].visible = i < foes.size()
 		if i < foes.size():
 			_targets[i].set_meta(&"id", foes[i].id)
-			_targets[i].text = "%s   %s hab. · %d esc." % [foes[i].title, Ui.number(foes[i].population), foes[i].shields]
-			_targets[i].modulate = Palette.captain(sim.head_of(sim.side_of(foes[i]))).lightened(0.35)
+			_targets[i].text = "%s   %s hab. · %d esc." % [foes[i].title, Ui.number(foes[i].population), foes[i].shields] if Fog.sees(sim, ship.side, foes[i]) else "%s   fuera de tu vista" % foes[i].title
+			_targets[i].modulate = Palette.captain(sim.head_of(Fog.side_of(sim, ship.side, foes[i]))).lightened(0.35)
 			_targets[i].disabled = not ready
 	for side: int in _raids.size():
 		_raids[side].visible = able and side < sim.sides and sim.at_war(side, ship.side) and sim.has_traders(side)
@@ -507,6 +640,7 @@ func _process(dt: float) -> void:
 	visible = p != null
 	if visible:
 		_fit()
+		_glow()
 	_due -= dt
 	if p == null or (_due > 0.0 and p.id == _planet_id):
 		return
@@ -598,3 +732,4 @@ func _refresh(p: PlanetState) -> void:
 		for node: Button in _shop[i]["buttons"]:
 			node.disabled = not trades or p.stock[i] < amount or ship.credits < def.price * amount or owned + amount > def.max_carry
 			amount = 10
+	_light()

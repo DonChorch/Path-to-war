@@ -17,6 +17,7 @@ Todo el arte es propio: vectorial o procedural, salvo los retratos, las naves y 
 | `rival_c` | `#B36BFF` | rival C: hexágono |
 | `shield` / `energy` | `#4CC9F0` / `#A8FF60` | escudo y energía |
 | `alert` / `mineral` | `#FF3355` / `#FFD166` | alerta y mineral |
+| `neon` | `#F5FF00` | solo los tutoriales: lo próximo con lo que hay que interactuar |
 
 **El color nunca va solo:** cada bando tiene su forma, en el mundo y en el radar.
 
@@ -26,10 +27,10 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 ## Interfaz
 - Base 1280 × 720, `canvas_items` + `expand`; el HUD se ancla a las esquinas y admite ultrapanorámico.
 - Margen exterior 16 px, separación 8 px, radio 6 px en paneles y 4 px en controles.
-- HUD: arriba al centro, la hora, las caras de los capitanes, Diplomacia (Q) y Misión secreta (T); arriba a la derecha, solo el dinero, y cada cobro o gasto al lado durante 3,5 s. Abajo al centro, un panel con lo que lleva la nave (mineral, colonos, reservas, velocidad), escudo, vida, carga, armas 1–6 y aparatos. Radar abajo a la derecha, con los avisos encima.
+- HUD: arriba al centro, la hora, las caras de los capitanes, Diplomacia (Q) y Misión secreta (T); arriba a la derecha, solo el dinero, y cada cobro o gasto al lado durante 3,5 s. Abajo a la izquierda, cuartos de círculo: la vida (`energy`) envuelta por el escudo (`shield` transparente, un tramo por capa, cinco) y, por dentro, la carga (`mineral`); cada uno se vacía hacia su ícono. En el hueco, velocidad, reservas, colonos y mineral. Abajo al centro, armas 1–6 y aparatos. Radar abajo a la derecha, con los avisos encima.
 - En peligro (enemigo cerca, golpe o vida bajo 35 %): arco de vida y escudo junto a la nave, flecha con emblema hacia cada enemigo fuera de la vista y, con poca vida, bordes en `alert`. Los avisos urgentes van arriba al centro.
 - Un ícono, un sentido: corazón en contorno, vida de la nave; batería, carga; virus tachado, cura de la plaga; antena, guía planetaria. El que tiene recompensa va enmarcado en `mineral` con la cifra debajo.
-- El panel orbital va a la izquierda, mide 324 px de ancho y lo que pida la pestaña abierta, hasta 420 px. La tienda es una cuadrícula de íconos con el detalle del elegido abajo. Cada mejora muestra una casilla por nivel, dorada al máximo; el nivel, lo que da y el siguiente cambio van en la ayuda. Cada una tiene su color (`Fx.TINTS`), el mismo en el destello y en su marca sobre el planeta.
+- El panel orbital va a la izquierda, mide 324 px de ancho y lo que pida la pestaña abierta, hasta 380 px, para no tapar los recursos. La tienda tiene tres filas de íconos (`OrbitPanel.SHELVES`: armamento, mejoras de nave y utilitarios); la compra del elegido se abre bajo su fila, con una punta que lo señala. Cada mejora muestra una casilla por nivel, dorada al máximo; el nivel, lo que da y el siguiente cambio van en la ayuda. Cada una tiene su color (`Fx.TINTS`), el mismo en el destello y en su marca sobre el planeta.
 - Íconos: `resources/icons/*.svg`, trazo blanco de 1,9 en cuadrícula de 24, con el color puesto por `Palette`. Un ítem, arma o categoría usa el ícono de su mismo nombre. Se importan con mipmaps.
 - Primero ícono y número; la explicación va al pasar el ratón. Las órdenes conservan una o dos palabras.
 - Trato entre bandos: aliado, escudo verde; neutral, círculo gris; enemigo, espadas rojas. Siempre ícono y color juntos.
@@ -41,8 +42,9 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Bomba nuclear en un planeta, en dos actos: impacto (`shock.gdshader` + quemadura en `planet.gdshader`) y, a los 0,45 s, la onda que lo consume si quedó arrasado. Pérdida: «−N» con el ícono de colonos en `mineral`. Fuego en `rival_e`, `mineral` y `text`.
 - Explosión de nodriza o crucero: supernova del color de su capitán (`Fx.nova`). El resto, estallido de metralla.
 - Escombros: el mismo casco cortado en 4 por `ship_hull.gdshader`, quemado y con bordes al rojo. Duran 45 s, hasta 48 pedazos; solo se ven, no chocan.
-- Escudo de nave: burbuja casi redonda (`shield.gdshader`), un contorno por capa; el de afuera se apaga al gastarse. Ondas desde el lado del impacto.
+- Escudo de nave: burbuja casi redonda (`shield.gdshader`), un contorno por capa; el de afuera se apaga al gastarse. Ondas desde el lado del impacto. Al perder una capa, su contorno salta en pedazos (`Fx.shatter`), igual que su tramo en los recursos (`Fx.shards`).
 - Cada arma se reconoce por su forma, no solo por el color: láser, raya; misiles, enjambre de doce que serpentea con humo (`WorldView._draw_swarm`); mina, púas; plasma, orbe con descargas; neutrones, núcleo con anillos; plaga, nube.
+- Cursor: una mira por arma (`resources/cursors/*.svg`, trazo blanco con borde negro, cuadrícula de 48, centro libre) teñida por `Reticle` con el color de sus explosiones. Se cierra 0,18 s al disparar, va en `alert` sin munición y en `text_dim` si no se puede disparar. Sobre paneles y con el control clásico, flecha del sistema.
 - Resplandor por halos aditivos suaves, no por posproceso.
 - Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, cuatro capas de estrellas y una nebulosa en cuatro profundidades (gas lejano, filamentos, polvo que tapa, jirones cercanos). El gas sale de `resources/nebula.png`, que crea `scripts/make_nebula.py` sin costo. Siempre más oscuro que naves y planetas.
 
@@ -57,12 +59,13 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Estaciones orbitales: `ShipForge.STATION`, tres niveles por raza; cada nivel conserva el anterior y suma estructura. Radio 18, 28 y 42 px. Giran, y los cargueros atracados con ellas. Van abajo a un costado del planeta, bajo las naves, con el color de su facción.
 - Nave frenada por una mina: tres arcos `alert` con púas que se cierran sobre ella, llama corta y aviso en pantalla.
 - Minas ajenas armadas: solo se ve `cloak.gdshader`, que curva el espacio de detrás. Dentro del detector (círculo punteado `energy`) se dibujan como las propias.
-- Radar: `influence.gdshader` pinta la zona de cada facción según los planetas **explorados**; crece al ganarlos y con su desarrollo.
+- Radar: `influence.gdshader` pinta la zona de cada facción según los planetas **explorados**; crece al ganarlos y con su desarrollo. Con el cursor o el foco en un ataque o una ruta del panel, el radar se oscurece y marca lo señalado: línea de puntos y mira en el destino, `alert` para atacar y `energy` para comerciar. Cada ruta propia es una línea fija entre sus dos planetas, y el carguero un cuadrado que la recorre; si lo atacan, la línea parpadea en `alert` 4 s, dos veces por segundo.
 - Tipos de mundo: mar, hielo, lava, tono y saturación salen de cada `resources/worlds/*.tres`.
 - Flotas, imagen de cada una en `resources/fleets/*.webp` (`RaceDef.fleet_art`; hoy ninguna pantalla la usa), con marcas marfil para no confundirse con un color de facción.
 - Población: barra de 72 × 6 sobre el emblema de los planetas visitados, con el número. Llena es la mayor población vista en la partida; `energy` sobre 60 %, `mineral` sobre 30 %, `alert` por debajo.
 - Ganancias de los planetas propios: `Fx.pop` con ícono, dinero a la izquierda (`mineral`) y habitantes a la derecha (`energy`). Colonos en espera, sobre la población: `text_dim`, y `energy` latiendo desde 200.
 - Soles: disco y halos en `mineral` y `rival_e`. La esfera lo cubre con placas hexagonales con borde del color de su facción, que aparecen durante la obra; debajo, resistencia y tiempo. La constructora es `ShipForge.BUILDER`, una por raza: ancha, con esas placas a la vista y su nombre debajo.
+- Tutoriales: todo lo que toca usar va en `neon`. Marco y halo `neon` que laten despacio en el próximo paso del panel (pestaña, artículo, botones que ya se pueden pulsar, o Partir si hay que ir a otro planeta). La flecha, el anillo del destino y la orden de la tarjeta usan el mismo color. Habla Vega, con el retrato de la facción de la nave: una frase que se escribe sola y, debajo, la orden. Frases cortas y con un solo dato. También el mineral o los colonos de la nave mientras se juntan, el arma o el aparato pedido, el botón de Diplomacia y lo que se pide en su panel, el radar al elegir un salto y el aviso «E: orbitar» en el planeta que toca. Sin signos de exclamación.
 - Misión secreta: al empezar, dos cartas al centro con medalla, qué hacer y qué tener en cuenta; después, panel a la derecha con el avance en el anillo de la medalla. Ocupa el lugar de los consejos. La esfera más avanzada se avisa arriba, `alert` si es ajena y `energy` si es propia.
 - Planetas: `planet.gdshader` cubre el mundo con las ciudades de su raza (`resources/cities/`; el alfa es la altura) según la población. Luces de noche: `glow_terran`, `glow_krath`, `glow_veyl`, `glow_dromar`, `glow_syndar` y `glow_oolu`.
 - Plaga: `plague.gdshader`, nube `gas` (`#B3F029`) que crece con la infección. La palabra «plaga» se mantiene junto a la población.

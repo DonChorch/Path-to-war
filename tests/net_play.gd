@@ -162,6 +162,7 @@ func _host() -> bool:
 				net.set_option("bots", 2)
 				net.set_option("map", 4)
 				net.set_option("goals", PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 5, 0]))
+				net.set_option("fog", true)
 				net.set_ready(true)
 				net.start()
 				_check(not net.in_match, "no arranca si falta alguien")
@@ -238,6 +239,7 @@ func _client() -> bool:
 			if game != null and game.sim.time > 0.5 and game.player.alive and (_role == "back2" or _host_saw_all(game.sim)):
 				_check(game.sim.me == Net.link.seat and game.player.id > 0, "pilota su puesto")
 				_check(game.sim.config.goals[Rules.Quest.ROUTES] == 5, "le llegan las metas del anfitrión")
+				_check(game.sim.config.fog and game.sim.memory.size() == game.sim.sides * game.sim.planets.size(), "le llega la niebla")
 				if _role == "back1":
 					# Corte sin despedida.
 					quit(0)

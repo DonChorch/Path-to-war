@@ -65,6 +65,8 @@ var _domes: Dictionary[int, ColorRect] = {}
 var _blows: Dictionary[int, PackedVector4Array] = {}
 var _last_blast: Vector2
 var _guards := Node2D.new()
+## Carteles y emblemas: van por encima de las distorsiones, que solo deforman el espacio.
+var _labels := Node2D.new()
 ## Segundos desde la última bomba nuclear en cada planeta.
 var _burns: Dictionary[int, float] = {}
 
@@ -100,6 +102,9 @@ func setup(game: GameSim) -> void:
 	add_child(_guards)
 	move_child(_guards, 0)
 	fleet.setup(self)
+	_labels.z_index = 1
+	_labels.draw.connect(_draw_labels)
+	add_child(_labels)
 
 
 ## Posición en píxeles, por el camino más corto desde el foco.
@@ -209,6 +214,7 @@ func refresh(dt: float, center: Vector2) -> void:
 	_guards.queue_redraw()
 	fleet.refresh(dt)
 	_place_cloaks()
+	_labels.queue_redraw()
 	queue_redraw()
 
 
@@ -287,11 +293,7 @@ func _draw_sun(sun: int, at: Vector2) -> void:
 		draw_primitive(PackedVector2Array([at + Vector2.from_angle(turn - 0.12) * 44.0, at + Vector2.from_angle(turn + 0.12) * 44.0, at + Vector2.from_angle(turn) * length]), PackedColorArray([Color(hot, 0.7), Color(hot, 0.7), Color(hot, 0.0)]), PackedVector2Array())
 	draw_circle(at, 46.0, hot)
 	draw_circle(at, 38.0, hot.lightened(0.45))
-	var theme: Theme = ThemeDB.get_project_theme()
-	var font: Font = theme.get_font(&"font", &"LabelDim")
-	var px: int = theme.get_font_size(&"font_size", &"LabelDim")
 	if side == Rules.NONE:
-		draw_string(font, at + Vector2(-90.0, 100.0), "Sol %s" % Dyson.NAMES[sun], HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, hot)
 		return
 	var tint: Color = Palette.captain(sim.head_of(side))
 	# Placas repartidas sobre una esfera que gira; solo se dibujan las de la cara visible, más chatas hacia el borde.
@@ -310,19 +312,31 @@ func _draw_sun(sun: int, at: Vector2) -> void:
 		draw_colored_polygon(plate.slice(0, 6), Palette.color(&"hull_dark").lerp(Palette.color(&"hull"), depth * 0.35))
 		draw_polyline(plate, Color(tint, 0.35 + 0.65 * depth), 2.0, true)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Nombre del sol, o vida y cuenta atrás de su esfera.
+func _draw_sun_label(sun: int, at: Vector2) -> void:
+	var side: int = sim.spheres[sun]
+	var theme: Theme = ThemeDB.get_project_theme()
+	var font: Font = theme.get_font(&"font", &"LabelDim")
+	var px: int = theme.get_font_size(&"font_size", &"LabelDim")
+	if side == Rules.NONE:
+		_labels.draw_string(font, at + Vector2(-90.0, 100.0), "Sol %s" % Dyson.NAMES[sun], HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, Palette.color(&"mineral"))
+		return
+	var tint: Color = Palette.captain(sim.head_of(side))
 	var left: float = clampf(sim.sphere_hp[sun] / Dyson.toughness(sim), 0.0, 1.0)
 	var bar := Rect2(at + Vector2(-60.0, 106.0), Vector2(120.0, 7.0))
-	draw_rect(bar, Palette.color(&"space", 0.75))
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), tint)
-	draw_rect(bar, Color(tint, 0.6), false, 1.0)
-	draw_string(font, at + Vector2(-140.0, 132.0), "Esfera de %s · %s" % [sim.side_title(side), Ui.clock(maxf(Dyson.left(sim, sun), 0.0))], HORIZONTAL_ALIGNMENT_CENTER, 280.0, px, tint)
+	_labels.draw_rect(bar, Palette.color(&"space", 0.75))
+	_labels.draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), tint)
+	_labels.draw_rect(bar, Color(tint, 0.6), false, 1.0)
+	_labels.draw_string(font, at + Vector2(-140.0, 132.0), "Esfera de %s · %s" % [sim.side_title(side), Ui.clock(maxf(Dyson.left(sim, sun), 0.0))], HORIZONTAL_ALIGNMENT_CENTER, 280.0, px, tint)
 
 
 ## Flecha junto a la nave que apunta al objetivo; cerca, un anillo que late.
 func _draw_goal() -> void:
 	var way: Vector2 = Rules.delta(sim.ships[sim.me].pos, goal) / UNITS
 	var from: Vector2 = to_view(sim.ships[sim.me].pos)
-	var tint: Color = Palette.color(&"mineral", 0.7 + 0.3 * sin(_clock * 4.0))
+	var tint: Color = Palette.color(&"neon", Ui.beat())
 	if way.length() < 200.0:
 		draw_arc(from + way, 84.0, 0.0, TAU, 48, tint, 2.0, true)
 		return
@@ -358,14 +372,28 @@ func _draw_planet(p: PlanetState, at: Vector2) -> void:
 	_draw_traffic(p, at)
 	if not p.visited & 1 << sim.me:
 		return
-	var top: float = _crown(p)
-	draw_emblem(self, at + Vector2(0.0, -top - 13.0), 5.0, sim.owner_of(p), sim.head_of(sim.side_of(p)))
 	if p.empire > 0:
 		_draw_port(p, at)
-		_draw_people(p, at + Vector2(0.0, -top - 30.0))
-		_draw_crew(p, at + Vector2(0.0, -top - 66.0))
 	if p.distress:
 		draw_arc(at, ring + 5.0 + 4.0 * sin(_clock * 4.0), 0.0, TAU, 48, Palette.color(&"alert", 0.8), 2.0, true)
+
+
+func _draw_labels() -> void:
+	var me: ShipState = sim.ships[sim.me]
+	for p: PlanetState in sim.planets:
+		if not _discs[p.id].visible or not p.visited & 1 << sim.me:
+			continue
+		var over: Vector2 = to_view(p.pos) - Vector2(0.0, _crown(p))
+		draw_emblem(_labels, over - Vector2(0.0, 13.0), 5.0, sim.owner_of(p), sim.head_of(sim.side_of(p)))
+		if p.empire > 0:
+			_draw_people(p, over - Vector2(0.0, 30.0))
+			_draw_crew(p, over - Vector2(0.0, 66.0))
+	for sun: int in sim.suns.size():
+		if to_view(sim.suns[sun]).length() < view_reach() + 260.0:
+			_draw_sun_label(sun, to_view(sim.suns[sun]))
+	for ship: ShipState in sim.ships:
+		if ship.alive and me.sees(ship):
+			_draw_ship_label(ship, to_view(ship.pos))
 
 
 ## Población: barra que se vacía bajo ataque y cuántos quedan. En cero, el planeta se puede colonizar.
@@ -373,13 +401,13 @@ func _draw_people(p: PlanetState, at: Vector2) -> void:
 	var left: float = clampf(p.population / maxf(_peak.get(p.id, 0.0), 1.0), 0.0, 1.0)
 	var color: Color = Palette.color(&"energy" if left > 0.6 else (&"mineral" if left > 0.3 else &"alert"))
 	var bar := Rect2(at - Vector2(36.0, 3.0), Vector2(72.0, 6.0))
-	draw_rect(bar, Palette.color(&"space", 0.75))
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), color)
-	draw_rect(bar, Color(color, 0.6), false, 1.0)
+	_labels.draw_rect(bar, Palette.color(&"space", 0.75))
+	_labels.draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), color)
+	_labels.draw_rect(bar, Color(color, 0.6), false, 1.0)
 	var font: Font = ThemeDB.get_project_theme().get_font(&"font", &"LabelDim")
 	var px: int = ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim")
 	var text: String = "%s hab.%s" % [Ui.number(p.population), " · plaga" if p.plague >= 1.0 else ""]
-	draw_string(font, at + Vector2(-90.0, -9.0), text, HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, color)
+	_labels.draw_string(font, at + Vector2(-90.0, -9.0), text, HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, color)
 
 
 ## Colonos que esperan en un planeta propio. Late cuando alcanzan para fundar una colonia.
@@ -395,8 +423,8 @@ func _draw_crew(p: PlanetState, at: Vector2) -> void:
 	var px: int = theme.get_font_size(&"font_size", &"LabelDim")
 	var text: String = "%s colonos%s" % [Ui.number(waiting), " listos" if enough else ""]
 	var half: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x / 2.0
-	draw_string(font, at + Vector2(-half + 10.0, 5.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, color)
-	draw_texture_rect(Ui.icon(&"colonists"), Rect2(at + Vector2(-half - 12.0, -9.0), Vector2(18.0, 18.0)), false, color)
+	_labels.draw_string(font, at + Vector2(-half + 10.0, 5.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, color)
+	_labels.draw_texture_rect(Ui.icon(&"colonists"), Rect2(at + Vector2(-half - 12.0, -9.0), Vector2(18.0, 18.0)), false, color)
 
 
 ## Transbordadores entre el planeta y su estación: más cuanto más desarrollado.
@@ -606,8 +634,12 @@ static func draw_emblem(on: CanvasItem, at: Vector2, size: float, captain: int, 
 	on.draw_colored_polygon(points, color)
 
 
+func ship_color(ship: ShipState) -> Color:
+	return Palette.captain(ship.trader_of if ship.trader_of >= 0 else (sim.head_of(ship.side) if ship.is_drone else ship.id))
+
+
 func _draw_ship(ship: ShipState, at: Vector2) -> void:
-	var color: Color = Palette.captain(ship.trader_of if ship.trader_of >= 0 else (sim.head_of(ship.side) if ship.is_drone else ship.id))
+	var color: Color = ship_color(ship)
 	var ghost: float = 0.35 if ship.stealth else 1.0
 	_draw_trail(ship, color, ghost)
 	if ship.vel != Vector2.ZERO or ship.thrust != Vector2.ZERO:
@@ -630,16 +662,8 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		_draw_beam(ship, at)
 	if ship.slow_t > 0.0:
 		_draw_slowed(at)
-	if ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
-		_draw_builder(at, color)
 	if ship.is_drone:
 		return
-	if ship.id != sim.me:
-		var font: Font = ThemeDB.get_project_theme().get_font(&"font", &"LabelDim")
-		var px: int = ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim")
-		draw_string(font, at + Vector2(-60.0, 60.0), ship.pilot, HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, color)
-		if ship.side == sim.leader() and sim.at_war(ship.side, sim.ships[sim.me].side):
-			draw_string(font, at + Vector2(-60.0, 76.0), "vale %s" % Ui.number(sim.captain_bounty(ship)), HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, Palette.color(&"mineral"))
 	if ship.id == sim.me and ship.detector() > 0.0:
 		_draw_scan(at, ship.detector() / UNITS)
 	if ship.scream:
@@ -652,10 +676,19 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		_draw_beam(ship, at)
 
 
-## Nombre bajo la constructora: es el blanco que todos buscan.
-func _draw_builder(at: Vector2, color: Color) -> void:
+## Nombre del piloto y lo que vale el líder; en la constructora, su oficio: es el blanco que todos buscan.
+func _draw_ship_label(ship: ShipState, at: Vector2) -> void:
 	var theme: Theme = ThemeDB.get_project_theme()
-	draw_string(theme.get_font(&"font", &"LabelDim"), at + Vector2(-70.0, 76.0), "Constructora", HORIZONTAL_ALIGNMENT_CENTER, 140.0, theme.get_font_size(&"font_size", &"LabelDim"), color)
+	var font: Font = theme.get_font(&"font", &"LabelDim")
+	var px: int = theme.get_font_size(&"font_size", &"LabelDim")
+	var color: Color = ship_color(ship)
+	if ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
+		_labels.draw_string(font, at + Vector2(-70.0, 76.0), "Constructora", HORIZONTAL_ALIGNMENT_CENTER, 140.0, px, color)
+	if ship.is_drone or ship.id == sim.me:
+		return
+	_labels.draw_string(font, at + Vector2(-60.0, 60.0), ship.pilot, HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, color)
+	if ship.side == sim.leader() and sim.at_war(ship.side, sim.ships[sim.me].side):
+		_labels.draw_string(font, at + Vector2(-60.0, 76.0), "vale %s" % Ui.number(sim.captain_bounty(ship)), HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, Palette.color(&"mineral"))
 
 
 ## Frenada por una mina: arcos con púas que se cierran sobre la nave.

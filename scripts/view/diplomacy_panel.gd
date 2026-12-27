@@ -16,6 +16,7 @@ const STANCE_HELP: PackedStringArray = [
 var sim: GameSim
 var ship: ShipState
 var _due: float = 0.0
+var _lit: Button = null
 var _rows: Array[Dictionary] = []
 var _factions: Array[Dictionary] = []
 
@@ -46,7 +47,24 @@ func setup(game: GameSim) -> void:
 	list.add_child(Ui.label("Potencias neutrales", &"LabelHeading"))
 	for empire: int in range(sim.captains + 1, Rules.EMPIRES + 1):
 		_factions.append(_row(list, Catalog.RACES[(empire - 1) % Catalog.RACES.size()], Catalog.POWERS[empire], Palette.color(&"text"), &"gift_faction", empire))
+	for node: Button in list.find_children("*", "Button", true, false):
+		node.draw.connect(func() -> void:
+			if node == asked() and not node.disabled:
+				node.draw_style_box(Ui.neon(), Rect2(Vector2.ZERO, node.size)))
 	hide()
+
+
+## Botón que pide el tutorial, o `null`.
+func asked() -> Button:
+	var order: StringName = Missions.LIST[sim.mission].get("ask", &"") if sim.mission >= 0 else &""
+	match order:
+		&"gift_faction":
+			return _factions[Envoy.whom(sim) - sim.captains - 1]["gift"]
+		&"gift":
+			return _rows[Envoy.whom(sim)]["gift"]
+		&"propose":
+			return _rows[Envoy.whom(sim)]["up"]
+	return null
 
 
 ## Retrato, nombre, trato, confianza y regalo.
@@ -92,6 +110,12 @@ func _process(dt: float) -> void:
 	_due -= dt
 	if visible and _due <= 0.0:
 		refresh()
+	# También el que se apaga al cambiar de paso.
+	if visible and (asked() != null or _lit != null):
+		for node: Button in [_lit, asked()]:
+			if node != null:
+				node.queue_redraw()
+		_lit = asked()
 
 
 func refresh() -> void:
