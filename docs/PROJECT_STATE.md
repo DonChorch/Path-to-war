@@ -6,7 +6,7 @@
 - **Salas (1.8.0, 2026-12-26):** código corto, lista pública y permiso para entrar. Diseño en `LOBBYS.md`. Probado con Epic real entre dos procesos de este equipo.
 - **Metas ajustables (1.9.0, 2026-12-26):** el anfitrión cambia lo que pide cada misión, con márgenes (RULEBOOK §7b).
 - **Mejoras de 5 niveles (1.10.0, 2026-12-26):** costo creciente, festejo al subir y una marca por mejora sobre el planeta (RULEBOOK §5 y ADR-43).
-- **Música (1.12.0, 2026-12-26):** los temas no están en git hasta que ElevenLabs confirme (`MUSICA.md`): **publicada así, la versión sale muda**.
+- **Música (1.12.0, 2026-12-26):** cinco temas, cifrados en git (`musica.cifrada`, ver `MUSICA.md`).
 - **Última prueba (2026-12-26):** 156 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.

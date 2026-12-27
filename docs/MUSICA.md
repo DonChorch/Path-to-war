@@ -1,6 +1,6 @@
 # Música
 
-**Estado (2026-12-26):** pieza de prueba `music_explore` generada con permiso, escuchada por el dueño, que pidió cambios; **versión 2 aprobada**. Todas las piezas están en `build/musica_prueba/`, fuera de git. Costaron **1500 créditos** cada una. Los cuatro temas nuevos (9000 créditos) se generaron con permiso. **En el juego, sin guardar en git:** menú, sala y partida.
+**Estado (2026-12-26):** pieza de prueba `music_explore` generada con permiso, escuchada por el dueño, que pidió cambios; **versión 2 aprobada**. Todas las piezas están en `build/musica_prueba/`, fuera de git. Costaron **1500 créditos** cada una. Los cuatro temas nuevos (9000 créditos) se generaron con permiso. **En el juego, cifradas en git:** menú, sala y partida.
 
 ## Referencia
 Enlace del dueño del proyecto: un tema de 3:37 de la banda sonora de Factorio. Solo se leyeron el título y la descripción; **nadie escuchó el audio**. Los rasgos salen del conocimiento general de ese estilo:
@@ -64,14 +64,14 @@ Sin pieza de final: ya existen `victory` y `defeat`.
 - Starter es solo para uso individual, no de empresas. No exige mencionar a ElevenLabs.
 - **Prohibido con Starter:** subir la música a plataformas como Spotify y ofrecerla a terceros como biblioteca para usar en sus obras.
 
-### Sin confirmar
-- **Repositorio público.** Los términos no lo nombran. Los archivos quedarían a la vista de cualquiera; que `LICENSE` reserve todos los derechos ayuda, porque no autoriza a reutilizarlos. Para tener certeza hay que preguntar a ElevenLabs antes de subirlos.
+### Repositorio público
+Los términos no lo nombran, pero prohíben al plan Starter ofrecer los temas para que otros los descarguen (4.2, «Music Library»), y sueltos en un repositorio público podrían contar como eso. Dentro del juego no hay cláusula que lo impida. Por eso en git van cifrados. Consulta enviada a ElevenLabs el 2026-12-26, sin respuesta todavía.
 
 ## En el juego
 - `scripts/view/music.gd` reproduce `resources/music/*.mp3`. Cruza 8 segundos entre temas y del final al comienzo, y 4 para entrar en combate o callar al final. En el medio los dos quedan bajos, para que no choquen los ritmos. Sigue sonando al cambiar de pantalla.
 - Los menús hacen clic (`Sfx.tick`, desde `Ui`) con el efecto que ya existía. Los botones del HUD no: sus órdenes ya suenan.
 - Ajustes tiene un control «Música», dentro del volumen general.
-- `resources/music/` está en `.gitignore` hasta que ElevenLabs confirme. **La publicación se arma desde el repositorio: mientras siga así, la versión publicada sale sin música.** Sin los archivos, el juego funciona en silencio.
+- `resources/music/` está fuera de git. Los temas viajan en `musica.cifrada`, que solo abre `firma.clave`; `publicar.yml` los pone al armar la versión y se detiene si no puede. Tras cambiar un tema: `-s scripts/music_pack.gd -- guardar`. Sin los archivos, el juego funciona en silencio.
 - Combate empieza cuando dañan tu nave o a otra a menos de 3.000 unidades, y termina tras 15 segundos sin golpes. Después sigue el otro tema de calma.
 - Al terminar la partida se apaga y queda `victory` o `defeat`.
 - **Por escuchar:** si tapa los efectos o se pisa con `ambience`.

@@ -4,7 +4,7 @@ build/
 eos_claves.cfg
 elevenlabs_clave.cfg
 firma.clave
-# Hasta que ElevenLabs confirme que puede estar en un repositorio público.
+# Va cifrada en musica.cifrada: ver docs/MUSICA.md.
 resources/music/
 
 *.key

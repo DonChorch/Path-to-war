@@ -11,7 +11,7 @@
    powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1 -Import
    ```
 
-No hacen falta claves. Sin `eos_claves.cfg` solo deja de funcionar «Crear partida por internet»; la red local sí anda.
+No hacen falta claves. Sin `eos_claves.cfg` solo deja de funcionar «Crear partida por internet»; la red local sí anda. La música va cifrada, así que el juego suena sin ella.
 
 ## Trabajar con un asistente de IA
 - Claude Code lee `CLAUDE.md`; otros asistentes, `AGENTS.md`. Ambos llevan a las mismas reglas.
@@ -52,7 +52,7 @@ El camino es siempre `desarrollo` → `testing` → `main`. En `testing` solo en
 | Flujo | Cuándo corre | Qué hace |
 |---|---|---|
 | `pruebas.yml` | En cada pedido de cambios y en las tres ramas | Importa, unitarias, humo y partida en red con 7 procesos |
-| `publicar.yml` | Al subir una etiqueta `v*` | Pruebas, estrés, exporta el `.exe`, arma y firma el `.zip` y crea un **borrador** de publicación |
+| `publicar.yml` | Al subir una etiqueta `v*` | Pruebas, estrés, abre la música cifrada, exporta el `.exe`, arma y firma el `.zip` y crea un **borrador** de publicación |
 
 ## Publicar una versión
 Solo el dueño. **Publicar instala la versión en la PC de todos los jugadores la próxima vez que abran el juego.**
