@@ -91,7 +91,7 @@ func test_host_goals_change_the_match() -> void:
 	config.goals[Rules.Quest.NEMESIS] = -Rules.QUEST_STEPS
 	var sim := GameSim.new(MatchConfig.unpack(config.pack()))
 	eq(Secrets.goal(sim, 0, Rules.Quest.ROUTES), 2000000.0, "la meta elegida llega a la partida")
-	eq(Secrets.goal(sim, 0, Rules.Quest.DOMINION), 14.0, "75 % de los 18 habitados")
+	eq(Secrets.goal(sim, 0, Rules.Quest.DOMINION), 9.0, "75 % de los 12 habitados")
 	eq(Secrets.mark_minimum(sim), 1, "el mínimo por marcado cabe en la meta")
 	eq(MatchConfig.clean_goals(PackedInt32Array([99, -99, 0, 0, 0, 0, 0, 0, 0])).slice(0, 2), PackedInt32Array([5, -5]), "fuera de margen se recorta")
 	for bad: Variant in [null, "x", [1], PackedInt32Array([1])]:

@@ -47,7 +47,7 @@ func test_galaxy_invariants() -> void:
 			ok(p.radius >= 7 and p.radius <= 10, "radio 7-10")
 		eq(quadrants, PackedInt32Array([16, 16, 16, 16]), "16 por cuadrante")
 		eq(sectors.size(), 64, "un planeta por sector")
-		eq(empty, 32, "32 deshabitados")
+		eq(empty, 45, "45 deshabitados")
 		for i: int in 4:
 			eq(Rules.quadrant(sim.planets[i].pos), i, "base en su cuadrante")
 			eq(sim.owner_of(sim.planets[i]), i, "dueño de la base")
@@ -204,14 +204,30 @@ func test_planet_turn_numbers() -> void:
 	var sim: GameSim = game()
 	var home: PlanetState = sim.planets[0]
 	sim._planet_turn(home)
-	near(home.population, 3023.4375, "crece 1/128")
+	near(home.population, 3035.156, "crece 1/128, y la mitad más con Agricultura en 5", 0.01)
 	near(home.colonists + sim.ships[0].colonists, 48.828, "25000/512 colonos, y suben a la nave que orbita")
 	near(home.stock[Rules.Item.TORPEDO], 240.74, "reposición", 0.1)
 	home.plague = 6400.0
 	var before: float = home.population
 	sim._planet_turn(home)
 	near(home.plague, 6500.0, "la plaga crece 1/64")
-	near(home.population, before + before / 128.0 - 100.0, "y mata plaga/64", 0.1)
+	near(home.population, before + before / 128.0 * 1.5 - 100.0, "y mata plaga/64", 0.1)
+
+
+func test_powers_are_few_and_grow_fast() -> void:
+	var sim: GameSim = game()
+	var powers: Array = sim.planets.filter(func(p: PlanetState) -> bool: return p.empire > sim.captains)
+	eq(powers.size(), (64 - sim.captains) / 4, "una civilización cada cuatro planetas libres")
+	for p: PlanetState in powers:
+		ok(p.max_population() >= 4000.0, "tienen lugar para crecer")
+	var town: PlanetState = powers[0]
+	town.population = 1280.0
+	sim._planet_turn(town)
+	near(town.population, 1280.0 + 30.0 * sim.race_of(town).growth * town.fertility(), "neutral: el triple", 0.01)
+	town.standing[0] = Rules.ALIGNED
+	town.population = 1280.0
+	sim._planet_turn(town)
+	near(town.population, 1280.0 + 10.0 * sim.race_of(town).growth * town.fertility(), "con bando, lo normal", 0.01)
 
 
 func test_loans_need_collateral() -> void:

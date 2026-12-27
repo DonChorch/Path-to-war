@@ -36,6 +36,7 @@ var _upgrades: Array[Dictionary] = []
 var _gold: StyleBoxFlat
 var _offers: Array[Button] = []
 var _routes: Array[Button] = []
+var _trade_count: Label
 var _trade_note: Label
 var _fleet_art: TextureRect
 var _fleet_note: Label
@@ -191,7 +192,10 @@ func _build_trade() -> void:
 		offer.tooltip_text = "Un carguero viaja solo entre los dos planetas y te paga en cada entrega.\nCuanto más lejos y desarrollados, más paga. Los rivales pueden destruirlo."
 		box.add_child(offer)
 		_offers.append(offer)
-	box.add_child(Ui.label("Tus rutas", &"LabelHeading"))
+	_trade_count = Ui.label("", &"LabelHeading")
+	_trade_count.tooltip_text = "Puedes tener una ruta, más una por cada planeta de tu facción o afín. Hasta %d.\nCon un planeta que solo es afín, la ruta paga la mitad." % Rules.MAX_ROUTES
+	_trade_count.mouse_filter = Control.MOUSE_FILTER_STOP
+	box.add_child(_trade_count)
 	for i: int in Rules.MAX_ROUTES:
 		var route: Button = Ui.button("", func() -> void: _act(&"close_route", [_routes[i].get_meta(&"trader")], &"click"))
 		route.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -201,42 +205,44 @@ func _build_trade() -> void:
 
 
 ## Ingreso estimado por minuto, sin contar el mineral.
-static func route_rate(game: GameSim, from: PlanetState, to: PlanetState, race: RaceDef) -> int:
-	var trip: float = Rules.delta(from.pos, to.pos).length() / (Rules.TRADER_NOTCH * race.speed * Rules.SPEED_UNIT) + Rules.TRADER_STOP
-	return int(game.trade_income(from, to, 0.0, race) * 60.0 / trip)
+static func route_rate(game: GameSim, from: PlanetState, to: PlanetState, captain: ShipState) -> int:
+	var trip: float = Rules.delta(from.pos, to.pos).length() / (Rules.TRADER_NOTCH * captain.race.speed * Rules.SPEED_UNIT) + Rules.TRADER_STOP
+	return int(game.trade_income(captain, from, to, 0.0) * 60.0 / trip)
 
 
 ## Qué falta para abrir una ruta desde aquí, o cuánto cuesta.
 func _trade_reason(p: PlanetState, open: int, alone: bool) -> String:
 	if p.empire == 0:
 		return "Nadie vive aquí: funda una colonia para abrir rutas."
-	if sim.side_of(p) == Rules.NONE:
-		return "Este planeta aún no es de tu facción, aunque esté desarrollado. Su afinidad está en la pestaña Planeta: necesitas %s de ventaja sobre los demás." % Ui.number(Rules.ALIGNED)
-	if sim.side_of(p) != ship.side:
-		return "Este planeta es de otra facción: solo se abren rutas entre planetas de la tuya."
-	if open >= Rules.MAX_ROUTES:
-		return "Ya tienes %d rutas, el máximo. Cierra una de abajo para abrir otra." % open
+	if sim.side_of(p) not in [Rules.NONE, ship.side]:
+		return "Este planeta es de otra facción: solo se abren rutas entre planetas tuyos o afines."
+	if sim.route_share(p, ship.side) == 0.0:
+		return "Este planeta aún no es afín a ti, aunque esté desarrollado. Su afinidad está en la pestaña Planeta: necesitas %s de ventaja para abrir rutas a mitad de pago, y %s para que sea de tu facción." % [Ui.number(Rules.FRIENDLY), Ui.number(Rules.ALIGNED)]
+	if open >= sim.route_limit(ship.side):
+		return "Ya tienes todas las rutas que puedes. Suma otro planeta a tu facción, o cierra una de abajo." if open < Rules.MAX_ROUTES else "Ya tienes %d rutas, el máximo. Cierra una de abajo para abrir otra." % open
 	if alone:
-		return "No queda otro planeta tuyo sin ruta desde aquí."
+		return "No queda otro planeta tuyo o afín sin ruta desde aquí."
 	return "Nueva ruta: %s créditos%s" % [Ui.number(Rules.ROUTE_COST), "" if ship.credits >= Rules.ROUTE_COST else ". No te alcanza."]
 
 
 func _refresh_trade(p: PlanetState) -> void:
 	var mine: Array[ShipState] = sim.routes_of(ship.id)
 	var partners: Array[PlanetState] = []
-	if sim.side_of(p) == ship.side:
+	if sim.route_share(p, ship.side) > 0.0:
 		for other: PlanetState in sim.planets:
 			var linked: bool = mine.any(func(t: ShipState) -> bool: return (t.route_from == p.id and t.route_to == other.id) or (t.route_from == other.id and t.route_to == p.id))
-			if other.id != p.id and not linked and sim.side_of(other) == ship.side:
+			if other.id != p.id and not linked and sim.route_share(other, ship.side) > 0.0:
 				partners.append(other)
-	partners.sort_custom(func(a: PlanetState, b: PlanetState) -> bool: return route_rate(sim, p, a, ship.race) > route_rate(sim, p, b, ship.race))
+	partners.sort_custom(func(a: PlanetState, b: PlanetState) -> bool: return route_rate(sim, p, a, ship) > route_rate(sim, p, b, ship))
+	var limit: int = sim.route_limit(ship.side)
+	_trade_count.text = "Tus rutas · %d de %d" % [mine.size(), limit]
 	_trade_note.text = _trade_reason(p, mine.size(), partners.is_empty())
 	for i: int in _offers.size():
 		_offers[i].visible = i < partners.size()
 		if i < partners.size():
 			_offers[i].set_meta(&"planet", partners[i].id)
-			_offers[i].text = "%s   +%s/min" % [partners[i].title, Ui.number(route_rate(sim, p, partners[i], ship.race))]
-			_offers[i].disabled = mine.size() >= Rules.MAX_ROUTES or ship.credits < Rules.ROUTE_COST
+			_offers[i].text = ("%s   +%s/min" if minf(sim.route_share(p, ship.side), sim.route_share(partners[i], ship.side)) == 1.0 else "%s   +%s/min · afín, paga la mitad") % [partners[i].title, Ui.number(route_rate(sim, p, partners[i], ship))]
+			_offers[i].disabled = mine.size() >= limit or ship.credits < Rules.ROUTE_COST
 	for i: int in _routes.size():
 		_routes[i].visible = i < mine.size()
 		if i < mine.size():
@@ -317,7 +323,7 @@ func _effect(category: int, level: int) -> String:
 		Rules.Cat.MANUFACTURING:
 			return "La tienda repone al %d %%" % roundi(level * Rules.LEVEL * 100.0 / Rules.SCALE)
 		Rules.Cat.FARMING:
-			return "Hasta %s habitantes" % Ui.number(level * Rules.LEVEL / Rules.SCALE * Rules.MAX_POPULATION)
+			return "Hasta %s habitantes, crecen +%d %%" % [Ui.number(level * Rules.LEVEL / Rules.SCALE * Rules.MAX_POPULATION), roundi(level * Rules.FARMING_GROWTH * 100.0)]
 		Rules.Cat.DEFENSE:
 			return "%d escudo%s de planeta" % [level, "" if level == 1 else "s"]
 	return ""

@@ -87,11 +87,20 @@ const LOAN_STEP: int = 100000
 const MINE_RATE: float = 999.0
 
 const MAX_RESOURCES: float = 32767.0
-const MAX_POPULATION: float = 100000.0
+## Habitantes que admite un planeta con Agricultura al máximo, y crecimiento que suma cada nivel.
+const MAX_POPULATION: float = 20000.0
+const FARMING_GROWTH: float = 0.1
+## De cada cuántos planetas sin capitán nace uno con una civilización neutral, y su mínimo de Agricultura.
+const PLANETS_PER_POWER: int = 4
+const POWER_FARMING: int = 2
+## Cuánto más rápido crece un planeta neutral que todavía no eligió bando.
+const POWER_GROWTH: float = 3.0
 ## Habitantes que equivalen a un segundo de ruina cuando los borra una bomba de neutrones.
 const RUIN_PEOPLE_PER_SECOND: float = 2.0
 const MAX_AFFINITY: float = 20000.0
 const ALIGNED: float = 5000.0
+## Ventaja desde la que un planeta sin bando es afín: ya admite rutas.
+const FRIENDLY: float = 1000.0
 
 # Diplomacia (RULEBOOK §6b). La confianza va de MIN_TRUST a MAX_TRUST.
 const MIN_TRUST: float = -60.0
@@ -136,7 +145,11 @@ const REACT_MIN: float = 0.25
 const REACT_RECOVER: float = 0.1
 
 const ROUTE_COST: int = 10000
-const MAX_ROUTES: int = 5
+## Rutas de un capitán: estas, más una por cada planeta de su facción o afín, sin pasar del máximo.
+const BASE_ROUTES: int = 1
+const MAX_ROUTES: int = 12
+## Lo que paga una ruta si alguno de sus planetas es solo afín.
+const FRIENDLY_TRADE: float = 0.5
 const TRADER_ENERGY: float = 1500.0
 const TRADER_NOTCH: float = 4.0
 const TRADER_HOLD: float = 500.0
@@ -148,9 +161,11 @@ const TRADE_GOODS: float = 0.25
 ## Puerto y fabricación que suma cada entrega.
 const TRADE_GROWTH: float = 120.0
 const TRADER_BOUNTY: int = 12000
-## Premio por destruir a un capitán: el del bando que va primero y el del resto.
-const LEADER_BOUNTY: int = 500000
-const CAPTAIN_BOUNTY: int = 100000
+## Premio por destruir a un capitán: una base, más parte de lo que cuesta su equipo. La del bando que va primero es mayor.
+const BASE_BOUNTY: int = 20000
+const LEADER_BOUNTY: float = 0.3
+const CAPTAIN_BOUNTY: float = 0.1
+const MAX_BOUNTY: int = 500000
 
 ## Flotas: requisitos para atacar, tamaño, coste y comportamiento.
 const FLEET_MIN_LEVEL: int = 3
@@ -240,7 +255,7 @@ const QUEST_MAP: PackedFloat32Array = [0.6, 1.0, 1.25]
 ## Imperio nunca pide menos: con el doble de la población inicial o menos, no se reparte.
 const EMPIRE_FLOOR: int = 6500
 ## % de los planetas habitados, por tamaño de mapa.
-const DOMINION_SHARE: PackedInt32Array = [50, 35, 25]
+const DOMINION_SHARE: PackedInt32Array = [50, 50, 40]
 const DOMINION_HOLD: float = 180.0
 const MAGNATE_HOLD: float = 120.0
 ## Parte de los créditos que pierde al morir quien tiene la misión Magnate.

@@ -103,7 +103,7 @@ func test_prefers_the_leader() -> void:
 	sim.ships[0].pos = ai.ship.pos + Vector2(4000.0, 0.0)
 	sim.ships[2].pos = ai.ship.pos + Vector2(0.0, 8000.0)
 	eq(ai._nearest_foe(sim), 2, "caza al líder aunque esté más lejos")
-	sim.ships[2].pos = ai.ship.pos + Vector2(0.0, 12000.0)
+	sim.ships[2].pos = ai.ship.pos + Vector2(0.0, 18000.0)
 	eq(ai._nearest_foe(sim), 0, "pero no a cualquier distancia")
 	var a: PlanetState = sim.planets[0]
 	var b: PlanetState = sim.planets[2]
@@ -114,6 +114,18 @@ func test_prefers_the_leader() -> void:
 	b.visited |= 1 << ai.ship.id
 	ai.goal = CaptainAI.Goal.BOMB
 	ok(ai._cost(sim, b, 2) < ai._cost(sim, a, 2), "y bombardea antes sus planetas")
+
+
+func test_hunts_more_as_the_bounty_grows() -> void:
+	var sim: GameSim = Game.game(2)
+	var ai: CaptainAI = _brain(sim, CaptainAI.Style.MERCHANT)
+	sim.planets[2].population = 90000.0
+	sim.ships[2].worth = 100000
+	var low: float = ai._anger(sim, "hunt")
+	sim.ships[2].worth = 1000000
+	ok(low > 0.0 and ai._anger(sim, "hunt") > low * 3.0, "hasta un mercader se tienta")
+	sim.planets[ai.ship.home].population = 200000.0
+	near(ai._anger(sim, "hunt"), 0.0, "si va primero, no se caza a sí mismo")
 
 
 func test_uses_only_known_planets() -> void:

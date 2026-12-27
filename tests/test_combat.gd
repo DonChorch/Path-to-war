@@ -63,6 +63,8 @@ func test_shield_math() -> void:
 	ship.inv[Rules.Item.ENERGY_POD] = 5
 	ship.energy = 5999.0
 	ship.inv[Rules.Item.SHIELD] = 3
+	# Un golpe fuerte puede romper un módulo: con esta semilla, no.
+	sim.rng.seed = 1
 	sim.damage_ship(ship, 4000, 1)
 	near(ship.energy, 5499.0, "4000 >> 3")
 	near(ship.shield_pool, 4000.0, "la capa absorbe el daño íntegro")
@@ -89,7 +91,7 @@ func test_torpedo_hits_and_mine_arms() -> void:
 	foe.energy = 999.0
 	foe.hulls = 5
 	var credits: int = sim.ships[0].credits
-	var prize: int = sim.captain_bounty(foe.side)
+	var prize: int = sim.captain_bounty(foe)
 	sim.ships[0].inv[Rules.Item.TORPEDO] = 1
 	sim.fire(sim.ships[0], Rules.Weapon.TORPEDO, Vector2(5000.0, 100.0))
 	for i: int in 60:
@@ -366,8 +368,18 @@ func test_leader_is_worth_more() -> void:
 			elif sim.side_of(p) == 1 - side:
 				p.population = 1000.0
 		eq(sim.leader(), side, "va primero")
-		eq(sim.captain_bounty(side), 500000, "el líder")
-		eq(sim.captain_bounty(1 - side), 100000, "el resto")
+		for ship: ShipState in sim.ships:
+			ship.inv.fill(0)
+			ship.inv[Rules.Item.TORPEDO] = 500
+			ship.worth = ship.gear()
+		eq(sim.captain_bounty(sim.ships[side]), 20000, "sin equipo, solo la base; la munición no cuenta")
+		for ship: ShipState in sim.ships:
+			ship.inv[Rules.Item.SHIELD] = 4
+			ship.worth = ship.gear()
+		eq(sim.captain_bounty(sim.ships[side]), 50000, "el líder: 30 % de su equipo")
+		eq(sim.captain_bounty(sim.ships[1 - side]), 30000, "el resto: 10 %")
+		sim.ships[side].worth = 9999999
+		eq(sim.captain_bounty(sim.ships[side]), 500000, "con tope")
 
 
 func test_balance_factors() -> void:

@@ -57,6 +57,8 @@ var cargo: float = 0.0
 var colonists: int = 0
 var plague: float = 0.0
 var hulls: int = Rules.START_HULLS
+## Lo que cuesta su equipo, sin munición: fija su recompensa.
+var worth: int = 0
 var loan: int = 0
 var invested: int = 0
 
@@ -74,6 +76,15 @@ func _init() -> void:
 	inv.resize(Rules.Item.size())
 	inv[Rules.Item.SHIELD] = 1
 	charge = max_charge()
+
+
+## Precio de lo que lleva instalado: escudos, módulos y aparatos.
+func gear() -> int:
+	var sum: int = 0
+	for i: int in inv.size():
+		if Catalog.ITEMS[i].max_carry <= 5:
+			sum += inv[i] * Catalog.ITEMS[i].price
+	return sum
 
 
 func max_energy() -> int:

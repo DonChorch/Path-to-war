@@ -100,6 +100,7 @@ func _init(match_config: MatchConfig) -> void:
 		ship.race = Catalog.RACES[clampi(config.races[i], 0, Catalog.RACES.size() - 1)]
 		ship.empire = i + 1
 		ship.home = i
+		ship.worth = ship.gear()
 		ships.append(ship)
 		Galaxy.settle_home(planets[i], ship.empire, ship.side)
 		empire_standing[ship.empire * Rules.CAPTAINS + ship.side] = Rules.MAX_AFFINITY
@@ -691,15 +692,31 @@ func has_traders(side: int) -> bool:
 	return ships.any(func(s: ShipState) -> bool: return s.alive and s.side == side and s.trader_of != Rules.NONE)
 
 
-## Abre una ruta desde el planeta donde está la nave hasta otro de su bando.
+## Parte de lo que paga una ruta con este planeta: entera si es del bando, menos si solo es afín, 0 si no se puede.
+func route_share(p: PlanetState, side: int) -> float:
+	var liked: Vector2 = favourite(p)
+	if int(liked.x) != side or liked.y < Rules.FRIENDLY or stance(p, side) == Rules.Pact.ENEMY:
+		return 0.0
+	return 1.0 if liked.y >= Rules.ALIGNED else Rules.FRIENDLY_TRADE
+
+
+## Rutas que puede tener a la vez cada capitán del bando.
+func route_limit(side: int) -> int:
+	var count: int = Rules.BASE_ROUTES
+	for p: PlanetState in planets:
+		count += int(route_share(p, side) > 0.0)
+	return mini(count, Rules.MAX_ROUTES)
+
+
+## Abre una ruta desde el planeta donde está la nave hasta otro de su bando o afín.
 func open_route(ship: ShipState, to: int) -> bool:
 	var p: PlanetState = docked_planet(ship)
 	if p == null or to < 0 or to >= planets.size() or to == p.id or ship.credits < Rules.ROUTE_COST:
 		return false
-	if side_of(p) != ship.side or side_of(planets[to]) != ship.side:
+	if minf(route_share(p, ship.side), route_share(planets[to], ship.side)) == 0.0:
 		return false
 	var mine: Array[ShipState] = routes_of(ship.id)
-	if mine.size() >= Rules.MAX_ROUTES:
+	if mine.size() >= route_limit(ship.side):
 		return false
 	for other: ShipState in mine:
 		if (other.route_from == p.id and other.route_to == to) or (other.route_from == to and other.route_to == p.id):
@@ -733,11 +750,11 @@ func routes_of(captain: int) -> Array[ShipState]:
 	return found
 
 
-## Pago por entregar en `to` una carga de `tons` traída de `from`.
-func trade_income(from: PlanetState, to: PlanetState, tons: float, race: RaceDef) -> int:
+## Pago al capitán o carguero `ship` por entregar en `to` una carga de `tons` traída de `from`.
+func trade_income(ship: ShipState, from: PlanetState, to: PlanetState, tons: float) -> int:
 	var wealth: float = (from.development() + to.development()) / 2.0 / Rules.SCALE
 	var goods: float = Rules.delta(from.pos, to.pos).length() * Rules.TRADE_GOODS * wealth
-	return int((goods + tons * Rules.ore_price(to.resources) / 200.0) * race.trade)
+	return int((goods + tons * Rules.ore_price(to.resources) / 200.0) * ship.race.trade * minf(route_share(from, ship.side), route_share(to, ship.side)))
 
 
 ## Acerca (o aleja, con `amount` negativo) la afinidad de un planeta a un bando.
@@ -917,7 +934,7 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 	ship.respawn_t = Rules.RESPAWN_TIME
 	leave_orbit(ship)
 	if attacker >= 0 and attacker < captains and at_war(ships[attacker].side, ship.side):
-		var bounty: int = captain_bounty(ship.side)
+		var bounty: int = captain_bounty(ship)
 		if ship.trader_of != Rules.NONE:
 			bounty = Rules.TRADER_BOUNTY + int(ship.cargo) * 20
 		elif ship.flagship == ship.id:
@@ -1108,8 +1125,8 @@ func _tick_drone(drone: ShipState, dt: float) -> void:
 
 func _tick_trader(ship: ShipState, dt: float) -> void:
 	var to: PlanetState = planets[ship.route_to]
-	if side_of(to) != ship.side or side_of(planets[ship.route_from]) != ship.side:
-		notice.emit(ship.trader_of, "Ruta perdida: %s ya no es de tu facción" % (to.title if side_of(to) != ship.side else planets[ship.route_from].title), &"alert")
+	if minf(route_share(to, ship.side), route_share(planets[ship.route_from], ship.side)) == 0.0:
+		notice.emit(ship.trader_of, "Ruta perdida: %s ya no es de tu facción ni afín" % (to.title if route_share(to, ship.side) == 0.0 else planets[ship.route_from].title), &"alert")
 		retire(ship)
 		return
 	if ship.think_t > 0.0:
@@ -1125,7 +1142,7 @@ func _tick_trader(ship: ShipState, dt: float) -> void:
 	ship.pos = to.pos
 	ship.vel = Vector2.ZERO
 	ship.think_t = Rules.TRADER_STOP
-	var income: int = trade_income(planets[ship.route_from], to, ship.cargo, ship.race)
+	var income: int = trade_income(ship, planets[ship.route_from], to, ship.cargo)
 	to.resources = minf(to.resources + ship.cargo, Rules.MAX_RESOURCES)
 	for c: int in [Rules.Cat.PORT, Rules.Cat.MANUFACTURING]:
 		to.levels[c] = maxf(to.levels[c], minf(to.levels[c] + Rules.TRADE_GROWTH, to.world().cap(c)))
@@ -1336,6 +1353,8 @@ func _every_second() -> void:
 		_station_fires(p)
 	for i: int in captains:
 		var ship: ShipState = ships[i]
+		if ship.alive:
+			ship.worth = ship.gear()
 		if ship.alive and ship.beam_t > 0.0:
 			for p: PlanetState in planets:
 				if p.plague > 0.0 and Rules.sector(p.pos) == Rules.sector(ship.pos):
@@ -1410,7 +1429,8 @@ func _planet_turn(p: PlanetState) -> void:
 		_ask_help(p)
 		_grow(p, -maxf(p.population / 128.0, 1.0))
 	elif p.population < p.max_population():
-		_grow(p, minf(p.population / 128.0 * (race_of(p).growth if p.empire > 0 else 1.0), p.max_population() - p.population))
+		var pace: float = race_of(p).growth * p.fertility() * (Rules.POWER_GROWTH if p.empire > captains and side_of(p) == Rules.NONE else 1.0)
+		_grow(p, minf(p.population / 128.0 * pace, p.max_population() - p.population))
 	if p.empire == 0:
 		return
 	p.resources = minf(p.resources + p.level(Rules.Cat.MINING), Rules.MAX_RESOURCES)
@@ -1498,9 +1518,9 @@ func leader() -> int:
 	return found
 
 
-## Premio por destruir a un capitán de `side`.
-func captain_bounty(side: int) -> int:
-	return Rules.LEADER_BOUNTY if side == leader() else Rules.CAPTAIN_BOUNTY
+## Premio por destruir a un capitán: crece con su equipo, y más si su bando va primero.
+func captain_bounty(ship: ShipState) -> int:
+	return mini(Rules.BASE_BOUNTY + int(ship.worth * (Rules.LEADER_BOUNTY if ship.side == leader() else Rules.CAPTAIN_BOUNTY)), Rules.MAX_BOUNTY)
 
 
 func _fall(side: int) -> void:

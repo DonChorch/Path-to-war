@@ -172,7 +172,7 @@ func nuke(pos: Vector2, p: PlanetState) -> void:
 	_nukes.append({"planet": p.id, "age": 0.0, "before": p.population, "fallen": p.ruin_t > 0.0 or p.empire == 0})
 
 
-## Un planeta propio sube de nivel: destello, dos anillos y su nombre en grande. Al máximo, además una estrella dorada.
+## Un planeta propio sube de nivel: destello, dos anillos y su nombre. Al máximo, además una estrella dorada.
 func level_up(p: PlanetState, category: int, level: int) -> void:
 	var top: bool = level == p.top_level(category)
 	var color: Color = Palette.color(TINTS[category])
@@ -185,7 +185,7 @@ func level_up(p: PlanetState, category: int, level: int) -> void:
 		_sparks(p.pos, 90.0 + 35.0 * i, color if i != 1 else Palette.color(&"text"))
 	if top:
 		_rings.append({"pos": p.pos, "size": size * 1.3, "color": Palette.color(&"mineral"), "age": 0.0, "weapon": STAR, "turn": randf() * TAU, "rate": 0.6})
-	pop(p.pos, "¡%s %s!" % [Catalog.CATEGORIES[category], "MÁX" if top else str(level)], Palette.color(&"mineral") if top else color.lightened(0.25), true, StringName((Rules.Cat.keys()[category] as String).to_lower()))
+	pop(p.pos, "%s · nivel %d" % [Catalog.CATEGORIES[category], level], Palette.color(&"mineral") if top else color.lightened(0.25), true, StringName((Rules.Cat.keys()[category] as String).to_lower()))
 	leveled.emit(level, top)
 
 
@@ -395,9 +395,9 @@ func _draw_pops() -> void:
 	for note: Dictionary in _pops:
 		var at: Vector2 = _world.to_view(note["pos"]) - Vector2(0.0, 44.0 + 34.0 * float(note["age"]))
 		var color := Color(note["color"], minf(4.0 - 4.0 * float(note["age"]), 1.0))
-		var half: float = _write(theme, 0.8 if not note["big"] else (1.9 if note["icon"] == &"" else 1.15), at, note["text"], color)
+		var half: float = _write(theme, 0.8 if not note["big"] else (1.9 if note["icon"] == &"" else 0.7), at, note["text"], color)
 		if note["icon"] != &"":
-			_text.draw_texture_rect(Ui.icon(note["icon"]), Rect2(at + (Vector2(-half - 36.0, -23.0) if note["big"] else Vector2(-half - 23.0, -15.0)), Vector2.ONE * (28.0 if note["big"] else 18.0)), false, color)
+			_text.draw_texture_rect(Ui.icon(note["icon"]), Rect2(at + (Vector2(-half - 28.0, -17.0) if note["big"] else Vector2(-half - 23.0, -15.0)), Vector2.ONE * (21.0 if note["big"] else 18.0)), false, color)
 	var told: Array[int] = []
 	for hit: Dictionary in _nukes:
 		var p: PlanetState = _world.sim.planets[hit["planet"]]

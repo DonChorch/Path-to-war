@@ -117,6 +117,31 @@ func test_route_rules() -> void:
 	eq(sim.routes_of(0).size(), 0, "sin rutas")
 
 
+func test_routes_follow_planets_and_affinity() -> void:
+	var sim: GameSim = _empire()
+	var ship: ShipState = sim.ships[0]
+	var town: PlanetState = sim.planets[41]
+	eq(sim.route_limit(0), 3, "una, más dos planetas propios")
+	Galaxy.settle_home(town, 9, 0)
+	var whole: int = sim.trade_income(ship, sim.planets[0], town, 0.0)
+	eq(sim.route_limit(0), 4, "otro planeta, otra ruta")
+	town.standing[0] = 999.0
+	eq(sim.route_limit(0), 3, "un poco de afinidad no alcanza")
+	ok(not sim.open_route(ship, 41), "ni abre rutas")
+	town.standing[0] = 1000.0
+	eq(sim.side_of(town), Rules.NONE, "afín, sin ser de la facción")
+	eq(sim.route_limit(0), 4, "también suma")
+	near(sim.trade_income(ship, sim.planets[0], town, 0.0), whole / 2.0, "y paga la mitad", 1.0)
+	ship.credits = 100000
+	ok(sim.open_route(ship, 41), "se abre")
+	town.standing[0] = 0.0
+	sim._tick_trader(sim.routes_of(0)[0], 0.05)
+	eq(sim.routes_of(0).size(), 0, "y se pierde con la afinidad")
+	for i: int in range(20, 40):
+		Galaxy.settle_home(sim.planets[i], 1, 0)
+	eq(sim.route_limit(0), Rules.MAX_ROUTES, "con tope")
+
+
 func test_trader_pays_and_develops() -> void:
 	var sim: GameSim = _empire()
 	var ship: ShipState = sim.ships[0]
@@ -126,7 +151,7 @@ func test_trader_pays_and_develops() -> void:
 	sim.planets[0].resources = 10000.0
 	sim.open_route(ship, 40)
 	near(sim.planets[0].resources, 9500.0, "carga 500 t")
-	var income: int = sim.trade_income(sim.planets[0], far, 500.0, ship.race)
+	var income: int = sim.trade_income(ship, sim.planets[0], far, 500.0)
 	ok(income > 5000, "la carga vale")
 	var paid: Array[int] = []
 	sim.trade_done.connect(func(_id: int, _planet: int, amount: int) -> void: paid.append(amount))

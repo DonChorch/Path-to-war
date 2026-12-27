@@ -221,7 +221,7 @@ func _draw_gauges(center: Vector2) -> void:
 	_tag(Vector2(x, 106.0), &"hull", str(ship.hulls), Palette.color(&"text"))
 	var income: int = 0
 	for trader: ShipState in sim.routes_of(sim.me):
-		income += OrbitPanel.route_rate(sim, sim.planets[trader.route_from], sim.planets[trader.route_to], ship.race)
+		income += OrbitPanel.route_rate(sim, sim.planets[trader.route_from], sim.planets[trader.route_to], ship)
 	# Las dos últimas filas solo existen si hay algo que mostrar.
 	_resource_zones[4].visible = income > 0
 	_resource_zones[5].visible = ship.loan > 0
@@ -293,7 +293,7 @@ func _draw_score() -> void:
 			_icon(DiplomacyPanel.ICONS[pact], at + Vector2(-12.0, 17.0), 13.0, Palette.color(DiplomacyPanel.COLORS[pact]))
 		_text(at + Vector2(46.0, 5.0), str(captain.hulls + 1), tint, HORIZONTAL_ALIGNMENT_LEFT, true)
 		if captain.side == first and (captain.side == ship.side or sim.at_war(ship.side, first)):
-			_text(at + Vector2(-2.0, 23.0), "vale %s" % Ui.number(sim.captain_bounty(first)), Palette.color(&"mineral"), HORIZONTAL_ALIGNMENT_LEFT, true)
+			_text(at + Vector2(-2.0, 23.0), "vale %s" % Ui.number(sim.captain_bounty(captain)), Palette.color(&"mineral"), HORIZONTAL_ALIGNMENT_LEFT, true)
 
 
 ## La esfera más avanzada, arriba y en rojo, aunque el pad esté cerrado.

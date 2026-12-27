@@ -36,6 +36,10 @@ const LATE_FULL: float = 1200.0
 const LATE_ANGER: float = 0.15
 ## El que va primero cuenta como si estuviera a esta fracción de la distancia.
 const LEADER_LURE: float = 0.4
+## Y su capitán, a esta. Con la recompensa en su tope, la caza llega a esta probabilidad y dura estos segundos.
+const BOUNTY_LURE: float = 0.25
+const BOUNTY_ANGER: float = 0.6
+const BOUNTY_TIME: float = 120.0
 const HOPELESS: float = 1e18
 ## Distancia que descuenta, como mucho, por el mineral de un planeta conocido. A uno sin explorar se la suma: ir a ciegas termina en mundos enemigos.
 const ORE_WORTH: float = 4000.0
@@ -137,7 +141,18 @@ func _choose(sim: GameSim) -> void:
 ## Probabilidad de buscar pelea: la de su carácter, o la del final de partida si es mayor.
 func _anger(sim: GameSim, trait_name: String) -> float:
 	var called: bool = _quest(sim) == Rules.Quest.SCOURGE if trait_name == "bomb" else _quest(sim) in [Rules.Quest.HUNTER, Rules.Quest.NEMESIS]
-	return maxf(maxf(float(TRAITS[style][trait_name]), QUEST_ANGER * float(called)), LATE_ANGER * clampf(inverse_lerp(LATE_START, LATE_FULL, sim.time), 0.0, 1.0))
+	var greed: float = _bounty(sim) * BOUNTY_ANGER / Rules.MAX_BOUNTY if trait_name == "hunt" else 0.0
+	return maxf(maxf(maxf(float(TRAITS[style][trait_name]), QUEST_ANGER * float(called)), LATE_ANGER * clampf(inverse_lerp(LATE_START, LATE_FULL, sim.time), 0.0, 1.0)), greed)
+
+
+## La recompensa más alta que puede cobrar por un capitán del bando que va primero.
+func _bounty(sim: GameSim) -> int:
+	var first: int = sim.leader()
+	var best: int = 0
+	for i: int in sim.captains:
+		if sim.ships[i].side == first and sim.ships[i].alive and sim.at_war(first, ship.side):
+			best = maxi(best, sim.captain_bounty(sim.ships[i]))
+	return best
 
 
 func _quest(sim: GameSim) -> int:
@@ -233,6 +248,8 @@ func _go(sim: GameSim, new_goal: Goal) -> bool:
 			_rest(sim)
 			return false
 		_hunt(prey)
+		if prey < sim.captains and sim.ships[prey].side == sim.leader():
+			_clock = BOUNTY_TIME
 		return true
 	target = Rules.NONE
 	var best: float = HOPELESS
@@ -330,8 +347,8 @@ func _arrive(sim: GameSim, p: PlanetState) -> void:
 			sim.colonize(ship, ship.colonists)
 	# En cualquier parada aprovecha para vender y abrir una ruta.
 	sim.sell_ore(ship)
-	var routes: int = Rules.MAX_ROUTES if _quest(sim) == Rules.Quest.ROUTES else int(TRAITS[style]["routes"])
-	if ship.credits >= Rules.ROUTE_COST * 3 and sim.side_of(p) == ship.side and sim.routes_of(ship.id).size() < routes:
+	var routes: int = sim.route_limit(ship.side) if _quest(sim) == Rules.Quest.ROUTES else int(TRAITS[style]["routes"])
+	if ship.credits >= Rules.ROUTE_COST * 3 and sim.route_share(p, ship.side) > 0.0 and sim.routes_of(ship.id).size() < routes:
 		_open_route(sim, p)
 	var chance: float = 1.0 if _quest(sim) == Rules.Quest.ADMIRAL else (0.0 if _saving(sim) else float(TRAITS[style]["fleet"]))
 	if sim.time >= PEACE[sim.config.difficulty] and sim.fleet_ready(ship) and ship.credits >= sim.fleet_cost(p) * 1.5 and sim.rng.randf() < chance:
@@ -363,8 +380,8 @@ func _open_route(sim: GameSim, p: PlanetState) -> void:
 	var best: int = 0
 	var partner: int = Rules.NONE
 	for other: PlanetState in sim.planets:
-		if other.id != p.id and sim.side_of(other) == ship.side:
-			var income: int = sim.trade_income(p, other, 0.0, ship.race)
+		if other.id != p.id:
+			var income: int = sim.trade_income(ship, p, other, 0.0)
 			if income > best:
 				best = income
 				partner = other.id
@@ -406,7 +423,7 @@ func _nearest_foe(sim: GameSim) -> int:
 	# También asalta cargueros.
 	for i: int in sim.ships.size():
 		var foe: ShipState = sim.ships[i]
-		var distance: float = Rules.delta(ship.pos, foe.pos).length() * (LEADER_LURE if foe.side == first else 1.0)
+		var distance: float = Rules.delta(ship.pos, foe.pos).length() * (1.0 if foe.side != first else (BOUNTY_LURE if i < sim.captains else LEADER_LURE))
 		if _quest(sim) == Rules.Quest.NEMESIS and i in [sim.marks[ship.side * 2], sim.marks[ship.side * 2 + 1]]:
 			distance *= MARK_LURE
 		var builder: bool = foe.mission == Rules.Mission.BUILD and foe.flagship == i
@@ -424,6 +441,8 @@ func _fight(sim: GameSim, dt: float) -> void:
 		_rest(sim)
 		return
 	ship.steer_to(prey.pos, STANDOFF)
+	# Lo alcanza con el impulso, sin quedarse sin carga para pelear.
+	ship.boost = ship.charge > ship.max_charge() * (BOOST_KEEP if ship.burning else BOOST_START) and Rules.delta(ship.pos, prey.pos).length() > Rules.SECTOR
 	if Rules.sector(prey.pos) != Rules.sector(ship.pos) or Rules.delta(ship.pos, prey.pos).length() > Rules.AIM_RANGE:
 		return
 	# Ritmos del original por segundo: láser 6, torpedo 3 y mina 1 de cada 64 pasos.

@@ -1,6 +1,17 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.13.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Rutas según tu imperio:** puedes tener una ruta, más una por cada planeta de tu facción o afín, hasta 12. Un planeta es afín desde 1.000 de ventaja; sus rutas pagan la mitad hasta que se une a ti.
+- **Agricultura que se nota:** cada nivel admite 4.000 habitantes más y los hace crecer un 10 % más rápido. Al máximo son 20.000, y ahora se alcanzan. Antes prometía 100.000 y nadie llegaba.
+- **Menos civilizaciones neutrales:** nace habitado uno de cada cuatro planetas libres; antes, casi la mitad. Mientras son neutrales, crecen el triple de rápido y cuesta más vaciarlos.
+- **Recompensa gradual:** destruir a un capitán paga 20.000 créditos más una parte de lo que cuesta su equipo: 30 % si va primero, 10 % si no. El tope es 500.000.
+- **Cacería:** cuanto más vale el líder, más rivales salen a buscarlo, y usan el impulso para alcanzarlo.
+- **Dominio:** pide el 50 % de los planetas habitados en el mapa mediano y el 40 % en el grande, porque ahora hay menos.
+- **Avisos de mejora:** más sobrios.
+
 ## 1.12.0
 - **Música:** cinco temas para el menú, la sala, la partida y el combate. Tiene su propio volumen en *Ajustes*.
 - **Menús con sonido:** botones, listas y controles hacen clic al elegir.

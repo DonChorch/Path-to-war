@@ -25,7 +25,7 @@ const CATEGORY_HELP: PackedStringArray = [
 	"El planeta paga más tributo, una vez por minuto.",
 	"Recarga más energía a las naves de tu facción que orbitan.",
 	"La tienda repone sus artículos más rápido.",
-	"Admite más población: más impuestos y más puntos.",
+	"Admite más población y la hace crecer más rápido:\nmás tributo y más puntos.",
 	"El planeta levanta más escudos, si tiene capas en su tienda,\ny su flota lleva más escoltas.",
 ]
 ## Orden estable: el índice es `PlanetState.kind`. El 0 es el de todas las bases.

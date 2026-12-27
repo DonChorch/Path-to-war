@@ -426,7 +426,7 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		var px: int = ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim")
 		draw_string(font, at + Vector2(-60.0, 60.0), ship.pilot, HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, color)
 		if ship.side == sim.leader() and sim.at_war(ship.side, sim.ships[sim.me].side):
-			draw_string(font, at + Vector2(-60.0, 76.0), "vale %s" % Ui.number(sim.captain_bounty(ship.side)), HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, Palette.color(&"mineral"))
+			draw_string(font, at + Vector2(-60.0, 76.0), "vale %s" % Ui.number(sim.captain_bounty(ship)), HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, Palette.color(&"mineral"))
 	if ship.id == sim.me and ship.detector() > 0.0:
 		_draw_scan(at, ship.detector() / UNITS)
 	if ship.scream:

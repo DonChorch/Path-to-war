@@ -82,6 +82,7 @@ static func thaw(data: Dictionary) -> GameSim:
 		var ship := ShipState.new()
 		(pair[1] as Dictionary).get_or_add("burning", false)
 		(pair[1] as Dictionary).get_or_add("slow_t", 0.0)
+		(pair[1] as Dictionary).get_or_add("worth", 0)
 		good = good and _fill(ship, pair[1]) and pair[0] >= 0 and pair[0] < Catalog.RACES.size()
 		if not good:
 			return null

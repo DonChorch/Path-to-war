@@ -90,13 +90,13 @@ Cada par de bandos tiene un trato. Se empieza en guerra.
 - Normal conserva equipo especial y la mitad del resto; difícil lo pierde todo.
 - Cae la facción sin capitanes o sin planetas afines; sus planetas quedan disponibles. La partida termina si no queda ninguna persona en pie, queda una sola facción o las dos últimas son aliadas. Con límite de tiempo gana la mayor puntuación.
 - Puntuación = Σ población + Σ desarrollo/4 + 2.000 por planeta afín.
-- Recompensa por destruir a un capitán: 500.000 si su facción va primera en puntuación, 100.000 si no. Se cobra por cada nave perdida.
+- Recompensa por destruir a un capitán (M, ADR-44): 20.000 más el 30 % de lo que cuesta su equipo si su facción va primera en puntuación, o el 10 % si no. Tope 500.000. Cuentan escudos, módulos y aparatos; no la munición. Se cobra por cada nave perdida.
 - También gana quien cumple su misión secreta (§7b) o retiene una Esfera de Dyson (§7c).
 
 ## 7b. Misiones secretas (M, ADR-37)
 Diseño y mediciones en `VICTORIA.md`; cantidades en `rules.gd` (`QUEST_*`).
 - Dos al azar por bando, distintas y posibles; elige el capitán que lo encabeza. A los 30 s queda la primera.
-- Dominio: 50, 35 o 25 % de los planetas habitados según el mapa (recomendado), durante 3 min. Magnate: créditos de un solo capitán, durante 2 min; al morir pierde un cuarto, solo quien tiene esa misión.
+- Dominio: 50, 50 o 40 % de los planetas habitados según el mapa (recomendado), durante 3 min. Magnate: créditos de un solo capitán, durante 2 min; al morir pierde un cuarto, solo quien tiene esa misión.
 - Las demás se cumplen al llegar a la cantidad. En alianza, esas cantidades se multiplican por los capitanes del bando.
 - Némesis pide un mínimo a cada marcado. Un marcado eliminado lo da por cumplido; si caen los dos, toca otro rival.
 - Al 75 %, un aviso sin nombre para todos, una vez por bando.
@@ -142,7 +142,8 @@ Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); conte
 M (ADR-34), igual para las tres:
 - Caza y bombardea solo con 10 torpedos, 4 escudos y 3 módulos de energía. Contestar un ataque no lo exige.
 - Entre los minutos 10 y 20, la probabilidad de cazar y la de bombardear suben hasta 15 % si la de su carácter es menor.
-- Al elegir a quién cazar o bombardear, lo que es del bando que va primero cuenta como si estuviera al 40 % de su distancia.
+- Al elegir a quién cazar o bombardear, lo que es del bando que va primero cuenta como si estuviera al 40 % de su distancia; su capitán, al 25 %.
+- Mientras haya guerra con el que va primero, la probabilidad de cazar es al menos `0,6 · recompensa / 500.000`. Lo persigue 2 minutos en vez de 1. Toda caza usa el impulso si la presa está a más de un sector.
 
 | Dificultad | Pausa | Error de puntería | Paz inicial | Barrera |
 |---|---|---|---|---|
@@ -163,12 +164,15 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 | Oolu | influencia +40 %, crecimiento +50 % | daño recibido +15 % |
 
 ## 8c. Rutas comerciales (M, ADR-13)
-- Se abren en órbita, entre dos planetas de tu facción: 10.000 créditos, máximo 5 por capitán, sin repetir pareja.
+- Se abren en órbita, entre dos planetas de tu facción o afines: 10.000 créditos, sin repetir pareja.
+- Un planeta es afín si no tiene facción, te prefiere con 1.000 de ventaja o más y su potencia no es tu enemiga.
+- Máximo por capitán: 1, más 1 por cada planeta de su facción o afín, hasta 12. Perder un planeta no cierra las rutas de los demás, pero no se abren nuevas por encima del máximo.
+- Con un planeta que solo es afín, la ruta paga la mitad. Si se une a tu facción, paga entera desde la entrega siguiente.
 - El carguero va y viene a 4 puntos de velocidad y para 3 s en cada extremo.
 - Pago por entrega = `(distancia · 0,25 · desarrollo medio + toneladas · precio/200) · raza`.
 - Lleva hasta 500 t desde el planeta con más mineral; deja al menos 2.000.
 - Cada entrega suma 120 a Puerto y Fabricación del destino.
-- Energía 1.500, sin escudos. Quien lo destruye cobra 12.000 + 20 por tonelada. La ruta se pierde si uno de los planetas deja la facción.
+- Energía 1.500, sin escudos. Quien lo destruye cobra 12.000 + 20 por tonelada. La ruta se pierde si uno de los planetas deja de ser de la facción o afín.
 
 ## 8d. Flotas de los planetas (M, ADR-20)
 - **Defensa:** todo planeta con facción lanza solo su flota contra la nave enemiga que lo daña. Es gratis.
@@ -195,7 +199,9 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 - Estación orbital: nivel 1, 2 y 3 al 33, 66 y 99 % de desarrollo, de la raza que habita el planeta. Todos los mundos llegan al nivel 2; al 3, solo los templados y las bases.
   - Refugio: a una nave de su bando que orbita con escudos activos, el daño le llega dividido por 1,5 × nivel (1,5, 3 o 4,5), tanto al casco como a la capa.
   - Defensa: láser de 250 de potencia a 5.000 unidades cada 3, 2 o 1 segundos, al hostil más cercano. Cuentan los capitanes que ya orbitaron el planeta, cualquiera cerca mientras lo están atacando, y las flotas que vienen por él. No ve el sigilo. No tiene energía propia: baja de nivel si el bombardeo baja el desarrollo.
-- Ni la inversión ni las rutas pasan del tope. La agricultura limita la población.
+- Ni la inversión ni las rutas pasan del tope.
+- Población (M, ADR-44): cada nivel de Agricultura admite 4.000 habitantes y suma 10 % al crecimiento de 1/128 por turno. Una base llega a sus 20.000 hacia el minuto 28.
+- Civilizaciones neutrales (M, ADR-44): una cada 4 planetas sin capitán, con Agricultura en nivel 2 (o el tope de su mundo). Crecen el triple mientras no tienen facción.
 - Consecuencia: solo templados y supertierras pueden lanzar ataques, y solo un templado llega a fabricar neutrones y plaga (97 % de desarrollo).
 
 ## 8f. Asteroides y naves mineras (M, ADR-25)
@@ -271,3 +277,4 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 - **ADR-41 (2026-12-26) La IA explora.** A pedido: conocía todo el mapa desde el inicio. En 36 partidas entre bots de 40 min, contra la versión anterior: 22 % menos riqueza al minuto 3, 14 % menos al 5 y 15 % menos al 10; al 15 ya no hay diferencia. Las terminadas antes del minuto 20 no cambian (24), pero más por eliminación (13 contra 7). Contar los planetas sin explorar como si tuvieran mineral las acortaba de 17 a 12 min. No cambia mensajes ni el vuelo: no sube `Net.VERSION`.
 - **ADR-42 (2026-12-26) Metas ajustables.** A pedido. Márgenes estimados con 90 partidas entre bots de la 1.7.3 (79 llegaron a 10 min, 56 a 20 y 18 a 40) y puestos por encima de lo típico, porque una persona rinde más. A 40 min los datos son pocos y solo de los que sobrevivieron. El mapa cambia el mineral, los créditos y la población; en las rutas no se vio efecto, ni un efecto claro de la cantidad de rivales en el dinero. Magnate e Imperio suben a 40 min: la mitad de los bots en pie ya los cumplía. Entra en `Net.VERSION` 18.
 - **ADR-43 (2026-12-26) Mejoras de 5 niveles.** A pedido: 20 niveles daban poco cada uno y no se notaban. Reemplaza el reparto de ADR-40. El costo sube por nivel pero suma lo mismo (30.000). Los topes de los mundos se redondean a niveles enteros. Un indeciso nace con nivel 0 o 1 en cada mejora (6 de cada 10 veces, 1). El margen de un cuarto evita que un rasguño apague un nivel. Dos tandas de 40 partidas entre bots de hasta 40 min, contra la 1.9.0: duran más (mediana de 18,7 min contra 13,9) y los Mercaderes siguen ganando la mitad (20 y 20); Corsarios 10 contra 14, Colonos 10 contra 6. Son pocas partidas para afirmar más que eso. Entra en `Net.VERSION` 19.
+- **ADR-44 (2026-12-26) Rutas, población, neutrales y recompensa.** A pedido. Las rutas crecen con el imperio y la afinidad ya da algo antes de ganar el planeta. Agricultura prometía 100.000 habitantes, pero una base tenía 12.000 al minuto 30: el tope baja a uno que se alcanza y cada nivel acelera el crecimiento. Hay la mitad o menos de civilizaciones neutrales, porque ganar una temprano daba población y flota de regalo; por eso Dominio pide más % en los mapas mediano y grande. Reemplaza los montos de ADR-32: 500.000 de entrada rompían la economía, y ahora el premio sigue al equipo. 24 partidas entre bots de hasta 40 min, antes y después: el líder cayó ante otro capitán 50 y 87 veces, la duración mediana fue 16,1 y 16,7 min, y los Mercaderes ganaron 13 y 13. El máximo de 12 rutas cuida el cupo de `MAX_SHIPS`. `Net.VERSION` 20.

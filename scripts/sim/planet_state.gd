@@ -94,6 +94,11 @@ func max_population() -> float:
 	return level(Rules.Cat.FARMING) * Rules.LEVEL / Rules.SCALE * Rules.MAX_POPULATION
 
 
+## Cuántas veces más rápido crece su población por Agricultura.
+func fertility() -> float:
+	return 1.0 + Rules.FARMING_GROWTH * level(Rules.Cat.FARMING)
+
+
 ## Energía que da el puerto a una nave amiga.
 func fuel() -> float:
 	return level(Rules.Cat.PORT) * Rules.PORT_ENERGY

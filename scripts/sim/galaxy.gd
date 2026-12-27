@@ -40,11 +40,12 @@ static func generate(rng: RandomNumberGenerator, captains: int, map_size: int) -
 		planets[far].pos = swapped
 	for i: int in range(captains, count):
 		planets[i].kind = _kind(rng)
-	for i: int in range(captains, count / 2):
+	for i: int in range(captains, captains + (count - captains) / Rules.PLANETS_PER_POWER):
 		planets[i].empire = rng.randi_range(captains + 1, Rules.EMPIRES)
 		planets[i].population = rng.randi_range(1000, 2999)
 		for c: int in planets[i].levels.size():
 			planets[i].levels[c] = Rules.LEVEL if rng.randi_range(0, 7499) >= 3000 else 0.0
+		planets[i].levels[Rules.Cat.FARMING] = mini(Rules.POWER_FARMING, planets[i].top_level(Rules.Cat.FARMING)) * Rules.LEVEL
 	return planets
 
 

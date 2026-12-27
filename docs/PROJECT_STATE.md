@@ -7,12 +7,14 @@
 - **Metas ajustables (1.9.0, 2026-12-26):** el anfitrión cambia lo que pide cada misión, con márgenes (RULEBOOK §7b).
 - **Mejoras de 5 niveles (1.10.0, 2026-12-26):** costo creciente, festejo al subir y una marca por mejora sobre el planeta (RULEBOOK §5 y ADR-43).
 - **Música (1.12.0, 2026-12-26):** cinco temas, cifrados en git (`musica.cifrada`, ver `MUSICA.md`).
-- **Última prueba (2026-12-26):** 156 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Rutas, población, neutrales y recompensa (1.13.0, 2026-12-26):** ver RULEBOOK §7, §8, §8c, §8e y ADR-44.
+- **Última prueba (2026-12-26):** 159 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
 ## Sin comprobar
 - Máximos de las metas de las misiones: salen de partidas entre bots, y a 40 minutos hubo pocas.
+- 1.13.0 con una persona jugando: presión de los rivales sobre el líder, ingreso con más de 5 rutas (los bots abren 5 como mucho) y Rey de las rutas con ellas.
 - Mejoras de 5 niveles: ritmo y sonido del festejo con una persona jugando.
 - Salas públicas entre dos casas: demora con el relé de Epic. Conviene antes de publicar la 1.8.0.
 - Volver a una partida pública tras cerrar el juego: usa la invitación guardada y el relé solo lo fuerza el anfitrión.
