@@ -1,11 +1,13 @@
 class_name OrbitPanel
 extends PanelContainer
-## Comercio y mejoras en órbita. Lateral: no tapa el combate.
+## Comercio y mejoras en órbita. Lateral y angosto: no tapa el combate. Lo explicado va al pasar el ratón.
 
 signal wanted(name: StringName, args: Array, sound: StringName)
 signal left
 
 const REFRESH: float = 0.2
+## Alto máximo de una pestaña; si no entra, se desplaza.
+const MOST: float = 420.0
 ## Planetas que se ofrecen para mandar una flota de construcción.
 const YARDS: int = 5
 ## Título e ícono de cada pestaña; solo la abierta, o la que pide la misión, muestra el título.
@@ -31,6 +33,7 @@ var _borrow: Button
 var _repay: Button
 var _tabs: TabContainer
 var _shop: Array[Dictionary] = []
+var _tiles: Array[Button] = []
 var _upgrades: Array[Dictionary] = []
 ## Relleno de las casillas de una mejora completa.
 var _gold: StyleBoxFlat
@@ -38,7 +41,6 @@ var _offers: Array[Button] = []
 var _routes: Array[Button] = []
 var _trade_count: Label
 var _trade_note: Label
-var _fleet_art: TextureRect
 var _fleet_note: Label
 var _targets: Array[Button] = []
 var _raids: Array[Button] = []
@@ -51,13 +53,19 @@ var _yards: Array[Button] = []
 func setup(game: GameSim) -> void:
 	sim = game
 	ship = sim.ships[sim.me]
-	custom_minimum_size = Vector2(392.0, 0.0)
+	custom_minimum_size = Vector2(324.0, 0.0)
 	var column := VBoxContainer.new()
 	add_child(column)
-	_title = Ui.label("", &"LabelHeading")
-	column.add_child(_title)
+	var head := HBoxContainer.new()
+	column.add_child(head)
+	_title = Ui.label("")
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_title)
+	var leave: Button = Ui.button("Partir (E)", func() -> void: left.emit())
+	_slim(leave, 10.0, 4.0)
+	head.add_child(leave)
 	_tabs = TabContainer.new()
-	_tabs.custom_minimum_size.y = 374.0
+	_tabs.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
 	column.add_child(_tabs)
 	_build_planet()
 	_build_upgrades()
@@ -69,7 +77,6 @@ func setup(game: GameSim) -> void:
 		_tabs.set_tab_icon(i, Ui.icon(TABS[i][1]))
 		_tabs.set_tab_tooltip(i, TABS[i][0])
 	_tabs.tab_changed.connect(func(_i: int) -> void: _name_tabs())
-	column.add_child(Ui.button("Partir (E)", func() -> void: left.emit()))
 	hide()
 
 
@@ -81,12 +88,30 @@ func _page(name_: String) -> VBoxContainer:
 	_tabs.add_child(scroll)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
-		margin.add_theme_constant_override(side, 10)
+	margin.add_theme_constant_override(&"margin_top", 10)
 	scroll.add_child(margin)
 	var box := VBoxContainer.new()
 	margin.add_child(box)
 	return box
+
+
+## Menos aire que en los menús: aquí manda el lugar.
+func _slim(node: Button, side: float, high: float) -> void:
+	for state: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
+		var look: StyleBox = ThemeDB.get_project_theme().get_stylebox(state, &"Button").duplicate()
+		look.content_margin_left = side
+		look.content_margin_right = side
+		look.content_margin_top = high
+		look.content_margin_bottom = high
+		node.add_theme_stylebox_override(state, look)
+
+
+## Botón de una lista: ocupa un renglón y corta el texto que no entra.
+func _listed(node: Button) -> Button:
+	node.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	node.clip_text = true
+	_slim(node, 8.0, 3.0)
+	return node
 
 
 func _name_tabs() -> void:
@@ -97,7 +122,7 @@ func _name_tabs() -> void:
 ## Dato con ícono; `help` lo explica al pasar el ratón.
 func _fact(box: Container, name_: StringName, help: String, color: StringName = &"text") -> void:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.x = 112.0
+	row.custom_minimum_size.x = 136.0
 	row.tooltip_text = help
 	row.add_child(Ui.picture(name_, 18.0, color))
 	_values[name_] = Ui.label("")
@@ -112,15 +137,13 @@ func _build_planet() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override(&"separation", 12)
 	box.add_child(top)
-	_face = Ui.portrait(96.0)
+	_face = Ui.portrait(44.0)
 	top.add_child(_face)
-	var words := VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(words)
-	words.add_child(_facts)
+	_facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_facts)
 	var grid := GridContainer.new()
 	grid.columns = 2
-	words.add_child(grid)
+	box.add_child(grid)
 	_fact(grid, &"ore", "Mineral del planeta, en toneladas.\nCuanto menos tiene, mejor paga.", &"mineral")
 	_fact(grid, &"city", "Habitantes. Pagan impuestos y dan puntos.")
 	_fact(grid, &"affinity", "Ventaja de tu afinidad sobre la del rival más querido.\nCon %s de ventaja, el planeta se une a ti." % Ui.number(Rules.ALIGNED), &"alert")
@@ -144,6 +167,7 @@ func _build_planet() -> void:
 	_borrow.tooltip_text = "Créditos al instante y sin interés, hasta cubrir lo que ya invertiste.\nMientras debas no puedes mejorar planetas."
 	_repay.tooltip_text = "Al saldar la deuda puedes volver a mejorar planetas."
 	for node: Button in [_mine, _sell, _settle, _borrow, _repay]:
+		_slim(node, 10.0, 4.0)
 		box.add_child(node)
 
 
@@ -155,15 +179,15 @@ func _build_upgrades() -> void:
 		var head := HBoxContainer.new()
 		head.add_child(Ui.picture(StringName((Rules.Cat.keys()[c] as String).to_lower()), 22.0, &"player"))
 		var name_: Label = Ui.label(Catalog.CATEGORIES[c])
-		var effect: Label = Ui.label("", &"LabelDim")
 		var words := VBoxContainer.new()
-		words.add_theme_constant_override(&"separation", -2)
+		words.add_theme_constant_override(&"separation", 3)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.add_child(name_)
-		words.add_child(effect)
 		head.add_child(words)
 		var buy: Button = Ui.button("", func() -> void: _act(&"invest", [c], &"coin"))
-		buy.custom_minimum_size.x = 132.0
+		buy.custom_minimum_size.x = 104.0
+		buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_slim(buy, 6.0, 4.0)
 		head.add_child(buy)
 		box.add_child(head)
 		# Una casilla por nivel; las dañadas quedan a medio llenar.
@@ -177,8 +201,8 @@ func _build_upgrades() -> void:
 			cell.custom_minimum_size.y = 6.0
 			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cells.add_child(cell)
-		box.add_child(cells)
-		_upgrades.append({"name": name_, "cells": cells, "buy": buy, "head": head, "effect": effect})
+		words.add_child(cells)
+		_upgrades.append({"name": name_, "cells": cells, "buy": buy, "head": head})
 
 
 func _build_trade() -> void:
@@ -188,7 +212,7 @@ func _build_trade() -> void:
 	box.add_child(_trade_note)
 	for i: int in 6:
 		var offer: Button = Ui.icon_button(&"routes", "", "", func() -> void: _act(&"open_route", [_offers[i].get_meta(&"planet")], &"coin"))
-		offer.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_listed(offer)
 		offer.tooltip_text = "Un carguero viaja solo entre los dos planetas y te paga en cada entrega.\nCuanto más lejos y desarrollados, más paga. Los rivales pueden destruirlo."
 		box.add_child(offer)
 		_offers.append(offer)
@@ -198,7 +222,7 @@ func _build_trade() -> void:
 	box.add_child(_trade_count)
 	for i: int in Rules.MAX_ROUTES:
 		var route: Button = Ui.button("", func() -> void: _act(&"close_route", [_routes[i].get_meta(&"trader")], &"click"))
-		route.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_listed(route)
 		route.tooltip_text = "Pulsa para cerrar la ruta"
 		box.add_child(route)
 		_routes.append(route)
@@ -241,7 +265,7 @@ func _refresh_trade(p: PlanetState) -> void:
 		_offers[i].visible = i < partners.size()
 		if i < partners.size():
 			_offers[i].set_meta(&"planet", partners[i].id)
-			_offers[i].text = ("%s   +%s/min" if minf(sim.route_share(p, ship.side), sim.route_share(partners[i], ship.side)) == 1.0 else "%s   +%s/min · afín, paga la mitad") % [partners[i].title, Ui.number(route_rate(sim, p, partners[i], ship))]
+			_offers[i].text = ("%s   +%s/min" if minf(sim.route_share(p, ship.side), sim.route_share(partners[i], ship.side)) == 1.0 else "%s   +%s/min · paga la mitad") % [partners[i].title, Ui.number(route_rate(sim, p, partners[i], ship))]
 			_offers[i].disabled = mine.size() >= limit or ship.credits < Rules.ROUTE_COST
 	for i: int in _routes.size():
 		_routes[i].visible = i < mine.size()
@@ -250,48 +274,74 @@ func _refresh_trade(p: PlanetState) -> void:
 			_routes[i].text = "%s - %s   ganó %s   ✕" % [sim.planets[mini(mine[i].route_from, mine[i].route_to)].title, sim.planets[maxi(mine[i].route_from, mine[i].route_to)].title, Ui.number(mine[i].earned)]
 
 
+## Una casilla por artículo, con los que llevas; abajo, el elegido con su precio.
 func _build_shop() -> void:
 	var box: VBoxContainer = _page("Tienda")
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override(&"h_separation", 5)
+	grid.add_theme_constant_override(&"v_separation", 5)
+	box.add_child(grid)
+	var pick := ButtonGroup.new()
 	for i: int in Catalog.ITEMS.size():
 		var def: ItemDef = Catalog.ITEMS[i]
+		var tile: Button = Ui.icon_button(Ui.item_icon(i), "", "%s\n%s" % [def.title, def.help], _pick.bind(i))
+		tile.toggle_mode = true
+		tile.button_group = pick
+		tile.custom_minimum_size = Vector2(44.0, 44.0)
+		tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		_slim(tile, 4.0, 5.0)
+		grid.add_child(tile)
+		_tiles.append(tile)
+		var count: Label = Ui.label("", &"LabelDim")
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tile.add_child(count)
+		count.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		count.offset_top = -18.0
+		count.offset_bottom = -1.0
 		var row := HBoxContainer.new()
 		row.tooltip_text = def.help
-		row.add_theme_constant_override(&"separation", 12)
-		row.add_child(Ui.picture(Ui.item_icon(i), 28.0, &"player"))
-		var column := VBoxContainer.new()
-		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		column.add_theme_constant_override(&"separation", 0)
-		var name_: Label = Ui.label(def.title)
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_theme_constant_override(&"separation", 0)
+		words.add_child(Ui.label(def.title))
 		var info: Label = Ui.label("", &"LabelDim")
-		column.add_child(name_)
-		column.add_child(info)
-		row.add_child(column)
+		words.add_child(info)
+		row.add_child(words)
 		var buttons: Array[Button] = []
 		for amount: int in ([1, 10] if def.max_carry >= 25 and i != Rules.Item.HULL else [1]):
 			var node: Button = Ui.button("+%d" % amount, func() -> void: _act(&"buy", [i, amount], &"coin"))
 			node.tooltip_text = def.help
+			_slim(node, 14.0, 7.0)
 			row.add_child(node)
 			buttons.append(node)
-		box.add_child(row)
-		_shop.append({"info": info, "buttons": buttons})
+		_shop.append({"row": row, "count": count, "info": info, "buttons": buttons})
+	for entry: Dictionary in _shop:
+		box.add_child(entry["row"])
+	_pick(0)
+
+
+func _pick(i: int) -> void:
+	_tiles[i].set_pressed_no_signal(true)
+	for k: int in _shop.size():
+		(_shop[k]["row"] as Control).visible = k == i
 
 
 func _build_fleets() -> void:
 	var box: VBoxContainer = _page("Flotas")
-	_fleet_art = Ui.portrait(112.0)
-	box.add_child(_fleet_art)
 	_fleet_note = Ui.label("")
 	_fleet_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_fleet_note)
 	for i: int in 5:
 		var target: Button = Ui.icon_button(&"target", "", "", func() -> void: _act(&"attack_planet", [_targets[i].get_meta(&"id")], &"fleet"))
-		target.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_listed(target)
 		target.tooltip_text = "La flota bombardea ese planeta y vuelve. No lo conquista:\nbaja su población, su desarrollo y sus escudos.\nEl planeta te lo va a reprochar."
 		box.add_child(target)
 		_targets.append(target)
 	for i: int in Rules.CAPTAINS:
 		var raid: Button = Ui.icon_button(&"routes", "", "", func() -> void: _act(&"raid_routes", [i], &"fleet"))
-		raid.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_listed(raid)
 		raid.tooltip_text = "La flota persigue los cargueros de ese rival.\nCada uno hundido corta la ruta y te da %s créditos." % Ui.number(Rules.TRADER_BOUNTY)
 		box.add_child(raid)
 		_raids.append(raid)
@@ -306,7 +356,7 @@ func _build_fleets() -> void:
 	_sphere_box.add_child(Ui.row("Sol", _sun))
 	for i: int in YARDS:
 		var yard: Button = Ui.icon_button(&"sphere", "", "Constructora sin armas y %d escoltas. Va lento: protégela.\nSale de ese planeta aunque no lo orbites." % Rules.FLEET_ESCORTS, func() -> void: _act(&"build_sphere", [_yards[i].get_meta(&"id"), _sun.selected], &"fleet"))
-		yard.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_listed(yard)
 		_sphere_box.add_child(yard)
 		_yards.append(yard)
 
@@ -319,7 +369,7 @@ func _effect(category: int, level: int) -> String:
 		Rules.Cat.EDUCATION:
 			return "+%d %% de tributo" % roundi(Rules.EDUCATION_TAX * level * 100.0)
 		Rules.Cat.PORT:
-			return "Recarga %s de energía" % Ui.number(Rules.PORT_ENERGY * level)
+			return "Recarga %s de vida" % Ui.number(Rules.PORT_ENERGY * level)
 		Rules.Cat.MANUFACTURING:
 			return "La tienda repone al %d %%" % roundi(level * Rules.LEVEL * 100.0 / Rules.SCALE)
 		Rules.Cat.FARMING:
@@ -336,9 +386,8 @@ func _refresh_upgrade(p: PlanetState, c: int) -> void:
 	var next: int = p.next_level(c)
 	var price: int = p.price(c)
 	var gold: Color = Palette.color(&"mineral")
-	(row["name"] as Label).text = "%s · %d de %d" % [Catalog.CATEGORIES[c], level, top]
+	(row["name"] as Label).text = Catalog.CATEGORIES[c]
 	(row["name"] as Label).modulate = gold if level == top else Palette.color(&"text")
-	(row["effect"] as Label).text = _effect(c, level)
 	for i: int in Rules.LEVEL_COST.size():
 		var cell: ProgressBar = (row["cells"] as Control).get_child(i)
 		cell.visible = i < top
@@ -347,13 +396,13 @@ func _refresh_upgrade(p: PlanetState, c: int) -> void:
 			cell.add_theme_stylebox_override(&"fill", _gold)
 		else:
 			cell.remove_theme_stylebox_override(&"fill")
-	var help: String = Catalog.CATEGORY_HELP[c]
+	var help: String = "Nivel %d de %d: %s.\n%s" % [level, top, _effect(c, level).to_lower(), Catalog.CATEGORY_HELP[c]]
 	if next > level:
 		help += "\nEn nivel %d: %s." % [next, _effect(c, next).to_lower()]
 	help += "\nSube el desarrollo y gana afinidad con el planeta."
 	(row["head"] as Control).tooltip_text = help
 	var buy: Button = row["buy"]
-	buy.text = "Al máximo" if price == 0 else ("Nivel %d · %s" if next > level else "Reparar %d · %s") % [next, Ui.number(price)]
+	buy.text = "Al máximo" if price == 0 else ("Subir %s" if next > level else "Reparar %s") % Ui.number(price)
 	buy.tooltip_text = help
 	buy.disabled = not sim.can_invest(ship, p) or ship.loan > 0 or price == 0 or ship.credits < price
 
@@ -377,9 +426,6 @@ func _refresh_fleets(p: PlanetState) -> void:
 	for c: int in Catalog.CATEGORIES.size():
 		if p.top_level(c) < Rules.FLEET_MIN_LEVEL:
 			blocked.append(Catalog.CATEGORIES[c])
-	_fleet_art.visible = p.empire > 0
-	if p.empire > 0:
-		_fleet_art.texture = sim.race_of(p).fleet_art
 	if p.empire == 0:
 		_fleet_note.text = "Un planeta deshabitado no tiene flota."
 	elif not mine:
@@ -459,6 +505,8 @@ func _process(dt: float) -> void:
 		return
 	var p: PlanetState = sim.docked_planet(ship)
 	visible = p != null
+	if visible:
+		_fit()
 	_due -= dt
 	if p == null or (_due > 0.0 and p.id == _planet_id):
 		return
@@ -467,6 +515,13 @@ func _process(dt: float) -> void:
 		_planet_id = p.id
 		_tabs.current_tab = 0
 	_refresh(p)
+
+
+## El panel mide lo que mide la pestaña abierta.
+func _fit() -> void:
+	var page: Control = _tabs.get_current_tab_control().get_child(0)
+	_tabs.custom_minimum_size.y = _tabs.get_tab_bar().size.y + minf(page.get_combined_minimum_size().y, MOST)
+	reset_size()
 
 
 func _miner_state(p: PlanetState) -> String:
@@ -535,7 +590,10 @@ func _refresh(p: PlanetState) -> void:
 	for i: int in _shop.size():
 		var def: ItemDef = Catalog.ITEMS[i]
 		var owned: int = ship.hulls if i == Rules.Item.HULL else ship.inv[i]
-		(_shop[i]["info"] as Label).text = "%s cr · %d/%d%s" % [Ui.number(def.price), owned, def.max_carry, "" if p.stock[i] >= 1.0 else " · agotado"]
+		var out: bool = p.stock[i] < 1.0
+		(_shop[i]["count"] as Label).text = str(owned)
+		_tiles[i].modulate.a = 0.45 if out else 1.0
+		(_shop[i]["info"] as Label).text = "%s cr · %d/%d%s" % [Ui.number(def.price), owned, def.max_carry, " · agotado" if out else ""]
 		var amount: int = 1
 		for node: Button in _shop[i]["buttons"]:
 			node.disabled = not trades or p.stock[i] < amount or ship.credits < def.price * amount or owned + amount > def.max_carry

@@ -7,7 +7,7 @@ Cada una se reconoce por el contorno, sin color. El color de la facción va solo
 
 | Raza | Contorno | Material | Detalles | Luces y motores |
 |---|---|---|---|---|
-| **Terranos** | Lanza con góndolas y alas cortas | Acero gris gastado | Vigas a la vista, tanques, torretas, anillo de acople | Ventanas cálidas; toberas redondas con hollín |
+| **Terranos** | Cuña blindada de proa chata, con toberas enormes | Placas grises facetadas | Franjas en diagonal, lanzamisiles, torretas, canales oscuros con maquinaria | Ventanas cálidas; toberas redondas |
 | **Krath** | Escarabajo: guadañas hacia delante y mandíbulas | Caparazón pardo y hueso, pulido | Placas encimadas, membranas, púas | Racimos de ojos ámbar; toberas como poros |
 | **Veyl** | Cristales sueltos y paralelos, con huecos | Cuarzo ahumado | Facetas, filamentos de plata | Luz blanca por dentro; sin ventanas ni toberas |
 | **Dromar** | Ladrillo ancho con proa de pala | Hierro fundido y polvo de roca | Módulos de carga, grúas, remaches | Reflectores; motores cuadrados |
@@ -19,7 +19,7 @@ Dentro de cada raza: la **nodriza** fija los rasgos; el **crucero** los repite m
 ## Los siete tipos
 | Raza | Crucero | Escolta | Dron | Minera | Carguero | Constructora |
 |---|---|---|---|---|---|---|
-| **Terranos** | Acorazado con torretas en línea | Caza de cabina oscura | Sonda con paneles solares | Tolva con dos taladros | Viga con seis contenedores | Bastidor abierto con grúas |
+| **Terranos** | Acorazado con tres torretas en línea | Cuña corta con dos torretas | Hexágono con un sensor | Bodega abierta con dos taladros | Seis contenedores y cabina | Muelle en C con dos brazos |
 | **Krath** | Reina con cuatro guadañas | Avispa | Larva redonda | Garras de cavar dentadas | Abdomen hinchado | Anillo de costillas con panal |
 | **Veyl** | Cinco pares de cristales en flecha | Un cristal y dos menores | Estrella de ocho puntas | Tres prismas que enfocan | Geoda | Hexágono de cristales con núcleo |
 | **Dromar** | Tres bloques con proa de ariete | Caja blindada | Cubo con cuatro motores | Rodillo de corte en la proa | Tren de cuatro contenedores | Fundición en U con puentes grúa |

@@ -8,13 +8,17 @@
 - **Mejoras de 5 niveles (1.10.0, 2026-12-26):** costo creciente, festejo al subir y una marca por mejora sobre el planeta (RULEBOOK §5 y ADR-43).
 - **Música (1.12.0, 2026-12-26):** cinco temas, cifrados en git (`musica.cifrada`, ver `MUSICA.md`).
 - **Rutas, población, neutrales y recompensa (1.13.0, 2026-12-26):** ver RULEBOOK §7, §8, §8c, §8e y ADR-44.
-- **Defensa de naves por los planetas (1.13.0, 2026-12-27):** ver RULEBOOK §8d, ADR-45 y ADR-46 (descanso según las naves perdidas).
+- **Defensa de naves por los planetas (1.13.0, 2026-12-27):** ver RULEBOOK §8d, ADR-45 y ADR-47 (descanso según las naves perdidas).
+- **Planetas muy poblados (1.14.0, 2026-12-27):** cada impacto mata más gente cuanto más lleno está, y la plaga mata una parte de la población. RULEBOOK §6 y ADR-48.
 - **Arte nuevo (1.13.0, 2026-12-27):** naves, estaciones, minas, planetas, plaga, escudo planetario, atraque y misiles en enjambre. Ver `NAVES.md`, `STYLE_GUIDE.md` y ADR-46.
+- **HUD nuevo (1.14.0, 2026-12-27):** panel de abajo con la nave completa, dinero arriba a la derecha, peligro junto a la nave, menú de planeta angosto y misión secreta en cartas. Ver `STYLE_GUIDE.md`.
 - **Última prueba (2026-12-26):** 159 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
 ## Sin comprobar
+- HUD de la 1.14.0 con una persona jugando: se probó con capturas, clics simulados y un invitado en red en este equipo.
+- El corazón de la afinidad y de la confianza se parece al de la vida: ver si alguien los confunde.
 - Máximos de las metas de las misiones: salen de partidas entre bots, y a 40 minutos hubo pocas.
 - 1.13.0 con una persona jugando: presión de los rivales sobre el líder, ingreso con más de 5 rutas (los bots abren 5 como mucho) y Rey de las rutas con ellas.
 - Flotas que defienden naves: si pelear cerca de una base rival se siente demasiado duro para una persona.

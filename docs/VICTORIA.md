@@ -69,11 +69,11 @@ Sin límite de tiempo usa los valores de 40 min. En una de 40, la flota tiene qu
 
 Ningún golpe le quita más de 8.000. Con 240.000, una nave sola con plasma tarda 54 s o más, y hacen falta 30 bombas de neutrones.
 
-## 3. Pad de comunicaciones
-- Botón en el HUD junto a Diplomacia, tecla **T**, con el progreso («5/8») y un punto `alert` si hay mensajes nuevos.
-- Se abre a la izquierda, bajo los medidores. No pausa la partida. Oculta los consejos del tutorial mientras está abierto.
-- Contiene la misión con su progreso, las esferas en curso (quién, en qué sol, cuánto falta) y los mensajes.
-- La esfera avisa en rojo arriba y marca su sol en el radar aunque el pad esté cerrado.
+## 3. Panel de la misión secreta
+- Botón en el HUD junto a Diplomacia, tecla **T**, con el ícono de la misión, el progreso («5/8») y un punto `alert` si hay mensajes nuevos.
+- Al empezar, dos cartas al centro; después, un panel a la derecha, sobre el radar. No pausa la partida. Oculta los consejos del tutorial mientras está abierto.
+- Contiene la misión con su progreso, las esferas en curso (quién, en qué sol, cuánto falta) y los mensajes; si no entran, se ven los más nuevos.
+- La esfera avisa en rojo arriba y marca su sol en el radar aunque el panel esté cerrado.
 
 ## 4. Mediciones (2026-12-26)
 28 partidas entre bots de 40 min, dificultad media, sin alianza: 10 en mapa chico (3 capitanes), 10 en mediano (4) y 8 en grande (6).

@@ -378,3 +378,31 @@ func test_bots_defend_and_attack_spheres() -> void:
 	var owner := CaptainAI.new(sim.ships[0], CaptainAI.Style.MERCHANT)
 	owner._choose(sim)
 	eq([owner.state, owner.target], [CaptainAI.State.FIGHT, 1], "el dueño sale a defenderla")
+
+
+func test_every_quest_is_explained_to_the_player() -> void:
+	for teams: bool in [false, true]:
+		var config := MatchConfig.new()
+		config.rivals = 3
+		config.alliance = teams
+		config.humans = 2 if teams else 1
+		var sim := GameSim.new(config)
+		var panel := CommsPanel.new()
+		panel.setup(sim)
+		sim.quests[0] = Rules.NONE
+		panel.refresh()
+		ok(panel.choosing(), "pide elegir")
+		for quest: int in Secrets.LIST.size():
+			sim.quests[0] = quest
+			panel.refresh()
+			var title: String = Secrets.LIST[quest]["title"]
+			for text: String in [panel._text.text, panel._tip.text]:
+				ok(text.length() > 15 and not text.contains("%") and not text.contains(" 1 "), "%s: «%s»" % [title, text])
+		sim.time = 5.0
+		panel.receive("Te atacan", &"alert")
+		panel.refresh()
+		ok(panel._log.visible, "guarda los mensajes")
+		panel.tall = 1.0
+		panel.refresh()
+		ok(not panel._log.visible and panel._quest.visible, "si falta lugar, ceden los mensajes y no la misión")
+		panel.free()

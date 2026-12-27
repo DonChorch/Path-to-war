@@ -14,7 +14,7 @@ const HELP: Array[Array] = [
 	[&"fleets", "Ataca", "Con sus mejoras en nivel 3 y 2.000 habitantes, un planeta lanza flotas."],
 	[&"mine", "Cuidado", "Un remolino es una mina camuflada: te frena. Dispárale de lejos."],
 ]
-const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T comunicaciones · Esc pausa y guardar\nclic en el radar: piloto automático"
+const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T misión secreta · Esc pausa y guardar\nclic en el radar: piloto automático"
 
 static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5], "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
 

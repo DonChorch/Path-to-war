@@ -89,6 +89,9 @@ const MINE_RATE: float = 999.0
 const MAX_RESOURCES: float = 32767.0
 ## Habitantes que admite un planeta con Agricultura al máximo, y crecimiento que suma cada nivel.
 const MAX_POPULATION: float = 20000.0
+## Daño que mata a una persona, y población desde la que cada impacto mata más, porque están amontonados.
+const DAMAGE_PER_PERSON: float = 10.0
+const CROWD: float = 3000.0
 const FARMING_GROWTH: float = 0.1
 ## De cada cuántos planetas sin capitán nace uno con una civilización neutral, y su mínimo de Agricultura.
 const PLANETS_PER_POWER: int = 4
@@ -334,6 +337,18 @@ static func sector(p: Vector2) -> int:
 
 static func quadrant(p: Vector2) -> int:
 	return int(p.x / (world / 2.0)) % 2 + int(p.y / (world / 2.0)) % 2 * 2
+
+
+## Cuántos quedan de `people` tras un impacto; 0 o menos si no queda nadie. Muchos golpes chicos matan igual que uno grande.
+static func survivors(people: float, damage: float) -> float:
+	var dead: float = damage / DAMAGE_PER_PERSON
+	if people > CROWD:
+		var thinning: float = CROWD * log(people / CROWD)
+		if dead < thinning:
+			return people * exp(-dead / CROWD)
+		dead -= thinning
+		people = CROWD
+	return people - dead
 
 
 static func blast(power: int, from: Vector2, to: Vector2) -> int:

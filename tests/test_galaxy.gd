@@ -189,6 +189,20 @@ func test_bombard_then_capture() -> void:
 	eq(sim.owner_of(target), 0, "cambia de dueño")
 
 
+func test_crowded_planets_lose_more_people() -> void:
+	near(Rules.survivors(3000.0, 1000.0), 2900.0, "hasta 3.000, un misil mata 100", 0.01)
+	ok(Rules.survivors(100.0, 1000.0) < 1.0, "y vacía a los últimos 100")
+	near(Rules.survivors(20000.0, 1000.0), 19344.0, "con 20.000 mata 656", 1.0)
+	var many: float = 20000.0
+	for _i: int in 80:
+		many = Rules.survivors(many, 1000.0)
+	near(many, Rules.survivors(20000.0, 80000.0), "muchos golpes chicos valen lo mismo que uno grande", 0.5)
+	near(Rules.survivors(5000.0, 0.0), 5000.0, "sin daño no muere nadie", 0.01)
+	var bomb: float = Catalog.WEAPONS[Rules.Weapon.NEUTRON].power
+	ok(Rules.survivors(3300.0, bomb) > 1.0, "una bomba de neutrones no arrasa más de lo que arrasaba")
+	ok(Rules.survivors(3200.0, bomb) < 1.0, "y sigue vaciando a 3.200")
+
+
 func test_planet_shields_reduce_bombing() -> void:
 	var sim: GameSim = game()
 	var home: PlanetState = sim.planets[1]
@@ -211,7 +225,22 @@ func test_planet_turn_numbers() -> void:
 	var before: float = home.population
 	sim._planet_turn(home)
 	near(home.plague, 6500.0, "la plaga crece 1/64")
-	near(home.population, before + before / 128.0 * 1.5 - 100.0, "y mata plaga/64", 0.1)
+	near(home.population, (before + before / 128.0 * 1.5) * (1.0 - 100.0 / 3000.0), "y mata plaga/64 cada 3.000 habitantes", 0.1)
+
+
+func test_plague_kills_by_share_of_people() -> void:
+	var left: Array[float] = []
+	for people: float in [1000.0, 20000.0]:
+		var sim: GameSim = game()
+		var town: PlanetState = sim.planets[40]
+		Galaxy.settle_home(town, 2, 1)
+		town.population = people
+		town.plague = Rules.SCALE
+		for _i: int in 6:
+			sim._planet_turn(town)
+		left.append(town.population / people)
+	near(left[0], left[1], "muere la misma parte en un planeta chico y en uno lleno", 0.01)
+	ok(left[0] > 0.3 and left[0] < 0.5, "en un minuto de plaga máxima queda algo más de un tercio")
 
 
 func test_powers_are_few_and_grow_fast() -> void:

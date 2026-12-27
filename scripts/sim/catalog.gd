@@ -23,7 +23,7 @@ const CATEGORIES: PackedStringArray = ["Minería", "Educación", "Puerto", "Fabr
 const CATEGORY_HELP: PackedStringArray = [
 	"El planeta repone mineral por su cuenta y no se agota.\nCon minería, puerto y fabricación en nivel 2, manda una nave a traer mineral de los asteroides.",
 	"El planeta paga más tributo, una vez por minuto.",
-	"Recarga más energía a las naves de tu facción que orbitan.",
+	"Recarga más vida a las naves de tu facción que orbitan.",
 	"La tienda repone sus artículos más rápido.",
 	"Admite más población y la hace crecer más rápido:\nmás tributo y más puntos.",
 	"El planeta levanta más escudos, si tiene capas en su tienda,\ny su flota lleva más escoltas.",

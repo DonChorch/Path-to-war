@@ -14,14 +14,14 @@ Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tre
 
 ## 2. Vuelo (M, ADR-01)
 - Velocidad en puntos: 1 punto = 256 u/s (F).
-- Límite de crucero = 3 + módulos de energía; con escudos activos, máximo 5 (F).
+- Límite de crucero = 3 + módulos de vida; con escudos activos, máximo 5 (F).
 - M (ADR-30): motor de impulso, 3 niveles de 30.000 créditos. Cada uno suma 1 punto al crucero, también con escudos, y al tope del impulso (hasta 17).
 - Impulso (M, ADR-31): hasta 14 puntos y aceleración 7.500 u/s². Gasta 220 de carga/s, que no se repone mientras dura. Se enciende con más de 200 de carga y aguanta hasta vaciarla.
 - Inercia: aceleración 3.000 u/s²; sin empuje la velocidad decae con constante 1,6/s; giro clásico 200°/s.
 - Órbita: caja de `radio·64` unidades (F). Se entra con una orden y se sale al empujar.
 
 ## 3. Energía, carga y escudos (F)
-- Máximos de energía, carga y bodega: `(módulos + 1)·1000 − 1`. La carga lleva un 15 % más (M, ADR-39): 1.148 sin módulos.
+- Máximos de vida (`energy` en el código), carga y bodega: `(módulos + 1)·1000 − 1`. La carga lleva un 15 % más (M, ADR-39): 1.148 sin módulos.
 - Energía: +5·(módulos + 1)/s detenido u orbitando. Carga: +41/s sin sigilo ni disruptor.
 - Sigilo −66/s, disruptor −264/s; ambos se cortan por debajo de 660 de carga.
 - Sigilo: 2 s de transición vulnerable. Encendido: sin escudos, sin armas, invisible para planetas, drones e IA.
@@ -34,7 +34,7 @@ Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tre
 Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades por eje (F). Cada disparo cuesta 166 de carga (F).
 - M (ADR-03): alcance de puntería 6.000 unidades y cadencia propia por arma.
 - M (ADR-03): los proyectiles estallan también al tocar una nave hostil (120 unidades).
-- F: mina, contacto a 320 unidades, vida 120 s. Plaga: no daña naves; suma infección al planeta.
+- F: mina, contacto a 320 unidades, vida 120 s. Plaga: no daña naves; suma infección al planeta, sin que la frenen los escudos. Por turno crece 1/64 y mata `plaga / 64 · población / 3.000` (ADR-48; el original mataba plaga/64 fijo): 1,6 % con una bomba, 15,6 % al máximo.
 - M (ADR-36): toda nave alcanzada por la explosión de una mina, aun con escudos, vuela al 50 % de su velocidad por 4 s, también con impulso. No se acumula: otra mina reinicia el tiempo.
 - M (ADR-36): una mina armada estalla con un daño de onda ≥ 250: láser a menos de unas 310 unidades, misiles a 400, otra mina a 540. Los disparos la tocan (120 unidades) salvo que sea propia o aliada. El daño cuenta para quien la puso.
 - M (ADR-29): una mina armada se camufla para los demás bandos: solo se nota una distorsión del espacio.
@@ -50,7 +50,7 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 |---|---|---|
 | Minería | 1 t de mineral propio cada 10 s | 5 t |
 | Educación | 20 % más de tributo | El doble |
-| Puerto | 1.200 de energía al orbitar | 6.000 |
+| Puerto | 1.200 de vida al orbitar | 6.000 |
 | Fabricación | 20 % de la velocidad con que repone la tienda | 100 % |
 | Agricultura | 20.000 habitantes de tope | 100.000 |
 | Defensa | 1 escudo y 1 escolta (de 1 a 4) | 5 escudos, 4 escoltas |
@@ -66,7 +66,8 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 ## 6. Conquista (F, ADR-02)
 Hay dos caminos, y ninguno es automático:
 1. **Fuerza:** bombardear hasta población 0 y colonizar con al menos 200 colonos.
-   - **Ruina nuclear (ADR-18):** si el golpe final es una bomba de neutrones, nadie puede colonizar durante `población antes del impacto / 2` segundos. Una bomba mata 3.200 personas como máximo, así que el tope es de unos 27 minutos. Se puede minar mientras tanto.
+   - **Muertos por impacto (ADR-48):** 1 cada 10 de daño, ya descontados los escudos. Desde 3.000 habitantes son `población / 3.000` veces más: con 20.000, un misil mata 656 en vez de 100. Sin escudos, 20.000 habitantes son unos 87 misiles o 22 de plasma; 3.000 son 30 u 8.
+   - **Ruina nuclear (ADR-18):** si el golpe final es una bomba de neutrones, nadie puede colonizar durante `población antes del impacto / 2` segundos. Una bomba vacía hasta 3.200 personas como máximo, así que el tope es de unos 27 minutos. Se puede minar mientras tanto.
 2. **Influencia:** invertir, comerciar tras un auxilio o curar la plaga hasta lograr 5.000 de ventaja.
 
 ## 6b. Diplomacia (M, ADR-33)
@@ -131,7 +132,7 @@ Los rivales usan las mismas órdenes, costes y límites que el jugador.
 Cada capitán de la IA solo usa los planetas que visitó, o todos con la Guía planetaria, que compra cuando puede (ADR-41). De los demás ve dónde están, y va a explorarlos si el mineral conocido le queda lejos. De los conocidos sabe a distancia las existencias y los fondos.
 Estados: REPOSO → VIAJE → MINADO | COMBATE | BOMBARDEO → REPOSO.
 Metas: minar, vender, comprar, reabastecer, invertir, colonizar, bombardear, cazar.
-Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); contesta a quien le causa daño por encima de su tolerancia.
+Interrupciones: huye con vida < `max(666, máx/3) >> (escudos/2)` (F); contesta a quien le causa daño por encima de su tolerancia.
 
 | Personalidad | Tolerancia | Caza | Bombardea | Invierte | Coloniza con | Pausa | Rutas |
 |---|---|---|---|---|---|---|---|
@@ -140,7 +141,7 @@ Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); conte
 | Colono | 500 | 5 % | 12 % | 20 % | 200 | 2,0 s | 3 |
 
 M (ADR-34), igual para las tres:
-- Caza y bombardea solo con 10 salvas de misiles, 4 escudos y 3 módulos de energía. Contestar un ataque no lo exige.
+- Caza y bombardea solo con 10 salvas de misiles, 4 escudos y 3 módulos de vida. Contestar un ataque no lo exige.
 - Entre los minutos 10 y 20, la probabilidad de cazar y la de bombardear suben hasta 15 % si la de su carácter es menor.
 - Al elegir a quién cazar o bombardear, lo que es del bando que va primero cuenta como si estuviera al 40 % de su distancia; su capitán, al 25 %.
 - Mientras haya guerra con el que va primero, la probabilidad de cazar es al menos `0,6 · recompensa / 500.000`. Lo persigue 2 minutos en vez de 1. Toda caza usa el impulso si la presa está a más de un sector.
@@ -183,7 +184,7 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
   - Cortar rutas: persigue los cargueros de un bando. Cada uno hundido paga 12.000.
 - Composición: siempre un **crucero de batalla** y de 1 a 4 escoltas, una por nivel de Defensa. Viajan en cuña; **si cae el crucero, las escoltas se retiran**.
 - **Descanso del hangar** (también para defenderse): empieza cuando vuelve la última nave. Son 30 s si la flota vuelve intacta, más 30 s si cayó el crucero y 10 s por cada escolta: de 30 a 100 s. Tras mandar una constructora son 60 s desde que sale.
-- Crucero: energía 5.000, 12 salvas de misiles (una cada 1,4 s), recompensa 25.000. Escolta: energía 1.500, 5 salvas (una cada 2,5 s). Sin escudos, 5 puntos de velocidad por raza, 120 s de autonomía. Al agotarse o quedarse sin blanco vuelve a su planeta.
+- Crucero: vida 5.000, 12 salvas de misiles (una cada 1,4 s), recompensa 25.000. Escolta: vida 1.500, 5 salvas (una cada 2,5 s). Sin escudos, 5 puntos de velocidad por raza, 120 s de autonomía. Al agotarse o quedarse sin blanco vuelve a su planeta.
 - Hasta 2 flotas de ataque por bando fuera a la vez.
 - IA: en cada visita a un planeta apto, pasada la paz inicial y con vez y media lo que cuesta la flota: Corsario 50 %, Colono 25 %, Mercader 10 %. La mitad de las veces corta rutas, si las hay.
 
@@ -201,7 +202,7 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 
 - Estación orbital: nivel 1, 2 y 3 al 33, 66 y 99 % de desarrollo, de la raza que habita el planeta. Todos los mundos llegan al nivel 2; al 3, solo los templados y las bases. Queda por fuera de la burbuja del escudo: su borde, a 1,62 radios de órbita más 20 unidades.
   - Refugio: a una nave de su bando que orbita con escudos activos, el daño le llega dividido por 1,5 × nivel (1,5, 3 o 4,5), tanto al casco como a la capa.
-  - Defensa: láser de 250 de potencia a 5.000 unidades cada 3, 2 o 1 segundos, al hostil más cercano. Cuentan los capitanes que ya orbitaron el planeta, cualquiera cerca mientras lo están atacando, y las flotas que vienen por él. No ve el sigilo. No tiene energía propia: baja de nivel si el bombardeo baja el desarrollo.
+  - Defensa: láser de 250 de potencia a 5.000 unidades cada 3, 2 o 1 segundos, al hostil más cercano. Cuentan los capitanes que ya orbitaron el planeta, cualquiera cerca mientras lo están atacando, y las flotas que vienen por él. No ve el sigilo. No tiene vida propia: baja de nivel si el bombardeo baja el desarrollo.
 - Ni la inversión ni las rutas pasan del tope.
 - Población (M, ADR-44): cada nivel de Agricultura admite 4.000 habitantes y suma 10 % al crecimiento de 1/128 por turno. Una base llega a sus 20.000 hacia el minuto 28.
 - Civilizaciones neutrales (M, ADR-44): una cada 4 planetas sin capitán, con Agricultura en nivel 2 (o el tope de su mundo). Crecen el triple mientras no tienen facción.
@@ -283,4 +284,5 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 - **ADR-44 (2026-12-26) Rutas, población, neutrales y recompensa.** A pedido. Las rutas crecen con el imperio y la afinidad ya da algo antes de ganar el planeta. Agricultura prometía 100.000 habitantes, pero una base tenía 12.000 al minuto 30: el tope baja a uno que se alcanza y cada nivel acelera el crecimiento. Hay la mitad o menos de civilizaciones neutrales, porque ganar una temprano daba población y flota de regalo; por eso Dominio pide más % en los mapas mediano y grande. Reemplaza los montos de ADR-32: 500.000 de entrada rompían la economía, y ahora el premio sigue al equipo. 24 partidas entre bots de hasta 40 min, antes y después: el líder cayó ante otro capitán 50 y 87 veces, la duración mediana fue 16,1 y 16,7 min, y los Mercaderes ganaron 13 y 13. El máximo de 12 rutas cuida el cupo de `MAX_SHIPS`. `Net.VERSION` 20.
 - **ADR-45 (2026-12-27) Los planetas defienden a las naves.** A pedido. Usa la zona de influencia del radar, que empieza en unos 4 planetas de ancho, para que lo que se ve sea lo que se defiende. Comparte hangar y descanso con el resto de las flotas. 24 partidas entre bots de hasta 40 min, sin y con la regla: capitanes derribados 400 y 441, partidas terminadas sin rivales con naves 10 y 16, duración mediana 19,8 y 19,1 min. Entró en la 1.13.0, sin publicar todavía, con el mismo `Net.VERSION` 20.
 - **ADR-46 (2026-12-27) Cargueros que atracan y misiles.** A pedido. El carguero para en la estación, que se corre hacia afuera para no pisar el escudo nuevo; también dispara y recibe golpes desde ahí. Pago y parada no cambian; el viaje varía apenas y no se midió cuánto cambia el ingreso por minuto. «Misiles» es el torpedo con otro nombre y otro dibujo: la simulación sigue con un disparo recto por salva, y por dentro es `TORPEDO`. Entra en `Net.VERSION` 20.
-- **ADR-46 (2026-12-27) Descanso según las bajas.** A pedido. Reemplaza los 60 s fijos desde la salida (ADR-20): cuidar la flota devuelve antes la defensa, y destruirla deja al planeta abierto más tiempo. 24 partidas entre bots de hasta 40 min, antes y después: capitanes derribados 441 y 443, duración mediana 19,1 y 19,1 min.
+- **ADR-47 (2026-12-27) Descanso según las bajas.** A pedido. Reemplaza los 60 s fijos desde la salida (ADR-20): cuidar la flota devuelve antes la defensa, y destruirla deja al planeta abierto más tiempo. 24 partidas entre bots de hasta 40 min, antes y después: capitanes derribados 441 y 443, duración mediana 19,1 y 19,1 min.
+- **ADR-48 (2026-12-27) Más gente, más víctimas.** A pedido: 20.000 habitantes no caían ni con 400 s de misiles, y la plaga casi no los tocaba mientras vaciaba enseguida a los planetas chicos. Los dos se apartan del original, que restaba una cantidad fija. En las bombas, hasta 3.000 habitantes no cambia nada; se calcula como un desgaste continuo para que muchos golpes chicos valgan igual que uno grande y una bomba de neutrones no arrase de una un planeta lleno. En la plaga, los chicos aguantan más. Solo con las bombas, 24 partidas entre bots de hasta 40 min, antes y después: capitanes derribados 443 y 444, victorias por Azote 2 y 2, duración mediana 19,1 y 17,4 min. `Net.VERSION` 21.

@@ -1,6 +1,19 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.14.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Pantalla de partida nueva:** la vida, el escudo, la carga y las armas están juntos abajo, con lo que lleva tu nave: mineral, colonos, naves de reserva y velocidad. Arriba quedan la hora y las caras de los capitanes. A la derecha, solo tu dinero, que avisa cada cobro y cada gasto.
+- **Peligro a la vista:** si te atacan, la vida y el escudo aparecen junto a tu nave, y una flecha señala a cada enemigo fuera de la pantalla.
+- **Recompensa clara:** el capitán que vale dinero va enmarcado en dorado, con la cifra debajo.
+- **Menú de planeta más chico:** a la izquierda, con la tienda en íconos.
+- **Misión secreta:** dos cartas para elegir, textos más claros y un panel con tu avance (T).
+- **Vida:** lo que antes se llamaba energía ahora se llama vida y es un corazón. La cura de la plaga es un virus tachado, y la guía planetaria, una antena.
+- **Planetas muy poblados:** ya no son casi indestructibles. Desde 3.000 habitantes, cada impacto mata más gente cuanto más lleno está el planeta. Uno de 20.000 sin escudos cae con unos 90 misiles; antes hacían falta 200.
+- **Plaga:** mata a una parte de la población en vez de una cantidad fija. Un planeta lleno la sufre mucho más, y uno con poca gente ya no desaparece en segundos.
+- **Flota terrana nueva:** siete naves rediseñadas, blindadas y angulosas. La tuya es un crucero más ancho, con un solo motor enorme.
+
 ## 1.13.0
 Todos los jugadores de una sala necesitan esta versión.
 

@@ -3,17 +3,17 @@ extends RefCounted
 ## Misiones secretas: cada bando recibe dos, elige una y gana la partida al cumplirla.
 ## El estado vive en `GameSim`, por bando: `deals`, `quests`, `quest_sum`, `quest_now`, `quest_hold`, `marks` y `mark_kills`.
 
-## Ícono, título y objetivo de cada `Rules.Quest`; %s es la cantidad.
+## Ícono, título, qué hacer (`one` si la meta es 1) y qué tener en cuenta en cada `Rules.Quest`; %s es la cantidad.
 const LIST: Array[Dictionary] = [
-	{"icon": &"planet", "title": "Dominio", "text": "Controla %s planetas habitados durante 3 minutos."},
-	{"icon": &"target", "title": "Cazador", "text": "Destruye %s naves capitanas, de cualquier rival."},
-	{"icon": &"credits", "title": "Magnate", "text": "Conserva %s créditos durante 2 minutos. Si te destruyen, pierdes un cuarto."},
-	{"icon": &"enemy", "title": "Némesis", "text": "Destruye %s naves entre tus dos marcados."},
-	{"icon": &"city", "title": "Imperio", "text": "Reúne %s habitantes entre tus planetas."},
-	{"icon": &"fleets", "title": "Almirante", "text": "Vacía con tus flotas planetas de rivales: %s."},
-	{"icon": &"ore", "title": "Barón del mineral", "text": "Vende o trae con tus naves mineras %s toneladas."},
-	{"icon": &"routes", "title": "Rey de las rutas", "text": "Gana %s créditos con rutas comerciales."},
-	{"icon": &"neutron", "title": "Azote", "text": "Elimina a %s habitantes enemigos con bombas."},
+	{"icon": &"planet", "title": "Dominio", "text": "Ten %s planetas habitados durante 3 minutos seguidos.", "one": "Ten un planeta habitado durante 3 minutos seguidos.", "tip": "Si bajas de esa cantidad, el tiempo vuelve a empezar."},
+	{"icon": &"target", "title": "Cazador", "text": "Destruye %s naves de capitanes rivales.", "one": "Destruye la nave de un capitán rival.", "tip": "Sus flotas y cargueros no cuentan."},
+	{"icon": &"credits", "title": "Magnate", "text": "Junta %s créditos y no bajes de ahí por 2 minutos.", "tip": "Si destruyen tu nave, pierdes un cuarto de tu dinero."},
+	{"icon": &"enemy", "title": "Némesis", "text": "Destruye %s naves entre tus dos rivales marcados.", "tip": "Hay un mínimo de cada uno."},
+	{"icon": &"city", "title": "Imperio", "text": "Llega a %s habitantes entre todos tus planetas.", "tip": "Suman tus colonias chicas y grandes."},
+	{"icon": &"fleets", "title": "Almirante", "text": "Deja sin habitantes %s planetas rivales con tus flotas.", "one": "Deja sin habitantes un planeta rival con tus flotas.", "tip": "Si lo vacía tu propia nave, no cuenta."},
+	{"icon": &"ore", "title": "Barón del mineral", "text": "Reúne %s toneladas de mineral.", "tip": "Cuenta lo que vendes y lo que traen tus naves mineras."},
+	{"icon": &"routes", "title": "Rey de las rutas", "text": "Gana %s créditos con tus rutas comerciales.", "tip": "Cuenta lo que cobras por cada entrega."},
+	{"icon": &"neutron", "title": "Azote", "text": "Mata a %s habitantes de planetas rivales.", "tip": "Cuentan tus ataques y los de tus flotas. La plaga no."},
 ]
 ## Lo que prefiere cada carácter de la IA, en orden.
 const TASTES: Array[Array] = [

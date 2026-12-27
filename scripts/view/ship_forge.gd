@@ -52,6 +52,9 @@ static func jets(design: int) -> PackedVector3Array:
 
 ## Pide todos los modelos en segundo plano: cargarlos al aparecer cada nave daba un tirón de hasta 50 ms.
 static func warm() -> void:
+	# Sin pantalla, Godot falla si dos hilos crean mallas a la vez; ahí nadie ve el tirón.
+	if DisplayServer.get_name() == "headless":
+		return
 	for kind: int in FILES:
 		for race: int in RACES.size():
 			if not _made.has(kind + race):

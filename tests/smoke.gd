@@ -85,7 +85,7 @@ func _process(_dt: float) -> bool:
 			game.hud.orbit._due = 0.0
 			game.hud.orbit._tabs.current_tab = 1
 		340:
-			_press("Nivel 1 · 2.000")
+			_press("Subir 2.000")
 			_check(game.sim.planets[40].level(0) == 1, "mejora desde la interfaz")
 			var foe: PlanetState = game.sim.planets[1]
 			game.sim._launch(0, 0, Rules.Weapon.NEUTRON, 32000, foe.pos, foe.pos)

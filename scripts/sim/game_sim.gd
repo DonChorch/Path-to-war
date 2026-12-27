@@ -1353,12 +1353,13 @@ func _strike_planet(p: PlanetState, raw: int, shot: ShotState) -> void:
 				p.shields -= 1
 				p.shield_heat = 0.0
 		# Primero la gente: si muere, los recursos recuperan el desarrollo aún intacto.
-		if shot.weapon == Rules.Weapon.NEUTRON and p.population - damage / 10.0 < 1.0:
+		var left: float = Rules.survivors(p.population, damage)
+		if shot.weapon == Rules.Weapon.NEUTRON and left < 1.0:
 			p.ruin_t = p.population / Rules.RUIN_PEOPLE_PER_SECOND
 			_tell_visitors(p, "%s arrasado: inhabitable por %d s" % [p.title, ceili(p.ruin_t)], &"alert")
 		var people: float = p.population
 		var victim: int = side_of(p)
-		_grow(p, -damage / 10.0)
+		_grow(p, left - people)
 		if by_captain and at_war(victim, shot.side) and victim != Rules.NONE:
 			Secrets.add(self, shot.side, Rules.Quest.SCOURGE, people - p.population)
 			if p.empire == 0 and shot.owner >= captains:
@@ -1509,7 +1510,8 @@ func _planet_turn(p: PlanetState) -> void:
 	if p.plague >= 1.0:
 		var toll: float = maxf(p.plague / 64.0, 1.0)
 		p.plague = minf(p.plague + toll, Rules.SCALE)
-		_grow(p, -toll)
+		# Se contagia más donde hay más gente.
+		_grow(p, -toll * p.population / Rules.CROWD)
 		if p.empire == 0:
 			return
 		if p.plague > 7500.0:
