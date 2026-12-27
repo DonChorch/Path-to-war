@@ -110,5 +110,24 @@ func test_prefers_the_leader() -> void:
 	b.pos = a.pos
 	b.shields = a.shields
 	b.population = a.population
+	a.visited |= 1 << ai.ship.id
+	b.visited |= 1 << ai.ship.id
 	ai.goal = CaptainAI.Goal.BOMB
 	ok(ai._cost(sim, b, 2) < ai._cost(sim, a, 2), "y bombardea antes sus planetas")
+
+
+func test_uses_only_known_planets() -> void:
+	var sim: GameSim = Game.game()
+	var ai: CaptainAI = _brain(sim, CaptainAI.Style.CORSAIR)
+	var foe: PlanetState = sim.planets[0]
+	ai.goal = CaptainAI.Goal.BOMB
+	eq(ai._cost(sim, foe, 0), CaptainAI.HOPELESS, "no bombardea lo que no exploró")
+	ai.goal = CaptainAI.Goal.MINE
+	ok(ai._cost(sim, foe, 0) < CaptainAI.HOPELESS, "pero puede ir a ver si hay mineral")
+	foe.visited |= 1 << ai.ship.id
+	eq(ai._cost(sim, foe, 0), CaptainAI.HOPELESS, "ya sabe que está habitado")
+	ai.goal = CaptainAI.Goal.BOMB
+	ok(ai._cost(sim, foe, 0) < CaptainAI.HOPELESS, "conocido, es un blanco")
+	foe.visited = 0
+	ai.ship.inv[Rules.Item.GUIDE] = 1
+	ok(ai._cost(sim, foe, 0) < CaptainAI.HOPELESS, "la Guía los muestra todos")

@@ -1,7 +1,7 @@
 class_name CaptainAI
 extends RefCounted
 ## Capitán automático. Misma máquina de estados para todos; `TRAITS` los diferencia.
-## Usa las mismas órdenes públicas que el jugador: no hace trampas.
+## Usa las mismas órdenes públicas que el jugador y solo los planetas que visitó, o todos con la Guía planetaria.
 
 enum Style { CORSAIR, MERCHANT, SETTLER }
 enum State { IDLE, TRAVEL, MINE, FIGHT, BOMB, SIEGE }
@@ -22,7 +22,7 @@ const INVEST_ORDER: PackedInt32Array = [Rules.Cat.PORT, Rules.Cat.DEFENSE, Rules
 const SHOPPING: Array[Vector2i] = [
 	Vector2i(Rules.Item.TORPEDO, 60), Vector2i(Rules.Item.SHIELD, 2), Vector2i(Rules.Item.ENERGY_POD, 2), Vector2i(Rules.Item.CARGO_POD, 1),
 	Vector2i(Rules.Item.CHARGE_POD, 2), Vector2i(Rules.Item.MINE, 20), Vector2i(Rules.Item.SHIELD, 4), Vector2i(Rules.Item.ENERGY_POD, 5),
-	Vector2i(Rules.Item.PLASMA, 60), Vector2i(Rules.Item.CARGO_POD, 5), Vector2i(Rules.Item.NEUTRON, 4), Vector2i(Rules.Item.SHIELD, 5), Vector2i(Rules.Item.CHARGE_POD, 5),
+	Vector2i(Rules.Item.GUIDE, 1), Vector2i(Rules.Item.PLASMA, 60), Vector2i(Rules.Item.CARGO_POD, 5), Vector2i(Rules.Item.NEUTRON, 4), Vector2i(Rules.Item.SHIELD, 5), Vector2i(Rules.Item.CHARGE_POD, 5),
 	Vector2i(Rules.Item.ENGINE, 2), Vector2i(Rules.Item.DETECTOR, 2),
 ]
 ## Segundos sin atacar por iniciativa propia, según la dificultad.
@@ -37,6 +37,8 @@ const LATE_ANGER: float = 0.15
 ## El que va primero cuenta como si estuviera a esta fracción de la distancia.
 const LEADER_LURE: float = 0.4
 const HOPELESS: float = 1e18
+## Distancia que descuenta, como mucho, por el mineral de un planeta conocido. A uno sin explorar se la suma: ir a ciegas termina en mundos enemigos.
+const ORE_WORTH: float = 4000.0
 ## Con una misión de pelea, probabilidad de cazar o bombardear. Sus marcados cuentan como si estuvieran a esta fracción.
 const QUEST_ANGER: float = 0.4
 const MARK_LURE: float = 0.3
@@ -248,14 +250,22 @@ func _go(sim: GameSim, new_goal: Goal) -> bool:
 	return true
 
 
+## ¿Sabe qué hay en `p`? Misma regla que el radar del jugador.
+func _knows(p: PlanetState) -> bool:
+	return p.visited & 1 << ship.id or ship.inv[Rules.Item.GUIDE] > 0
+
+
 ## Coste de cumplir la meta en `p`: distancia más penalización. `HOPELESS` si no sirve. `first`: el bando que va primero.
 func _cost(sim: GameSim, p: PlanetState, first: int) -> float:
 	if sim.barrier_kills(ship) and Rules.quadrant(ship.pos) != Rules.quadrant(p.pos):
 		return HOPELESS
 	var distance: float = Rules.delta(ship.pos, p.pos).length()
+	if not _knows(p):
+		# Explora cuando el mineral conocido queda lejos: del planeta solo ve dónde está.
+		return distance + ORE_WORTH if goal == Goal.MINE else HOPELESS
 	match goal:
 		Goal.MINE:
-			return distance - minf(p.resources, 4000.0) if p.empire == 0 and p.resources >= 500.0 else HOPELESS
+			return distance - minf(p.resources, ORE_WORTH) if p.empire == 0 and p.resources >= 500.0 else HOPELESS
 		Goal.SELL:
 			var useful: bool = sim.trades_with(ship, p) and sim.treasury[p.empire] > 2000.0
 			return distance + p.resources * 0.3 if useful else HOPELESS
@@ -283,7 +293,7 @@ func _wish(sim: GameSim) -> int:
 			if ship.credits < Catalog.ITEMS[want.x].price * maxi(1, want.y / 4):
 				continue
 			for p: PlanetState in sim.planets:
-				if p.stock[want.x] >= 1.0 and sim.trades_with(ship, p):
+				if _knows(p) and p.stock[want.x] >= 1.0 and sim.trades_with(ship, p):
 					return want.x
 	return Rules.NONE
 
@@ -343,7 +353,7 @@ func _send_fleet(sim: GameSim) -> void:
 		var side: int = sim.side_of(p)
 		# El almirante busca los que su flota puede vaciar de una vez.
 		var cost: float = Rules.delta(ship.pos, p.pos).length() * (0.1 if admiral else 1.0) + p.shields * 6000.0 + p.population * float(admiral) * 4.0
-		if side != Rules.NONE and sim.at_war(side, ship.side) and cost < best:
+		if _knows(p) and side != Rules.NONE and sim.at_war(side, ship.side) and cost < best:
 			best = cost
 			found = p.id
 	sim.attack_planet(ship, found)

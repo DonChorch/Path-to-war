@@ -1,6 +1,9 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.11.0
+- **Rivales que exploran:** la IA ya no conoce el mapa entero desde el inicio. Solo usa los planetas que visitó, o todos si compra la Guía planetaria. Al principio crece un poco más lento.
+
 ## 1.10.1
 - **Rutas:** si no puedes abrir una, la pestaña dice por qué: el planeta aún no es de tu facción, ya tienes las 5 rutas o te faltan créditos.
 
