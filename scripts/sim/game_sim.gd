@@ -646,6 +646,11 @@ func fleet_size(p: PlanetState) -> int:
 	return p.escorts()
 
 
+## ¿Le queda alguna nave de su flota afuera? El hangar descansa recién cuando vuelven todas.
+func fleet_out(p: PlanetState) -> bool:
+	return ships.any(func(s: ShipState) -> bool: return s.alive and s.home == p.id and s.in_fleet())
+
+
 func fleet_cost(p: PlanetState) -> int:
 	return Rules.CRUISER_COST + fleet_size(p) * Rules.FLEET_SHIP_COST
 
@@ -730,6 +735,8 @@ func open_route(ship: ShipState, to: int) -> bool:
 	trader.route_from = p.id
 	trader.route_to = to
 	trader.energy = Rules.TRADER_ENERGY
+	trader.pos = _berth(trader, p, planets[to].pos)
+	trader.heading = Rules.delta(trader.pos, p.station_pos() if p.station() > 0 else planets[to].pos).angle()
 	_load(trader)
 	helper_added.emit(trader.id)
 	return true
@@ -915,6 +922,7 @@ func damage_ship(ship: ShipState, raw: int, attacker: int) -> void:
 		if chief_of(attacker) != Rules.NONE:
 			Diplomacy.hurt(self, ship.side, ships[attacker].side, raw)
 		ship.grudge_id = attacker if not ships[attacker].is_drone else ship.grudge_id
+		_rally(ship, attacker)
 	ship_hit.emit(ship.id, hull, lost)
 	if ship.energy < 1.0:
 		_destroy(ship, attacker)
@@ -959,6 +967,8 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 	ship_destroyed.emit(ship.id, attacker)
 	if ship.is_drone:
 		ship.eliminated = true
+		if ship.in_fleet() and side_of(planets[ship.home]) == ship.side:
+			planets[ship.home].fleet_t += Rules.CRUISER_REST if ship.flagship == ship.id else Rules.ESCORT_REST
 		if ship.trader_of != Rules.NONE:
 			notice.emit(ship.trader_of, "Destruyeron tu carguero a %s" % planets[ship.route_to].title, &"alert")
 		elif ship.mission == Rules.Mission.MINE:
@@ -1064,7 +1074,7 @@ func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, chief: in
 			break
 		if i == 0:
 			flagship = ship.id
-		p.fleet_t = Rules.FLEET_REST
+		p.fleet_t = Rules.BUILDER_REST if building else Rules.FLEET_REST
 		ship.pos = Rules.wrap_pos(p.pos + Vector2.from_angle(i * 2.4) * 900.0 * minf(i, 1.0))
 		ship.race = race_of(p)
 		ship.energy = Rules.FLEET_ENERGY if i > 0 else (Dyson.toughness(self) if building else Rules.CRUISER_ENERGY)
@@ -1081,10 +1091,21 @@ func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, chief: in
 	return flagship != Rules.NONE
 
 
-## El planeta atacado saca su flota contra quien le disparó.
+## Los planetas de su bando, o aliados, que tienen a `ship` en su zona de influencia la defienden de quien le disparó.
+func _rally(ship: ShipState, attacker: int) -> void:
+	for p: PlanetState in planets:
+		var side: int = side_of(p)
+		if side != Rules.NONE and relation(side, ship.side) == Rules.Pact.ALLY and Rules.delta(p.pos, ship.pos).length() < influence(p):
+			_defend(p, attacker)
+
+
+## El planeta saca su flota contra quien disparó, sea enemigo o neutral. No la gasta en quien no puede alcanzar.
 func _defend(p: PlanetState, attacker: int) -> void:
 	var side: int = side_of(p)
-	if side == Rules.NONE or p.fleet_t > 0.0 or attacker < 0 or attacker >= ships.size() or not at_war(ships[attacker].side, side) or not ships[attacker].alive:
+	if side == Rules.NONE or p.fleet_t > 0.0 or attacker < 0 or attacker >= ships.size():
+		return
+	var foe: ShipState = ships[attacker]
+	if not foe.alive or foe.hidden() or relation(foe.side, side) == Rules.Pact.ALLY or not Rules.in_box(p.pos, foe.pos, Rules.FLEET_GUARD):
 		return
 	if _launch_fleet(p, side, Rules.Mission.DEFEND, p.id, Rules.NONE, attacker):
 		tell_side(side, "%s lanza su flota de defensa" % p.title, &"text")
@@ -1131,15 +1152,31 @@ func _tick_trader(ship: ShipState, dt: float) -> void:
 		return
 	if ship.think_t > 0.0:
 		ship.think_t -= dt
+		var here: PlanetState = planets[ship.route_from]
+		if here.station() > 0:
+			# Atracado: gira enganchado a la estación, de proa a ella.
+			var arm: Vector2 = Rules.delta(here.station_pos(), ship.pos).rotated(-Rules.STATION_SPIN * dt)
+			ship.pos = Rules.wrap_pos(here.station_pos() + arm)
+			ship.heading = rotate_toward(ship.heading, (-arm).angle(), Rules.TRADER_TURN * dt)
 		return
-	var way: Vector2 = Rules.delta(ship.pos, to.pos)
+	var berth: Vector2 = _berth(ship, to, planets[ship.route_from].pos)
+	var way: Vector2 = Rules.delta(ship.pos, berth)
 	var step: float = Rules.TRADER_NOTCH * ship.race.speed * ship.pace() * Rules.SPEED_UNIT * dt
 	ship.vel = way.normalized() * step / dt
-	ship.heading = way.angle() if way.length() > 1.0 else ship.heading
+	# Al soltarse retrocede y da la vuelta lejos de la estación, sin cruzar a los demás.
+	var last: PlanetState = planets[ship.route_from]
+	if last.station() > 0 and ship.think_t > -Rules.TRADER_UNDOCK:
+		ship.think_t -= dt
+		var off: Vector2 = Rules.delta(last.station_pos(), ship.pos).normalized()
+		ship.vel = off * step / dt
+		ship.heading = rotate_toward(ship.heading, off.angle(), Rules.TRADER_TURN * dt)
+		ship.pos = Rules.wrap_pos(ship.pos + off * step)
+		return
+	ship.heading = rotate_toward(ship.heading, way.angle(), Rules.TRADER_TURN * dt) if way.length() > 1.0 else ship.heading
 	if way.length() > step:
 		ship.pos = Rules.wrap_pos(ship.pos + way.normalized() * step)
 		return
-	ship.pos = to.pos
+	ship.pos = berth
 	ship.vel = Vector2.ZERO
 	ship.think_t = Rules.TRADER_STOP
 	var income: int = trade_income(ship, planets[ship.route_from], to, ship.cargo)
@@ -1153,6 +1190,33 @@ func _tick_trader(ship: ShipState, dt: float) -> void:
 	ship.route_to = ship.route_from
 	ship.route_from = to.id
 	_load(ship)
+
+
+## Muelle de `p` para un carguero que viene de `from`: el suyo o, si va a estar ocupado cuando llegue, otro.
+func _berth(ship: ShipState, p: PlanetState, from: Vector2) -> Vector2:
+	# Cada uno prefiere un muelle distinto.
+	var step: float = (ship.id % 3 - 1) * PI / 4.0
+	var own: Vector2 = p.berth(from, step)
+	if p.station() == 0:
+		return own
+	var dock: Vector2 = p.station_pos()
+	var wait: float = Rules.delta(ship.pos, own).length() / (Rules.TRADER_NOTCH * ship.race.speed * Rules.SPEED_UNIT)
+	# Dónde van a estar los atracados: giran con la estación.
+	var taken: PackedVector2Array = []
+	for i: int in range(captains, ships.size()):
+		var other: ShipState = ships[i]
+		if other != ship and other.alive and other.trader_of != Rules.NONE and other.route_from == p.id and other.think_t > wait:
+			taken.append(Rules.delta(dock, other.pos).rotated(-Rules.STATION_SPIN * wait))
+	for i: int in 13:
+		@warning_ignore("integer_division")
+		var spot: Vector2 = p.berth(from, step + (i + 1) / 2 * PI / 6.0 * (1.0 if i % 2 else -1.0))
+		var arm: Vector2 = Rules.delta(dock, spot)
+		var free: bool = true
+		for busy: Vector2 in taken:
+			free = free and arm.distance_to(busy) > Rules.BERTH_GAP
+		if free:
+			return spot
+	return own
 
 
 ## Solo exporta mineral el extremo que tiene más.
@@ -1342,7 +1406,8 @@ func _every_second() -> void:
 		p.shield_heat = maxf(p.shield_heat - Rules.PLANET_COOLING * Balance.of(Balance.Part.PLANET_RECOVERY), 0.0)
 		p.react_every = minf(p.react_every + Rules.REACT_RECOVER, Rules.REACT_MAX)
 		p.react_t += 1.0
-		p.fleet_t = maxf(p.fleet_t - 1.0, 0.0)
+		if p.fleet_t > 0.0 and not fleet_out(p):
+			p.fleet_t = maxf(p.fleet_t - 1.0, 0.0)
 		if p.ruin_t > 0.0:
 			p.ruin_t = maxf(p.ruin_t - 1.0, 0.0)
 			if p.ruin_t == 0.0:

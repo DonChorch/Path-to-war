@@ -6,11 +6,42 @@ extends Node2D
 const UNITS: float = 10.0
 const PLANET_SHADER: Shader = preload("res://shaders/planet.gdshader")
 const TRAIL: int = 22
+const JET_LAYERS: int = 6
 const CLOAK_SHADER: Shader = preload("res://shaders/cloak.gdshader")
 ## Lado de la distorsión de una mina camuflada, en píxeles.
 const CLOAK_SIZE: float = 76.0
 ## Placas de una esfera terminada, contando las de atrás.
 const SPHERE_PANELS: int = 72
+## Misiles que se ven por disparo, y segundos que dura su humo.
+const SWARM: int = 12
+const SMOKE_TIME: float = 0.8
+const SMOKE_STEP: float = 0.03
+## Largo de un transbordador, en píxeles, y su dibujo según la raza, en el orden de `Catalog.RACES`.
+const SHUTTLE: float = 9.5
+const SHUTTLES: Array[Texture2D] = [
+	preload("res://resources/shuttles/terran.webp"), preload("res://resources/shuttles/krath.webp"),
+	preload("res://resources/shuttles/veyl.webp"), preload("res://resources/shuttles/dromar.webp"),
+	preload("res://resources/shuttles/syndar.webp"), preload("res://resources/shuttles/oolu.webp"),
+]
+
+## Superficie habitada de cada raza: color y, en el alfa, altura de sus edificios. Y su luz de noche, en `Palette`.
+const CITIES: Array[Texture2D] = [
+	preload("res://resources/cities/terran.webp"), preload("res://resources/cities/krath.webp"),
+	preload("res://resources/cities/veyl.webp"), preload("res://resources/cities/dromar.webp"),
+	preload("res://resources/cities/syndar.webp"), preload("res://resources/cities/oolu.webp"),
+]
+const GLOWS: Array[StringName] = [&"glow_terran", &"glow_krath", &"glow_veyl", &"glow_dromar", &"glow_syndar", &"glow_oolu"]
+const PLAGUE_SHADER: Shader = preload("res://shaders/plague.gdshader")
+const DOME_SHADER: Shader = preload("res://shaders/planet_shield.gdshader")
+const EMITTER_SHADER: Shader = preload("res://shaders/emitter.gdshader")
+## Emisores del escudo planetario: largo y distancia de la boca al centro, en radios del planeta. La distancia es la de `planet_shield.gdshader`.
+const EMITTER: float = 0.4
+const EMITTER_ORBIT: float = 1.5
+const EMITTERS: Array[Texture2D] = [
+	preload("res://resources/ships/terran_emitter.webp"), preload("res://resources/ships/krath_emitter.webp"),
+	preload("res://resources/ships/veyl_emitter.webp"), preload("res://resources/ships/dromar_emitter.webp"),
+	preload("res://resources/ships/syndar_emitter.webp"), preload("res://resources/ships/oolu_emitter.webp"),
+]
 
 var sim: GameSim
 ## Centro de la vista, en unidades de la simulación.
@@ -25,12 +56,22 @@ var _cloaks: Array[ColorRect] = []
 var fleet := FleetView.new()
 ## La mayor población que se le vio a cada planeta: es la barra llena.
 var _peak: Dictionary[int, float] = {}
+## Salvas de misiles, por disparo: `from`, `ahead`, `side`, `age`, `total`, `trails` con sus `times`, y `gone`, los segundos desde que estalló.
+var _swarms: Dictionary[int, Dictionary] = {}
+## Nube de plaga y burbuja del escudo de cada planeta que las tuvo.
+var _fogs: Dictionary[int, ColorRect] = {}
+var _domes: Dictionary[int, ColorRect] = {}
+## Últimos impactos en cada escudo planetario: dirección, segundos y fuerza.
+var _blows: Dictionary[int, PackedVector4Array] = {}
+var _last_blast: Vector2
+var _guards := Node2D.new()
 ## Segundos desde la última bomba nuclear en cada planeta.
 var _burns: Dictionary[int, float] = {}
 
 
 func setup(game: GameSim) -> void:
 	sim = game
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	focus = sim.ships[sim.me].pos
 	for p: PlanetState in sim.planets:
 		var disc := ColorRect.new()
@@ -47,8 +88,17 @@ func setup(game: GameSim) -> void:
 		_discs.append(disc)
 		paint_planet(p.id)
 	sim.planet_changed.connect(paint_planet)
+	# El estallido se avisa justo antes que el golpe al planeta.
+	sim.exploded.connect(func(pos: Vector2, _weapon: int, _power: int) -> void: _last_blast = pos)
+	sim.planet_hit.connect(_on_planet_hit)
+	var paint := ShaderMaterial.new()
+	paint.shader = EMITTER_SHADER
+	_guards.material = paint
+	_guards.draw.connect(_draw_emitters)
 	add_child(fleet)
 	move_child(fleet, 0)
+	add_child(_guards)
+	move_child(_guards, 0)
 	fleet.setup(self)
 
 
@@ -83,6 +133,12 @@ func paint_planet(id: int) -> void:
 	material_.set_shader_parameter(&"high", top)
 	material_.set_shader_parameter(&"air", planet_color(p))
 	material_.set_shader_parameter(&"dead", 1.0 if p.ruin_t > 0.0 else 0.35 * float(p.empire == 0))
+	if p.empire > 0:
+		var race: int = Catalog.RACES.find(sim.race_of(p))
+		material_.set_shader_parameter(&"civ", CITIES[race])
+		material_.set_shader_parameter(&"glow_tint", Palette.color(GLOWS[race]))
+		# Las ciudades de los Oolu prefieren el agua.
+		material_.set_shader_parameter(&"swims", float(race == 5))
 	material_.set_shader_parameter(&"lamps", Palette.color(&"city"))
 	material_.set_shader_parameter(&"steel", Palette.color(&"hull"))
 	material_.set_shader_parameter(&"crop", Palette.color(Fx.TINTS[Rules.Cat.FARMING]))
@@ -117,6 +173,7 @@ func planet_color(p: PlanetState) -> Color:
 func refresh(dt: float, center: Vector2) -> void:
 	focus = center
 	_clock += dt
+	_track_swarms(dt)
 	for ship: ShipState in sim.ships:
 		if not ship.alive or ship.trader_of != Rules.NONE:
 			_trails.erase(ship.id)
@@ -132,7 +189,8 @@ func refresh(dt: float, center: Vector2) -> void:
 	for p: PlanetState in sim.planets:
 		_peak[p.id] = maxf(_peak.get(p.id, 0.0), p.population) if p.empire > 0 else 0.0
 		_discs[p.id].position = to_view(p.pos) - _discs[p.id].size / 2.0
-		(_discs[p.id].material as ShaderMaterial).set_shader_parameter(&"urban", urbanity(p))
+		# La raíz deja ver las colonias chicas.
+		(_discs[p.id].material as ShaderMaterial).set_shader_parameter(&"people", sqrt(clampf(p.population / Rules.MAX_POPULATION, 0.0, 1.0)) if p.empire > 0 else 0.0)
 		# Marcas de cada mejora: x minería, y educación, z fabricación, w agricultura. Puerto y defensa van en órbita.
 		var marks := Vector4.ZERO
 		if p.empire > 0:
@@ -145,6 +203,10 @@ func refresh(dt: float, center: Vector2) -> void:
 			if _burns[p.id] > 25.0:
 				_burns.erase(p.id)
 			look.set_shader_parameter(&"hit_age", _burns.get(p.id, -1.0))
+		_discs[p.id].visible = to_view(p.pos).length() < view_reach() + 100.0
+		_place_plague(p)
+		_place_dome(p, dt)
+	_guards.queue_redraw()
 	fleet.refresh(dt)
 	_place_cloaks()
 	queue_redraw()
@@ -189,7 +251,6 @@ func _draw() -> void:
 	var reach: float = view_reach()
 	for p: PlanetState in sim.planets:
 		var at: Vector2 = to_view(p.pos)
-		_discs[p.id].visible = at.length() < reach + 100.0
 		if _discs[p.id].visible:
 			_draw_planet(p, at)
 	for sun: int in sim.suns.size():
@@ -198,6 +259,13 @@ func _draw() -> void:
 	for shot: ShotState in sim.shots:
 		if not cloaked(shot):
 			_draw_shot(shot, to_view(shot.pos))
+	for id: int in _swarms:
+		var from: Vector2 = to_view(_swarms[id]["from"])
+		if from.length() < reach + Rules.AIM_RANGE / UNITS:
+			_draw_swarm(_swarms[id], from)
+	for ship: ShipState in sim.ships:
+		if ship.alive and ship.trader_of != Rules.NONE and ship.think_t > 0.0 and to_view(ship.pos).length() < reach + 100.0:
+			_draw_gangway(ship)
 	for ship: ShipState in sim.ships:
 		if ship.alive and sim.ships[sim.me].sees(ship):
 			_draw_ship(ship, to_view(ship.pos))
@@ -270,7 +338,7 @@ func view_reach() -> float:
 	return get_viewport_rect().size.length() / maxf(get_viewport().canvas_transform.get_scale().x, 0.1) * 0.6
 
 
-## Cuánta ciudad se ve, de 0 a 1.
+## Cuánto se desarrolló el planeta, de 0 a 1.
 static func urbanity(p: PlanetState) -> float:
 	return pow(p.development() / Rules.SCALE, 0.7) if p.empire > 0 else 0.0
 
@@ -290,14 +358,12 @@ func _draw_planet(p: PlanetState, at: Vector2) -> void:
 	_draw_traffic(p, at)
 	if not p.visited & 1 << sim.me:
 		return
-	draw_emblem(self, at + Vector2(0.0, -ring - 13.0), 5.0, sim.owner_of(p), sim.head_of(sim.side_of(p)))
+	var top: float = _crown(p)
+	draw_emblem(self, at + Vector2(0.0, -top - 13.0), 5.0, sim.owner_of(p), sim.head_of(sim.side_of(p)))
 	if p.empire > 0:
 		_draw_port(p, at)
-		_draw_guard(p, at)
-		_draw_people(p, at + Vector2(0.0, -ring - 30.0))
-		_draw_crew(p, at + Vector2(0.0, -ring - 66.0))
-	for i: int in p.shields:
-		draw_arc(at, ring * 0.72 + i * 3.5, _clock * 0.2 + i, _clock * 0.2 + i + TAU * 0.8, 48, Palette.color(&"shield", 0.45), 1.5, true)
+		_draw_people(p, at + Vector2(0.0, -top - 30.0))
+		_draw_crew(p, at + Vector2(0.0, -top - 66.0))
 	if p.distress:
 		draw_arc(at, ring + 5.0 + 4.0 * sin(_clock * 4.0), 0.0, TAU, 48, Palette.color(&"alert", 0.8), 2.0, true)
 
@@ -333,48 +399,189 @@ func _draw_crew(p: PlanetState, at: Vector2) -> void:
 	draw_texture_rect(Ui.icon(&"colonists"), Rect2(at + Vector2(-half - 12.0, -9.0), Vector2(18.0, 18.0)), false, color)
 
 
-## Tráfico orbital: crece con el desarrollo hasta envolver el planeta.
+## Transbordadores entre el planeta y su estación: más cuanto más desarrollado.
 func _draw_traffic(p: PlanetState, at: Vector2) -> void:
-	var busy: float = urbanity(p)
-	for i: int in int(maxf(busy - 0.25, 0.0) * 64.0):
-		var lane: int = i % 3
-		var turn: float = _clock * (0.25 + 0.07 * lane) * (1.0 if lane != 1 else -1.0) + i * 2.4 + p.id
-		var size: float = p.radius * (6.9 + lane * 0.7)
-		var spot: Vector2 = Vector2(cos(turn) * size, sin(turn) * size * (0.35 + 0.2 * lane)).rotated(p.id + lane * 1.1)
+	if p.station() == 0:
+		return
+	var race: int = Catalog.RACES.find(sim.race_of(p))
+	for i: int in int(maxf(urbanity(p) - 0.25, 0.0) * 16.0):
+		var now: Vector3 = _shuttle(p, i, _clock)
+		var spot := Vector2(now.x, now.y)
 		# La mitad lejana de la órbita queda tapada por el planeta.
-		if sin(turn) < 0.0 and spot.length() < p.radius * 6.2:
+		if now.z < 0.0 and spot.length() < p.radius * 6.2:
 			continue
-		draw_circle(at + spot, 1.1, Palette.color(&"city", 0.9))
+		var past: Vector3 = _shuttle(p, i, _clock - 0.1)
+		_draw_craft(at + spot, (spot - Vector2(past.x, past.y)).normalized(), race, Palette.color(&"city", 0.9), 1.0)
 
 
-## Puerto: naves que entran y salen, dos por nivel.
+## Transbordador de la raza del planeta, con los dos motores encendidos.
+func _draw_craft(at: Vector2, nose: Vector2, race: int, tint: Color, seen: float) -> void:
+	draw_set_transform(at, nose.angle())
+	for side: float in [-0.32 * SHUTTLE, 0.32 * SHUTTLE]:
+		draw_primitive(PackedVector2Array([Vector2(-0.4 * SHUTTLE, side - 0.9), Vector2(-0.4 * SHUTTLE, side + 0.9), Vector2(-0.8 * SHUTTLE, side)]), PackedColorArray([Color(tint, 0.8 * seen), Color(tint, 0.8 * seen), Color(tint, 0.0)]), PackedVector2Array())
+	var skin: Texture2D = SHUTTLES[race]
+	var size: Vector2 = Vector2(SHUTTLE, SHUTTLE * skin.get_height() / skin.get_width())
+	draw_texture_rect(skin, Rect2(-size / 2.0, size), false, Palette.color(&"text", seen))
+	draw_set_transform(Vector2.ZERO)
+
+
+## Dónde va el transbordador `i`, desde el centro del planeta; `z` negativa: del lado lejano.
+func _shuttle(p: PlanetState, i: int, time: float) -> Vector3:
+	var lane: int = i % 3
+	var turn: float = time * (0.25 + 0.07 * lane) * (1.0 if lane != 1 else -1.0) + i * 2.4 + p.id
+	var size: float = p.radius * (6.9 + lane * 0.7)
+	var spot: Vector2 = Vector2(cos(turn) * size, sin(turn) * size * (0.35 + 0.2 * lane)).rotated(p.id + lane * 1.1)
+	# Orbita un rato, va, descarga bajo la estación y vuelve a su órbita.
+	var trip: float = fposmod(time / (13.0 + i % 5) + i * 0.618, 1.0)
+	var gone: float = smoothstep(0.25, 0.5, trip) * (1.0 - smoothstep(0.6, 0.85, trip))
+	var dock: Vector2 = (Rules.delta(p.pos, p.station_pos()) + Vector2.from_angle(i * 2.4) * Rules.STATION_SIZE[p.station()] * 0.5) / UNITS
+	# Ida por una mano y vuelta por la otra.
+	var side: Vector2 = (dock - spot).normalized().orthogonal() * sin(gone * PI) * (9.0 + i % 4 * 2.0) * (1.0 if trip < 0.55 else -1.0)
+	spot = spot.lerp(dock, gone) + side
+	return Vector3(spot.x, spot.y, sin(turn))
+
+
+## Puerto: naves que entran y salen, dos por nivel. Van a la estación, si hay.
 func _draw_port(p: PlanetState, at: Vector2) -> void:
 	var tint: Color = Palette.color(Fx.TINTS[Rules.Cat.PORT])
 	var near: float = disc_radius(p) * 0.9
+	var out: float = Rules.delta(p.pos, p.station_pos()).angle()
+	if p.station() > 0:
+		at = to_view(p.station_pos())
+		near = Rules.STATION_SIZE[p.station()] / UNITS * 0.8
 	for i: int in p.level(Rules.Cat.PORT) * 2:
 		var trip: float = fposmod(_clock * (0.10 + 0.015 * (i % 4)) + i * 0.37, 1.0)
-		var way: Vector2 = Vector2.from_angle(i * 2.4 + p.id + trip * 0.7)
+		var turn: float = i * 2.4 + p.id + trip * 0.7
+		if p.station() > 0:
+			# Del lado de afuera: no cruzan el planeta.
+			turn = out + sin(turn) * Rules.BERTH_ARC
+		var way: Vector2 = Vector2.from_angle(turn)
 		# La mitad llega y la mitad se va.
 		var far: float = trip if i % 2 == 0 else 1.0 - trip
 		var spot: Vector2 = at + way * (near + far * far * 78.0)
 		var course: Vector2 = way if i % 2 == 0 else -way
 		var shine: float = sin(trip * PI)
-		draw_line(spot - course * 13.0, spot, Color(tint, 0.55 * shine), 1.5, true)
-		draw_circle(spot, 2.0, Color(tint.lightened(0.6), shine))
+		_draw_craft(spot, course, Catalog.RACES.find(sim.race_of(p)), tint, shine)
 
 
-## Defensa: un satélite armado por nivel.
-func _draw_guard(p: PlanetState, at: Vector2) -> void:
-	var count: int = p.level(Rules.Cat.DEFENSE)
-	var tint: Color = Palette.color(Fx.TINTS[Rules.Cat.DEFENSE])
-	for i: int in count:
-		var turn: float = _clock * -0.16 + TAU * i / count + p.id
-		var spot: Vector2 = at + Vector2.from_angle(turn) * (disc_radius(p) + 11.0)
-		draw_set_transform(spot, turn)
-		draw_rect(Rect2(-2.5, -8.0, 5.0, 16.0), Color(tint, 0.55))
-		draw_rect(Rect2(-3.5, -3.0, 7.0, 6.0), Palette.color(&"hull").lightened(0.2))
-		draw_circle(Vector2(4.5, 0.0), 1.6 + 0.5 * sin(_clock * 3.0 + i), tint.lightened(0.5))
-	draw_set_transform(Vector2.ZERO)
+## Emisores instalados: uno por nivel de Defensa. Un bombardeo puede bajar la Defensa con los escudos todavía puestos.
+static func emitters(p: PlanetState) -> int:
+	return maxi(p.level(Rules.Cat.DEFENSE), p.shields)
+
+
+## Ángulo del primer emisor; los demás se reparten parejo.
+func _first_emitter(p: PlanetState) -> float:
+	return p.id * 1.7 + _clock * 0.12
+
+
+## Altura libre sobre el planeta para el emblema y los textos: por fuera del escudo, si lo tiene.
+func _crown(p: PlanetState) -> float:
+	return disc_radius(p) * Rules.DOME + 4.0 if emitters(p) > 0 else p.reach() / UNITS
+
+
+## Los emisores van bajo la burbuja y apuntan hacia afuera. Encendidos, tantos como escudos quedan; el último se apaga al gastarse.
+func _draw_emitters() -> void:
+	for p: PlanetState in sim.planets:
+		if not _discs[p.id].visible or p.empire == 0 or not p.visited & 1 << sim.me:
+			continue
+		var count: int = emitters(p)
+		var skin: Texture2D = EMITTERS[Catalog.RACES.find(sim.race_of(p))]
+		var size := Vector2(1.0, float(skin.get_height()) / skin.get_width()) * EMITTER * disc_radius(p)
+		for i: int in count:
+			var turn: float = _first_emitter(p) + TAU * i / count
+			var power: float = 0.0 if i >= p.shields else (_shield_left(p) if i == p.shields - 1 else 1.0)
+			_guards.draw_set_transform(to_view(p.pos) + Vector2.from_angle(turn) * disc_radius(p) * EMITTER_ORBIT, turn)
+			_guards.draw_texture_rect(skin, Rect2(Vector2(-size.x, -size.y / 2.0), size), false, Color(planet_color(p), power * power))
+	_guards.draw_set_transform(Vector2.ZERO)
+
+
+## Lo que le queda a la capa que se está gastando, de 0 a 1.
+static func _shield_left(p: PlanetState) -> float:
+	return clampf(1.0 - p.shield_heat / Rules.PLANET_LAYER_HEAT, 0.0, 1.0)
+
+
+## Capa sobre un planeta, de `radii` radios de lado. Se crea la primera vez que hace falta.
+func _veil(veils: Dictionary[int, ColorRect], p: PlanetState, shader: Shader, radii: float) -> ShaderMaterial:
+	if not veils.has(p.id):
+		var veil := ColorRect.new()
+		veil.size = Vector2.ONE * disc_radius(p) * radii
+		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		veil.show_behind_parent = true
+		var paint := ShaderMaterial.new()
+		paint.shader = shader
+		paint.set_shader_parameter(&"seed", float(p.id))
+		veil.material = paint
+		add_child(veil)
+		veils[p.id] = veil
+	veils[p.id].show()
+	veils[p.id].position = to_view(p.pos) - veils[p.id].size / 2.0
+	return veils[p.id].material
+
+
+func _place_plague(p: PlanetState) -> void:
+	if p.plague < 1.0 or p.empire == 0 or not _discs[p.id].visible:
+		if _fogs.has(p.id):
+			_fogs[p.id].hide()
+		return
+	var fresh: bool = not _fogs.has(p.id)
+	var paint: ShaderMaterial = _veil(_fogs, p, PLAGUE_SHADER, 3.2)
+	if fresh:
+		paint.set_shader_parameter(&"gas", Palette.color(&"gas"))
+		# Sobre los planetas y bajo los escudos.
+		move_child(_fogs[p.id], _discs[-1].get_index() + 1)
+	# La raíz hace visible el contagio desde el primer impacto.
+	paint.set_shader_parameter(&"sick", sqrt(clampf(p.plague / Rules.SCALE, 0.0, 1.0)))
+
+
+func _place_dome(p: PlanetState, dt: float) -> void:
+	var blows: PackedVector4Array = _blows.get(p.id, PackedVector4Array())
+	for i: int in blows.size():
+		blows[i].z += dt
+		if blows[i].z > 2.0:
+			blows[i].w = 0.0
+	_blows[p.id] = blows
+	if p.shields == 0 or not _discs[p.id].visible or not p.visited & 1 << sim.me:
+		if _domes.has(p.id):
+			_domes[p.id].hide()
+		return
+	var paint: ShaderMaterial = _veil(_domes, p, DOME_SHADER, 4.0)
+	paint.set_shader_parameter(&"tint", Palette.color(&"shield"))
+	paint.set_shader_parameter(&"spark", Palette.color(&"text"))
+	paint.set_shader_parameter(&"emitters", emitters(p))
+	paint.set_shader_parameter(&"lit", p.shields)
+	paint.set_shader_parameter(&"left", _shield_left(p))
+	paint.set_shader_parameter(&"first", _first_emitter(p))
+	blows = blows.duplicate()
+	blows.resize(4)
+	paint.set_shader_parameter(&"hits", blows)
+
+
+## El escudo del planeta ondula desde donde pegó el último estallido.
+func _on_planet_hit(id: int, _attacker: int) -> void:
+	var way: Vector2 = Rules.delta(sim.planets[id].pos, _last_blast).normalized()
+	var blows: PackedVector4Array = _blows.get(id, PackedVector4Array())
+	if blows.size() >= 4:
+		blows.remove_at(0)
+	blows.append(Vector4(way.x, way.y, 0.0, 1.0))
+	_blows[id] = blows
+
+
+## Brazo que une un carguero atracado con su estación. Los modelos van encima y tapan las puntas.
+func _draw_gangway(trader: ShipState) -> void:
+	for p: PlanetState in sim.planets:
+		# Por cercanía: un invitado no sabe en qué tramo va la ruta de otro.
+		var way: Vector2 = Rules.delta(trader.pos, p.station_pos()) / UNITS
+		if p.station() == 0 or not p.visited & 1 << sim.me or way.length() > (Rules.STATION_SIZE[p.station()] + Rules.TRADER_NOSE + 60.0) / UNITS:
+			continue
+		var at: Vector2 = to_view(trader.pos)
+		var side: Vector2 = way.normalized().orthogonal() * 3.2
+		draw_line(at, at + way, Palette.color(&"hull").darkened(0.35), 6.0, true)
+		draw_line(at + side, at + way + side, Palette.color(&"hull").lightened(0.25), 1.4, true)
+		draw_line(at - side, at + way - side, Palette.color(&"hull").lightened(0.25), 1.4, true)
+		# La carga pasa por el brazo.
+		for i: int in 5:
+			draw_circle(at + way * fposmod(_clock * 0.55 + i / 5.0, 1.0), 1.7, Palette.color(&"mineral"))
+		return
 
 
 func _draw_lane(trader: ShipState) -> void:
@@ -405,13 +612,19 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 	_draw_trail(ship, color, ghost)
 	if ship.vel != Vector2.ZERO or ship.thrust != Vector2.ZERO:
 		var push: float = 44.0 if ship.burning else (16.0 if ship.thrust != Vector2.ZERO else 8.0)
-		push *= ship.pace()
+		push *= ship.pace() / 16.0
 		draw_set_transform_matrix(Transform2D(ship.heading, Vector2(1.0, cos(FleetView.TILT)), 0.0, at))
-		for jet: Vector3 in ShipForge.ENGINES[FleetView.design_of(ship)]:
-			var length: float = (push + 4.0 * sin(_clock * 45.0 + jet.y)) * jet.z / 4.0
-			for layer: int in 3:
-				var width: float = jet.z * (1.5 - layer * 0.45)
-				draw_colored_polygon(PackedVector2Array([Vector2(jet.x + 1.0, jet.y - width), Vector2(jet.x - length * (1.0 - layer * 0.22), jet.y), Vector2(jet.x + 1.0, jet.y + width)]), Color(color.lightened(layer * 0.4), (0.25 + layer * 0.3) * ghost))
+		# Chorro suave: capas cada vez más angostas y blancas, que se apagan hacia atrás.
+		for jet: Vector3 in ShipForge.jets(FleetView.design_of(ship)):
+			var length: float = 5.0 * maxf(jet.z, 1.4) * push * (1.0 + 0.08 * sin(_clock * 45.0 + jet.y))
+			for layer: int in JET_LAYERS:
+				var k: float = float(layer) / (JET_LAYERS - 1)
+				var wide: float = maxf(jet.z, 1.0) * lerpf(1.25, 0.3, k)
+				var far: float = jet.x - length * lerpf(2.6, 0.9, k)
+				var tone: Color = color.lerp(Palette.color(&"text"), k * k * 0.9)
+				var hot := Color(tone, (0.16 + 0.12 * k) * 10.0 / JET_LAYERS * ghost)
+				var cold := Color(tone, 0.0)
+				draw_primitive(PackedVector2Array([Vector2(jet.x + 1.5, jet.y - wide), Vector2(far, jet.y - wide * 0.25), Vector2(far, jet.y + wide * 0.25), Vector2(jet.x + 1.5, jet.y + wide)]), PackedColorArray([hot, cold, cold, hot]), PackedVector2Array())
 		draw_set_transform(Vector2.ZERO)
 	if ship.mission == Rules.Mission.MINE and ship.vel.length() < 1.0:
 		_draw_beam(ship, at)
@@ -513,8 +726,12 @@ func _draw_trail(ship: ShipState, color: Color, ghost: float) -> void:
 		last = next
 
 
+func shot_color(shot: ShotState) -> Color:
+	return Palette.captain(sim.head_of(shot.side))
+
+
 func _draw_shot(shot: ShotState, at: Vector2) -> void:
-	var color: Color = Palette.captain(sim.head_of(shot.side))
+	var color: Color = shot_color(shot)
 	var ahead: Vector2 = shot.vel.normalized()
 	var side: Vector2 = ahead.orthogonal()
 	var beat: float = _clock * 9.0 + shot.id
@@ -525,18 +742,11 @@ func _draw_shot(shot: ShotState, at: Vector2) -> void:
 			Fx.halo(self, at, 13.0, Color(color.lightened(0.4), 0.9))
 		Rules.Weapon.MINE:
 			var pulse: float = 0.5 + 0.5 * sin(_clock * 6.0) if shot.armed else 1.0
-			Fx.halo(self, at, 18.0, Palette.color(&"alert", 0.55 * pulse))
-			for i: int in 6:
-				var spike: Vector2 = Vector2.from_angle(_clock * 0.5 + TAU * i / 6.0)
-				draw_line(at + spike * 6.0, at + spike * 10.5, color, 1.6, true)
-			draw_arc(at, 7.0, 0.0, TAU, 6, color, 2.0, true)
-			draw_circle(at, 2.5, Color(Palette.color(&"alert"), pulse))
+			# El modelo lo pone `FleetView`; debajo late su luz.
+			Fx.halo(self, at, 24.0, Palette.color(&"alert", 0.8 * pulse))
 		Rules.Weapon.TORPEDO:
-			# Cohete: cuerpo, llama y humo.
-			for i: int in 6:
-				Fx.halo(self, at - ahead * (16.0 + i * 11.0) + side * 2.0 * sin(beat + i * 2.0), 6.0 + i * 1.8, Palette.color(&"hull", 0.34 - 0.05 * i))
-			_draw_tail(at - ahead * 5.0, ahead, 24.0 + 5.0 * sin(beat * 3.0), 4.0, Palette.color(&"rival_e"))
-			draw_colored_polygon(PackedVector2Array([at + ahead * 8.0, at + side * 2.8 + ahead * 2.0, at + side * 2.8 - ahead * 7.0, at - side * 2.8 - ahead * 7.0, at - side * 2.8 + ahead * 2.0]), color.lightened(0.35))
+			# Los dibuja `_draw_swarm`: su humo dura más que el disparo.
+			pass
 		Rules.Weapon.PLASMA:
 			_draw_tail(at, ahead, 54.0, 9.0, color)
 			Fx.halo(self, at, 25.0 + 2.0 * sin(beat), Color(color, 0.9))
@@ -561,6 +771,90 @@ func _draw_shot(shot: ShotState, at: Vector2) -> void:
 				var sway: Vector2 = side * sin(beat * 0.6 + i * 1.9) * (3.0 + i) - ahead * i * 7.0
 				Fx.halo(self, at + sway, 13.0 - i, Color(sick, 0.6 - 0.07 * i))
 			draw_circle(at, 3.5, sick.lightened(0.5))
+
+
+func _track_swarms(dt: float) -> void:
+	for id: int in _swarms:
+		_swarms[id]["age" if _swarms[id]["gone"] == 0.0 else "gone"] += dt
+	var flying: Dictionary[int, bool] = {}
+	for shot: ShotState in sim.shots:
+		if shot.weapon != Rules.Weapon.TORPEDO:
+			continue
+		flying[shot.id] = true
+		if not _swarms.has(shot.id):
+			var fresh: Array[PackedVector2Array] = []
+			for k: int in SWARM:
+				fresh.append(PackedVector2Array())
+			_swarms[shot.id] = {"from": shot.pos, "ahead": shot.vel.normalized(), "side": shot.side, "age": 0.0, "total": shot.life, "gone": 0.0, "trails": fresh, "times": PackedFloat32Array()}
+		_fly_swarm(shot.id, _swarms[shot.id], Rules.delta(_swarms[shot.id]["from"], shot.pos) / UNITS)
+	for id: int in _swarms.keys():
+		if not flying.has(id):
+			_swarms[id]["gone"] = maxf(_swarms[id]["gone"], 0.001)
+			if _swarms[id]["gone"] > SMOKE_TIME:
+				_swarms.erase(id)
+
+
+## Suma un punto a cada estela. El último es el misil y se mueve hasta que toca dejar otro.
+func _fly_swarm(id: int, salvo: Dictionary, at: Vector2) -> void:
+	var age: float = salvo["age"]
+	var times: PackedFloat32Array = salvo["times"]
+	var trails: Array[PackedVector2Array] = salvo["trails"]
+	var side: Vector2 = Vector2(salvo["ahead"]).orthogonal()
+	var stay: bool = times.size() > 1 and age - times[-2] < SMOKE_STEP
+	if stay:
+		times[-1] = age
+	else:
+		times.append(age)
+	var stale: bool = age - times[0] > SMOKE_TIME
+	if stale:
+		times.remove_at(0)
+	salvo["times"] = times
+	for k: int in SWARM:
+		var stray: Vector2 = _stray(id, k, age, salvo["total"])
+		var spot: Vector2 = at - Vector2(salvo["ahead"]) * stray.x + side * stray.y
+		if stay:
+			trails[k][-1] = spot
+		else:
+			trails[k].append(spot)
+		if stale:
+			trails[k].remove_at(0)
+
+
+## Cuánto se aparta el misil `k` del disparo real a los `age` segundos: `x` hacia atrás, `y` al costado, en píxeles.
+func _stray(id: int, k: int, age: float, total: float) -> Vector2:
+	# Se abre en abanico, serpentea y se cierra sobre el blanco.
+	var near: float = smoothstep(0.3, 1.0, age / maxf(total, 0.01))
+	var open: float = smoothstep(0.0, 0.22, age) * (1.0 - 0.85 * near)
+	var fan: float = (k + 0.5) / SWARM * 2.0 - 1.0
+	var wave: float = age * (11.0 + (k * 5 + id) % 4 * 2.0) + k * 2.4 + id
+	var wide: float = minf(12.0 + total * 45.0, 50.0)
+	return Vector2(((k * 5) % SWARM * 4.5 + 18.0 + 18.0 * cos(wave)) * open, fan * wide * open + sin(wave) * 18.0 * open)
+
+
+## Enjambre de misiles, cada uno con su estela. Es solo dibujo: el impacto lo decide el disparo del centro.
+func _draw_swarm(salvo: Dictionary, at: Vector2) -> void:
+	var gone: float = salvo["gone"]
+	var times: PackedFloat32Array = salvo["times"]
+	if times.size() < 2:
+		return
+	var smoke: Color = Palette.color(&"hull").lightened(0.35)
+	var fire: Color = Palette.color(&"rival_e")
+	var color: Color = Palette.captain(sim.head_of(salvo["side"]))
+	var tones: PackedColorArray = []
+	for time: float in times:
+		tones.append(Color(smoke, 0.6 * maxf(1.0 - (float(salvo["age"]) - time + gone) / SMOKE_TIME, 0.0)))
+	draw_set_transform(at)
+	for path: PackedVector2Array in salvo["trails"]:
+		draw_polyline_colors(path, tones, 2.6, true)
+		if gone > 0.0:
+			continue
+		var tip: Vector2 = path[-1]
+		var nose: Vector2 = (tip - path[-2]).normalized()
+		var wing: Vector2 = nose.orthogonal()
+		_draw_tail(tip - nose * 3.0, nose, 15.0 + 4.0 * sin(_clock * 40.0 + tip.y), 3.4, fire)
+		Fx.halo(self, tip - nose * 4.0, 6.0, Color(fire.lightened(0.4), 0.9))
+		draw_primitive(PackedVector2Array([tip + nose * 5.0, tip - nose * 3.5 + wing * 1.9, tip - nose * 3.5 - wing * 1.9]), PackedColorArray([color.lightened(0.7), color, color]), PackedVector2Array())
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Estela que se afina y se apaga hacia atrás.

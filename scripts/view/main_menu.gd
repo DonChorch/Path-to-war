@@ -209,7 +209,7 @@ func _build_hangar(titles: PackedStringArray) -> VBoxContainer:
 	ShipForge.light(_stage)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 58.0
+	camera.size = 82.0
 	camera.position.y = 150.0
 	camera.rotation.x = -PI / 2.0
 	_stage.add_child(camera)

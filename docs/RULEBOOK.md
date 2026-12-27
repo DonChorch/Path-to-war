@@ -36,7 +36,7 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 - M (ADR-03): los proyectiles estallan también al tocar una nave hostil (120 unidades).
 - F: mina, contacto a 320 unidades, vida 120 s. Plaga: no daña naves; suma infección al planeta.
 - M (ADR-36): toda nave alcanzada por la explosión de una mina, aun con escudos, vuela al 50 % de su velocidad por 4 s, también con impulso. No se acumula: otra mina reinicia el tiempo.
-- M (ADR-36): una mina armada estalla con un daño de onda ≥ 250: láser a menos de unas 310 unidades, torpedo a 400, otra mina a 540. Los disparos la tocan (120 unidades) salvo que sea propia o aliada. El daño cuenta para quien la puso.
+- M (ADR-36): una mina armada estalla con un daño de onda ≥ 250: láser a menos de unas 310 unidades, misiles a 400, otra mina a 540. Los disparos la tocan (120 unidades) salvo que sea propia o aliada. El daño cuenta para quien la puso.
 - M (ADR-29): una mina armada se camufla para los demás bandos: solo se nota una distorsión del espacio.
 - F: el láser disparado por un planeta tiene potencia 2.000.
 
@@ -140,7 +140,7 @@ Interrupciones: huye con energía < `max(666, máx/3) >> (escudos/2)` (F); conte
 | Colono | 500 | 5 % | 12 % | 20 % | 200 | 2,0 s | 3 |
 
 M (ADR-34), igual para las tres:
-- Caza y bombardea solo con 10 torpedos, 4 escudos y 3 módulos de energía. Contestar un ataque no lo exige.
+- Caza y bombardea solo con 10 salvas de misiles, 4 escudos y 3 módulos de energía. Contestar un ataque no lo exige.
 - Entre los minutos 10 y 20, la probabilidad de cazar y la de bombardear suben hasta 15 % si la de su carácter es menor.
 - Al elegir a quién cazar o bombardear, lo que es del bando que va primero cuenta como si estuviera al 40 % de su distancia; su capitán, al 25 %.
 - Mientras haya guerra con el que va primero, la probabilidad de cazar es al menos `0,6 · recompensa / 500.000`. Lo persigue 2 minutos en vez de 1. Toda caza usa el impulso si la presa está a más de un sector.
@@ -168,19 +168,22 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 - Un planeta es afín si no tiene facción, te prefiere con 1.000 de ventaja o más y su potencia no es tu enemiga.
 - Máximo por capitán: 1, más 1 por cada planeta de su facción o afín, hasta 12. Perder un planeta no cierra las rutas de los demás, pero no se abren nuevas por encima del máximo.
 - Con un planeta que solo es afín, la ruta paga la mitad. Si se une a tu facción, paga entera desde la entrega siguiente.
-- El carguero va y viene a 4 puntos de velocidad y para 3 s en cada extremo.
+- El carguero va y viene a 4 puntos de velocidad y para 3 s en cada extremo. Si el planeta tiene estación, para en ella: ocupa un lugar libre del lado de afuera y gira con ella (0,25 rad/s). Sin estación, sobre el planeta.
 - Pago por entrega = `(distancia · 0,25 · desarrollo medio + toneladas · precio/200) · raza`.
 - Lleva hasta 500 t desde el planeta con más mineral; deja al menos 2.000.
 - Cada entrega suma 120 a Puerto y Fabricación del destino.
 - Energía 1.500, sin escudos. Quien lo destruye cobra 12.000 + 20 por tonelada. La ruta se pierde si uno de los planetas deja de ser de la facción o afín.
 
 ## 8d. Flotas de los planetas (M, ADR-20)
-- **Defensa:** todo planeta con facción lanza solo su flota contra la nave enemiga que lo daña. Es gratis.
+- **Defensa:** todo planeta con facción lanza solo su flota contra la nave enemiga o neutral que lo daña, o que daña a una nave de su bando o aliada dentro de su zona de influencia (§8f: de 4.200 a 7.800 unidades, unos 4 a 7 planetas de ancho). Es gratis.
+  - No sale contra aliados suyos, ni si el agresor está oculto o a más de 12.000 en un eje: no lo alcanzaría.
+  - Responder a un neutral no rompe el pacto. Caído el agresor, sigue con las flotas que atacan su planeta o los cargueros de su bando, si están cerca.
 - **Ataque:** lo ordena un capitán en órbita de un planeta suyo con **todas las mejoras en nivel 3** o más y **2.000 habitantes** o más. Cuesta 20.000 por el crucero más 8.000 por escolta.
   - Bombardear un planeta de otra facción o indeciso. Los daños y la afinidad perdida cuentan como si disparara el capitán.
   - Cortar rutas: persigue los cargueros de un bando. Cada uno hundido paga 12.000.
-- Composición: siempre un **crucero de batalla** y de 1 a 4 escoltas, una por nivel de Defensa. Viajan en cuña; **si cae el crucero, las escoltas se retiran**. El hangar tarda 60 s en rearmarse, también para defenderse.
-- Crucero: energía 5.000, 12 torpedos (uno cada 1,4 s), recompensa 25.000. Escolta: energía 1.500, 5 torpedos (uno cada 2,5 s). Sin escudos, 5 puntos de velocidad por raza, 120 s de autonomía. Al agotarse o quedarse sin blanco vuelve a su planeta.
+- Composición: siempre un **crucero de batalla** y de 1 a 4 escoltas, una por nivel de Defensa. Viajan en cuña; **si cae el crucero, las escoltas se retiran**.
+- **Descanso del hangar** (también para defenderse): empieza cuando vuelve la última nave. Son 30 s si la flota vuelve intacta, más 30 s si cayó el crucero y 10 s por cada escolta: de 30 a 100 s. Tras mandar una constructora son 60 s desde que sale.
+- Crucero: energía 5.000, 12 salvas de misiles (una cada 1,4 s), recompensa 25.000. Escolta: energía 1.500, 5 salvas (una cada 2,5 s). Sin escudos, 5 puntos de velocidad por raza, 120 s de autonomía. Al agotarse o quedarse sin blanco vuelve a su planeta.
 - Hasta 2 flotas de ataque por bando fuera a la vez.
 - IA: en cada visita a un planeta apto, pasada la paz inicial y con vez y media lo que cuesta la flota: Corsario 50 %, Colono 25 %, Mercader 10 %. La mitad de las veces corta rutas, si las hay.
 
@@ -196,7 +199,7 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 | Volcánico | 12 | 5 | 2 | 3 | 5 | 1 | 4 |
 | Supertierra | 12 | 5 | 4 | 3 | 5 | 4 | 5 |
 
-- Estación orbital: nivel 1, 2 y 3 al 33, 66 y 99 % de desarrollo, de la raza que habita el planeta. Todos los mundos llegan al nivel 2; al 3, solo los templados y las bases.
+- Estación orbital: nivel 1, 2 y 3 al 33, 66 y 99 % de desarrollo, de la raza que habita el planeta. Todos los mundos llegan al nivel 2; al 3, solo los templados y las bases. Queda por fuera de la burbuja del escudo: su borde, a 1,62 radios de órbita más 20 unidades.
   - Refugio: a una nave de su bando que orbita con escudos activos, el daño le llega dividido por 1,5 × nivel (1,5, 3 o 4,5), tanto al casco como a la capa.
   - Defensa: láser de 250 de potencia a 5.000 unidades cada 3, 2 o 1 segundos, al hostil más cercano. Cuentan los capitanes que ya orbitaron el planeta, cualquiera cerca mientras lo están atacando, y las flotas que vienen por él. No ve el sigilo. No tiene energía propia: baja de nivel si el bombardeo baja el desarrollo.
 - Ni la inversión ni las rutas pasan del tope.
@@ -278,3 +281,6 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 - **ADR-42 (2026-12-26) Metas ajustables.** A pedido. Márgenes estimados con 90 partidas entre bots de la 1.7.3 (79 llegaron a 10 min, 56 a 20 y 18 a 40) y puestos por encima de lo típico, porque una persona rinde más. A 40 min los datos son pocos y solo de los que sobrevivieron. El mapa cambia el mineral, los créditos y la población; en las rutas no se vio efecto, ni un efecto claro de la cantidad de rivales en el dinero. Magnate e Imperio suben a 40 min: la mitad de los bots en pie ya los cumplía. Entra en `Net.VERSION` 18.
 - **ADR-43 (2026-12-26) Mejoras de 5 niveles.** A pedido: 20 niveles daban poco cada uno y no se notaban. Reemplaza el reparto de ADR-40. El costo sube por nivel pero suma lo mismo (30.000). Los topes de los mundos se redondean a niveles enteros. Un indeciso nace con nivel 0 o 1 en cada mejora (6 de cada 10 veces, 1). El margen de un cuarto evita que un rasguño apague un nivel. Dos tandas de 40 partidas entre bots de hasta 40 min, contra la 1.9.0: duran más (mediana de 18,7 min contra 13,9) y los Mercaderes siguen ganando la mitad (20 y 20); Corsarios 10 contra 14, Colonos 10 contra 6. Son pocas partidas para afirmar más que eso. Entra en `Net.VERSION` 19.
 - **ADR-44 (2026-12-26) Rutas, población, neutrales y recompensa.** A pedido. Las rutas crecen con el imperio y la afinidad ya da algo antes de ganar el planeta. Agricultura prometía 100.000 habitantes, pero una base tenía 12.000 al minuto 30: el tope baja a uno que se alcanza y cada nivel acelera el crecimiento. Hay la mitad o menos de civilizaciones neutrales, porque ganar una temprano daba población y flota de regalo; por eso Dominio pide más % en los mapas mediano y grande. Reemplaza los montos de ADR-32: 500.000 de entrada rompían la economía, y ahora el premio sigue al equipo. 24 partidas entre bots de hasta 40 min, antes y después: el líder cayó ante otro capitán 50 y 87 veces, la duración mediana fue 16,1 y 16,7 min, y los Mercaderes ganaron 13 y 13. El máximo de 12 rutas cuida el cupo de `MAX_SHIPS`. `Net.VERSION` 20.
+- **ADR-45 (2026-12-27) Los planetas defienden a las naves.** A pedido. Usa la zona de influencia del radar, que empieza en unos 4 planetas de ancho, para que lo que se ve sea lo que se defiende. Comparte hangar y descanso con el resto de las flotas. 24 partidas entre bots de hasta 40 min, sin y con la regla: capitanes derribados 400 y 441, partidas terminadas sin rivales con naves 10 y 16, duración mediana 19,8 y 19,1 min. Entró en la 1.13.0, sin publicar todavía, con el mismo `Net.VERSION` 20.
+- **ADR-46 (2026-12-27) Cargueros que atracan y misiles.** A pedido. El carguero para en la estación, que se corre hacia afuera para no pisar el escudo nuevo; también dispara y recibe golpes desde ahí. Pago y parada no cambian; el viaje varía apenas y no se midió cuánto cambia el ingreso por minuto. «Misiles» es el torpedo con otro nombre y otro dibujo: la simulación sigue con un disparo recto por salva, y por dentro es `TORPEDO`. Entra en `Net.VERSION` 20.
+- **ADR-46 (2026-12-27) Descanso según las bajas.** A pedido. Reemplaza los 60 s fijos desde la salida (ADR-20): cuidar la flota devuelve antes la defensa, y destruirla deja al planeta abierto más tiempo. 24 partidas entre bots de hasta 40 min, antes y después: capitanes derribados 441 y 443, duración mediana 19,1 y 19,1 min.

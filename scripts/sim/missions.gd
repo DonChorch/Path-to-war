@@ -10,7 +10,7 @@ const LIST: Array[Dictionary] = [
 	{"icon": &"upgrades", "title": "Mejora un planeta", "hint": "Uno indeciso: con cada mejora te quiere más, hasta unirse a ti.", "tab": 1},
 	{"icon": &"colonists", "title": "Funda una colonia", "hint": "Junta 200 colonos orbitando tu base: suben solos. Déjalos en un planeta vacío.", "tab": 0},
 	{"icon": &"routes", "title": "Abre una ruta", "hint": "Entre dos planetas tuyos. Paga en cada viaje.", "tab": 2},
-	{"icon": &"torpedo", "title": "Compra torpedos", "hint": "Se eligen con la tecla 2.", "tab": 3},
+	{"icon": &"torpedo", "title": "Compra misiles", "hint": "Se eligen con la tecla 2.", "tab": 3},
 	{"icon": &"guide", "title": "Compra la guía planetaria", "hint": "Muestra de quién es cada planeta.", "tab": 3},
 	{"icon": &"fleets", "title": "Lanza una flota", "hint": "Desde tu base, contra un planeta rival.", "tab": 4},
 ]

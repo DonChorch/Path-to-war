@@ -76,6 +76,80 @@ func test_poor_planet_still_defends() -> void:
 	eq(_fleet(sim, Rules.Mission.DEFEND).size() + _fleet(sim, Rules.Mission.RETURN).size(), 0, "vuelve a casa si huye")
 
 
+## El capitán 1 vuela cerca del planeta 40 y el 0 le dispara. Devuelve cuántas naves salen a defenderlo.
+func _ambush(sim: GameSim, away: float, side: int = 1) -> int:
+	var town: PlanetState = sim.planets[40]
+	Galaxy.settle_home(town, side + 1, side)
+	for i: int in 2:
+		sim.leave_orbit(sim.ships[i])
+	sim.ships[1].pos = Rules.wrap_pos(town.pos + Vector2(away, 0.0))
+	sim.ships[0].pos = Rules.wrap_pos(sim.ships[1].pos + Vector2(3000.0, 0.0))
+	sim.damage_ship(sim.ships[1], 100, 0)
+	return _fleet(sim, Rules.Mission.DEFEND).size()
+
+
+func test_planet_defends_ships_in_its_influence() -> void:
+	var sim: GameSim = _sim()
+	var town: PlanetState = sim.planets[40]
+	Galaxy.settle_home(town, 2, 1)
+	var zone: float = sim.influence(town)
+	ok(zone > town.reach() * 2.0 * 3.0, "varios planetas de ancho")
+	eq(_ambush(sim, zone + 50.0), 0, "afuera no llega")
+	ok(_ambush(sim, zone - 50.0) >= 2, "adentro sale la flota")
+	var out: int = _fleet(sim, Rules.Mission.DEFEND).size()
+	eq(_ambush(sim, 1000.0), out, "una sola: el hangar queda vacío")
+	var hits: Array[int] = [0]
+	sim.ship_hit.connect(func(id: int, _hull: int, _layer: bool) -> void: hits[0] += int(id == 0))
+	_run(sim, 14.0)
+	ok(hits[0] > 0, "y le pega al agresor")
+
+
+func test_planet_ignores_fights_that_are_not_its_own() -> void:
+	eq(_ambush(_sim(), 1000.0, 0), 0, "no defiende a un enemigo de su bando")
+	var sim: GameSim = _sim()
+	sim.ships[0].stealth = true
+	sim.ships[0].stealth_t = 0.0
+	eq(_ambush(sim, 1000.0), 0, "no gasta la flota en quien no ve")
+	eq(sim.planets[40].fleet_t, 0.0, "y el hangar sigue listo")
+	sim = _sim()
+	Diplomacy._agree(sim, 0, 1, Rules.Pact.ALLY)
+	eq(_ambush(sim, 1000.0), 0, "ni contra un aliado")
+
+
+func test_planet_defends_allies_and_answers_neutrals() -> void:
+	var sim: GameSim = Game.game(2)
+	Diplomacy._agree(sim, 1, 2, Rules.Pact.ALLY)
+	Diplomacy._agree(sim, 0, 2, Rules.Pact.NEUTRAL)
+	ok(_ambush(sim, 1000.0, 2) >= 2, "el planeta del 2 defiende a su aliado de un neutral")
+	var hits: Array[int] = [0]
+	sim.ship_hit.connect(func(id: int, _hull: int, _layer: bool) -> void: hits[0] += int(id == 0))
+	_run(sim, 14.0)
+	ok(hits[0] > 0, "y le pega aunque no estén en guerra")
+	eq(sim.relation(0, 2), Rules.Pact.NEUTRAL, "sin romper el trato")
+
+
+func test_hangar_rests_longer_for_each_lost_ship() -> void:
+	var sim: GameSim = _sim()
+	var town: PlanetState = sim.planets[40]
+	_ambush(sim, 1000.0)
+	var fleet: Array[ShipState] = _fleet(sim, Rules.Mission.DEFEND)
+	eq(fleet.size(), 5, "crucero y cuatro escoltas")
+	ok(sim.fleet_out(town), "está afuera")
+	sim.ships[0].pos = Rules.wrap_pos(town.pos + Vector2(11500.0, 0.0))
+	_run(sim, 1.5)
+	eq(town.fleet_t, Rules.FLEET_REST, "no descansa hasta que vuelven")
+	sim._destroy(fleet[4], Rules.NONE)
+	eq(town.fleet_t, Rules.FLEET_REST + Rules.ESCORT_REST, "una escolta perdida")
+	sim._destroy(fleet[0], Rules.NONE)
+	eq(town.fleet_t, Rules.FLEET_REST + Rules.ESCORT_REST + Rules.CRUISER_REST, "el crucero pesa más")
+	sim.ships[0].pos = Rules.wrap_pos(town.pos + Vector2(30000.0, 0.0))
+	_run(sim, 20.0)
+	ok(not sim.fleet_out(town), "volvieron las demás")
+	ok(town.fleet_t < Rules.FLEET_REST + Rules.ESCORT_REST + Rules.CRUISER_REST, "y empieza a descansar")
+	_run(sim, 70.0)
+	eq(town.fleet_t, 0.0, "hasta quedar lista")
+
+
 func test_attack_hurts_and_wakes_the_defence() -> void:
 	var sim: GameSim = _sim()
 	var town: PlanetState = sim.planets[40]

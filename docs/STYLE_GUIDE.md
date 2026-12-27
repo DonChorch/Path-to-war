@@ -1,6 +1,6 @@
 # Guía de estilo: neo-táctico espacial 2D
 
-Todo el arte es propio: vectorial o procedural, salvo los retratos. Los valores están en `resources/theme/main_theme.tres`, tipo `Palette`; en código, `Palette.color(&"nombre")`.
+Todo el arte es propio: vectorial o procedural, salvo los retratos, las naves y las ciudades, hechos con un generador de imágenes. Los valores están en `resources/theme/main_theme.tres`, tipo `Palette`; en código, `Palette.color(&"nombre")`.
 
 ## Paleta
 | Nombre | Valor | Uso |
@@ -39,8 +39,8 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Bomba nuclear en un planeta, en dos actos: impacto (`shock.gdshader` + quemadura en `planet.gdshader`) y, a los 0,45 s, la onda que lo consume si quedó arrasado. Pérdida: «−N» con el ícono de colonos en `mineral`. Fuego en `rival_e`, `mineral` y `text`.
 - Explosión de nodriza o crucero: supernova del color de su capitán (`Fx.nova`). El resto, estallido de metralla.
 - Escombros: el mismo casco cortado en 4 por `ship_hull.gdshader`, quemado y con bordes al rojo. Duran 45 s, hasta 48 pedazos; solo se ven, no chocan.
-- Escudo: burbuja ovalada (`shield.gdshader`), un contorno por capa; el de afuera se apaga al gastarse. Ondas desde el lado del impacto.
-- Cada arma se reconoce por su forma, no solo por el color: láser, raya; torpedo, cohete con humo; mina, púas; plasma, orbe con descargas; neutrones, núcleo con anillos; plaga, nube.
+- Escudo de nave: burbuja casi redonda (`shield.gdshader`), un contorno por capa; el de afuera se apaga al gastarse. Ondas desde el lado del impacto.
+- Cada arma se reconoce por su forma, no solo por el color: láser, raya; misiles, enjambre de doce que serpentea con humo (`WorldView._draw_swarm`); mina, púas; plasma, orbe con descargas; neutrones, núcleo con anillos; plaga, nube.
 - Resplandor por halos aditivos suaves, no por posproceso.
 - Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, cuatro capas de estrellas y una nebulosa en cuatro profundidades (gas lejano, filamentos, polvo que tapa, jirones cercanos). El gas sale de `resources/nebula.png`, que crea `scripts/make_nebula.py` sin costo. Siempre más oscuro que naves y planetas.
 
@@ -50,9 +50,9 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Hechos con el generador de imágenes de ChatGPT (2026-12-26), sin imitar franquicias ni personas reales.
 
 ## Naves y planetas
-- Naves: `ShipForge`, una silueta por raza, casco gris con franjas del color de la facción. Proa en +X, 1 unidad = 1 píxel.
+- Naves: `ShipForge.build(tipo + raza, color)`. Siete tipos por raza en `resources/ships/`: malla con relieve (`.res`, con sus toberas), pintura (`.webp`; el alfa marca dónde va el color de la facción y arranca en 8, no en 0) y `_relief.webp` (pendiente, y luces en el azul). Proa en +X, 1 unidad = 1 píxel. Cada raza se reconoce por el contorno y el material; ver `NAVES.md`.
 - Flotas: `ShipForge.CRUISER + raza` (vez y media la eslora de la nodriza) y `ShipForge.ESCORT + raza` (la mitad); los dos repiten dos o tres rasgos de ella.
-- Estaciones orbitales: `StationForge`, tres niveles por raza; cada nivel conserva el anterior y suma estructura. Radio 18, 28 y 42 px. Van abajo a un costado del planeta, bajo las naves, con el color de su facción.
+- Estaciones orbitales: `ShipForge.STATION`, tres niveles por raza; cada nivel conserva el anterior y suma estructura. Radio 18, 28 y 42 px. Giran, y los cargueros atracados con ellas. Van abajo a un costado del planeta, bajo las naves, con el color de su facción.
 - Nave frenada por una mina: tres arcos `alert` con púas que se cierran sobre ella, llama corta y aviso en pantalla.
 - Minas ajenas armadas: solo se ve `cloak.gdshader`, que curva el espacio de detrás. Dentro del detector (círculo punteado `energy`) se dibujan como las propias.
 - Radar: `influence.gdshader` pinta la zona de cada facción según los planetas **explorados**; crece al ganarlos y con su desarrollo.
@@ -60,9 +60,13 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Flotas, imagen de cada una en `resources/fleets/*.webp` (`RaceDef.fleet_art`), con marcas marfil para no confundirse con un color de facción.
 - Población: barra de 72 × 6 sobre el emblema de los planetas visitados, con el número. Llena es la mayor población vista en la partida; `energy` sobre 60 %, `mineral` sobre 30 %, `alert` por debajo.
 - Ganancias de los planetas propios: `Fx.pop` con ícono, dinero a la izquierda (`mineral`) y habitantes a la derecha (`energy`). Colonos en espera, sobre la población: `text_dim`, y `energy` latiendo desde 200.
-- Soles: disco y halos en `mineral` y `rival_e`. La esfera lo cubre con placas hexagonales con borde del color de su facción, que aparecen durante la obra; debajo, resistencia y tiempo. La constructora es `ShipForge.BUILDER`, igual para todas las razas: ancha, sin cañones, con pilas de esas placas a los lados y su nombre debajo.
+- Soles: disco y halos en `mineral` y `rival_e`. La esfera lo cubre con placas hexagonales con borde del color de su facción, que aparecen durante la obra; debajo, resistencia y tiempo. La constructora es `ShipForge.BUILDER`, una por raza: ancha, con esas placas a la vista y su nombre debajo.
 - Pad de comunicaciones: a la izquierda, bajo los medidores; ocupa el lugar de los consejos. La esfera más avanzada se avisa arriba, `alert` si es ajena y `energy` si es propia.
-- Planetas: `planet.gdshader` pasa de mundo natural a ciudad planetaria según `urban` (desarrollo). Luces en `city`.
+- Planetas: `planet.gdshader` cubre el mundo con las ciudades de su raza (`resources/cities/`; el alfa es la altura) según la población. Luces de noche: `glow_terran`, `glow_krath`, `glow_veyl`, `glow_dromar`, `glow_syndar` y `glow_oolu`.
+- Plaga: `plague.gdshader`, nube `gas` (`#B3F029`) que crece con la infección. La palabra «plaga» se mantiene junto a la población.
+- Escudo planetario: `planet_shield.gdshader`, una burbuja de 1,62 radios, y un emisor por nivel de Defensa (`emitter.gdshader`), encendido o gris. Los escudos se cuentan por los emisores encendidos. El emblema y los textos van por fuera.
+- Transbordadores: `resources/shuttles/`, uno por raza, entre el planeta y su estación.
+- Minas: modelo de la raza que las puso; armadas, laten en `alert`.
 - Emblemas: rombo, triángulo, cuadrado, hexágono, pentágono y triángulo invertido.
 - Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.
 

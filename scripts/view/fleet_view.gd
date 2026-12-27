@@ -22,6 +22,7 @@ var _rocks: Array[MeshInstance3D] = []
 var _stations: Dictionary[int, MeshInstance3D] = {}
 ## Raza, nivel y color de cada estación: si algo cambia, se rehace.
 var _looks: Dictionary[int, Array] = {}
+var _mines: Dictionary[int, MeshInstance3D] = {}
 var _shields: Dictionary[int, MeshInstance3D] = {}
 ## Últimos impactos en cada escudo: dirección, segundos y fuerza.
 var _hits: Dictionary[int, PackedVector4Array] = {}
@@ -38,6 +39,7 @@ func setup(world: WorldView) -> void:
 	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_stage)
 	ShipForge.light(_stage)
+	ShipForge.warm()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.rotation.x = -PI / 2.0
 	_camera.far = 400.0
@@ -52,19 +54,20 @@ func setup(world: WorldView) -> void:
 
 
 static func design_of(ship: ShipState) -> int:
+	var kind: int = ShipForge.DRONE if ship.is_drone else ShipForge.MOTHER
 	if ship.trader_of != Rules.NONE:
-		return ShipForge.TRADER
-	if ship.mission == Rules.Mission.MINE:
-		return ShipForge.MINER
-	if ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
-		return ShipForge.BUILDER
-	if ship.mission != Rules.Mission.NONE:
-		return (ShipForge.CRUISER if ship.flagship == ship.id else ShipForge.ESCORT) + Catalog.RACES.find(ship.race)
-	return ShipForge.DRONE if ship.is_drone else Catalog.RACES.find(ship.race)
+		kind = ShipForge.TRADER
+	elif ship.mission == Rules.Mission.MINE:
+		kind = ShipForge.MINER
+	elif ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
+		kind = ShipForge.BUILDER
+	elif ship.mission != Rules.Mission.NONE:
+		kind = ShipForge.CRUISER if ship.flagship == ship.id else ShipForge.ESCORT
+	return kind + maxi(Catalog.RACES.find(ship.race), 0)
 
 
 func refresh(dt: float) -> void:
-	_spin += dt * 0.12
+	_spin += dt * Rules.STATION_SPIN
 	var view: Vector2 = get_viewport_rect().size
 	var lens: Camera2D = get_viewport().get_camera_2d()
 	var zoom: float = lens.zoom.x if lens != null else 1.0
@@ -82,6 +85,7 @@ func refresh(dt: float) -> void:
 		_rocks[i].rotate(Vector3(1.0, 0.6, i % 3 - 1.0).normalized(), dt * (0.05 + 0.02 * (i % 5)))
 	for p: PlanetState in _world.sim.planets:
 		_place_station(p, reach)
+	_place_mines(reach)
 	for ship: ShipState in _world.sim.ships:
 		var at: Vector2 = _world.to_view(ship.pos)
 		var shown: bool = ship.alive and at.length() < reach and _world.sim.ships[_world.sim.me].sees(ship)
@@ -106,7 +110,7 @@ func refresh(dt: float) -> void:
 	_drift_wrecks(dt, reach)
 
 
-## Burbuja ovalada a la medida del casco.
+## Burbuja a la medida del casco.
 func _place_shield(ship: ShipState, model: MeshInstance3D, dt: float) -> void:
 	var layers: int = _world.sim.effective_layers(ship)
 	var hits: PackedVector4Array = _hits.get(ship.id, PackedVector4Array())
@@ -136,7 +140,9 @@ func _place_shield(ship: ShipState, model: MeshInstance3D, dt: float) -> void:
 	if not node.visible:
 		return
 	var box: AABB = model.mesh.get_aabb()
-	var size := Vector3(box.size.x * 0.62 + 6.0, 12.0, box.size.z * 0.62 + 6.0)
+	var long: float = box.size.x * 0.62 + 6.0
+	# Casi redonda, aunque la nave sea angosta.
+	var size := Vector3(long, 12.0, maxf(box.size.z * 0.62 + 6.0, long * 0.94))
 	node.position = model.position
 	node.basis = Basis(Vector3.UP, -ship.heading) * Basis.from_scale(size)
 	var look: ShaderMaterial = node.material_override
@@ -226,13 +232,33 @@ func _place_station(p: PlanetState, reach: float) -> void:
 		if _stations.has(p.id):
 			_stations[p.id].queue_free()
 		_looks[p.id] = look
-		_stations[p.id] = StationForge.station(look[0], tier, look[2])
+		_stations[p.id] = ShipForge.build(ShipForge.STATION + tier * ShipForge.TIER + look[0], look[2])
 		_stage.add_child(_stations[p.id])
 	var node: MeshInstance3D = _stations[p.id]
 	node.show()
 	# Entre las rocas y las naves, que pasan por encima.
 	node.position = Vector3(at.x, -45.0, at.y)
 	node.basis = Basis(Vector3.RIGHT, TILT) * Basis(Vector3.UP, _spin + p.id)
+
+
+## Minas a la vista, con el modelo de la raza que las puso. Las ajenas camufladas no aparecen.
+func _place_mines(reach: float) -> void:
+	var seen: Dictionary[int, bool] = {}
+	for shot: ShotState in _world.sim.shots:
+		var at: Vector2 = _world.to_view(shot.pos)
+		if shot.weapon != Rules.Weapon.MINE or at.length() > reach or _world.cloaked(shot):
+			continue
+		seen[shot.id] = true
+		if not _mines.has(shot.id):
+			var race: RaceDef = _world.sim.ships[shot.owner].race if shot.owner >= 0 and shot.owner < _world.sim.ships.size() else null
+			_mines[shot.id] = ShipForge.build(ShipForge.MINE + maxi(Catalog.RACES.find(race), 0), _world.shot_color(shot))
+			_stage.add_child(_mines[shot.id])
+		_mines[shot.id].position = Vector3(at.x, -30.0, at.y)
+		_mines[shot.id].basis = Basis(Vector3.RIGHT, TILT) * Basis(Vector3.UP, _spin * 2.0 + shot.id)
+	for id: int in _mines.keys():
+		if not seen.has(id):
+			_mines[id].queue_free()
+			_mines.erase(id)
 
 
 func _model(ship: ShipState) -> MeshInstance3D:

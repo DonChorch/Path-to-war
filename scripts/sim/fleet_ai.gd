@@ -76,15 +76,17 @@ static func _has_target(sim: GameSim, ship: ShipState) -> bool:
 	return ship.prey != Rules.NONE
 
 
-## ¿Sirve `foe` como presa? La defensa sigue a quien la provocó y a las flotas que atacan su planeta.
+## ¿Sirve `foe` como presa? La defensa sigue a quien la provocó, aunque sea neutral, y a las flotas que atacan su planeta o los cargueros de su bando.
 static func _valid(sim: GameSim, ship: ShipState, foe: ShipState, current: bool) -> bool:
-	if not foe.alive or not sim.at_war(foe.side, ship.side) or foe.hidden():
+	if not foe.alive or foe.hidden() or sim.relation(foe.side, ship.side) == Rules.Pact.ALLY:
+		return false
+	if not sim.at_war(foe.side, ship.side) and not (current and ship.mission == Rules.Mission.DEFEND):
 		return false
 	if ship.mission == Rules.Mission.RAID:
 		return foe.trader_of != Rules.NONE and foe.side == ship.goal
 	if not Rules.in_box(sim.planets[ship.home].pos, foe.pos, Rules.FLEET_GUARD):
 		return false
-	return current or (foe.mission == Rules.Mission.ATTACK and foe.goal == ship.home)
+	return current or (foe.mission == Rules.Mission.ATTACK and foe.goal == ship.home) or (foe.mission == Rules.Mission.RAID and foe.goal == ship.side)
 
 
 static func _engage(sim: GameSim, ship: ShipState, center: Vector2, aim: Vector2, dt: float) -> void:

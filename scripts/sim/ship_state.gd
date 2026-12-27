@@ -99,6 +99,11 @@ func max_cargo() -> int:
 	return int(Rules.pod_capacity(inv[Rules.Item.CARGO_POD]) * race.cargo)
 
 
+## ¿Es de una flota de ataque o defensa? Las de construcción no vuelven al hangar.
+func in_fleet() -> bool:
+	return flagship != Rules.NONE and mission != Rules.Mission.BUILD
+
+
 func hidden() -> bool:
 	return stealth and stealth_t <= 0.0
 

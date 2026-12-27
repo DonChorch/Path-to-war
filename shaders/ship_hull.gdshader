@@ -1,9 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Casco: paneles en espacio de modelo, franjas de la facción y luces.
-// COLOR del vértice: r = franja, g = luz propia, b = pieza oscura.
-uniform vec4 metal : source_color;
-uniform vec4 shade : source_color;
+// Casco pintado, con relieve. `skin`: color y, en el alfa, dónde va el de la facción. `relief`: pendiente en rg y luces propias en b.
+uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D relief : filter_linear_mipmap_anisotropic;
 uniform vec4 accent : source_color;
 uniform float ghost = 0.0;
 // Pedazo del casco que se dibuja, o -1 para la nave entera; `cuts` son los centros de los pedazos.
@@ -13,6 +12,7 @@ uniform vec2 cuts[4];
 uniform float heat = 0.0;
 uniform vec4 molten : source_color;
 varying vec3 model_pos;
+varying vec3 model_normal;
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -22,6 +22,7 @@ float hash(vec2 p) {
 
 void vertex() {
 	model_pos = VERTEX;
+	model_normal = NORMAL;
 }
 
 void fragment() {
@@ -44,22 +45,24 @@ void fragment() {
 		}
 		torn = 1.0 - smoothstep(0.0, 5.0, other - mine);
 	}
-	// Filas de paneles desfasadas, como ladrillos: evita el aspecto de cuadrícula.
-	float row = floor(model_pos.z * 0.3 + 0.5);
-	vec2 cell = vec2(model_pos.x * 0.12 + hash(vec2(row, 4.0)), model_pos.z * 0.3 + 0.5);
-	vec2 inside = abs(fract(cell) - 0.5);
-	float seam = max(smoothstep(0.47, 0.5, inside.x), smoothstep(0.44, 0.5, inside.y));
-	float plate = hash(floor(cell) + 7.0);
-	vec3 base = mix(metal.rgb, shade.rgb, clamp(COLOR.b * 0.85 + step(0.8, plate) * 0.35, 0.0, 1.0)) * (0.5 + 0.16 * plate);
-	base = mix(base, accent.rgb * 0.8, clamp(COLOR.r * 0.9, 0.0, 1.0));
-	base *= 1.0 - 0.4 * seam * (1.0 - COLOR.g);
-	// Filas de ventanillas a lo largo del casco.
-	float window = step(0.72, hash(floor(vec2(model_pos.x * 0.9, row)) + 3.0)) * step(inside.y, 0.1) * step(plate, 0.4) * (1.0 - COLOR.r) * (1.0 - COLOR.g);
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	ALBEDO = base;
-	METALLIC = 0.45;
-	ROUGHNESS = 0.38;
-	EMISSION = accent.rgb * (COLOR.g * 1.1 + rim * 0.5 + COLOR.r * 0.12) + vec3(COLOR.g * 0.35) + mix(accent.rgb, vec3(1.0), 0.5) * window * 0.7;
+	vec4 paint = texture(skin, UV);
+	// La máscara arranca en 8 de 255: con alfa 0, el WebP con pérdida borraría el color.
+	paint.a = clamp((paint.a * 255.0 - 8.0) / 247.0, 0.0, 1.0);
+	vec3 bump = texture(relief, UV).rgb;
+	vec2 lean = bump.rg * 2.0 - 1.0;
+	// La textura se proyecta desde arriba: el relieve se suma en el espacio de la nave.
+	vec3 n = normalize(model_normal + vec3(lean.x, 0.0, -lean.y) * 0.6);
+	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
+	float grey = dot(paint.rgb, vec3(0.333));
+	// Curva: hunde las juntas y baja el beige.
+	vec3 metal = mix(vec3(grey) * vec3(0.93, 0.98, 1.08), paint.rgb, 0.9) * mix(0.65, 1.4, smoothstep(0.05, 0.6, grey));
+	// El color de la facción conserva los raspones de la pintura.
+	ALBEDO = mix(metal, accent.rgb * (0.12 + 0.9 * smoothstep(0.1, 0.62, grey)), paint.a);
+	METALLIC = 0.35;
+	ROUGHNESS = mix(0.62, 0.38, grey);
+	SPECULAR = 0.6;
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION = paint.rgb * bump.b * 1.5 + accent.rgb * (paint.a * 0.18 + rim * 0.22);
 	if (shard >= 0) {
 		// Sin energía: casco quemado y roturas al rojo.
 		ALBEDO *= 0.65;

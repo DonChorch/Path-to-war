@@ -154,6 +154,15 @@ const TRADER_ENERGY: float = 1500.0
 const TRADER_NOTCH: float = 4.0
 const TRADER_HOLD: float = 500.0
 const TRADER_STOP: float = 3.0
+## Radianes por segundo que vira al atracar y al irse; y del centro del carguero a su proa.
+const TRADER_TURN: float = 3.5
+const TRADER_NOSE: float = 200.0
+## Segundos que se aleja derecho al soltarse.
+const TRADER_UNDOCK: float = 0.4
+## Lugar que necesita cada carguero en la estación.
+const BERTH_GAP: float = 250.0
+## Hasta cuántos radianes a cada lado, contando desde el opuesto al planeta, se puede atracar.
+const BERTH_ARC: float = 1.95
 ## Mineral que un planeta no exporta.
 const TRADE_RESERVE: float = 2000.0
 ## Créditos por unidad de distancia entre dos planetas plenamente desarrollados.
@@ -177,8 +186,12 @@ const FLEET_LIMIT: int = 2
 const FLEET_SHIP_COST: int = 8000
 const CRUISER_COST: int = 20000
 const CRUISER_BOUNTY: int = 25000
-## Segundos hasta que el hangar vuelve a estar listo.
-const FLEET_REST: float = 60.0
+## Segundos de descanso del hangar desde que la flota vuelve, y los que suma cada nave perdida.
+const FLEET_REST: float = 30.0
+const CRUISER_REST: float = 30.0
+const ESCORT_REST: float = 10.0
+## Lo mismo tras mandar una constructora, desde que sale.
+const BUILDER_REST: float = 60.0
 const FLEET_FUEL: float = 120.0
 const FLEET_ENERGY: float = 1500.0
 const CRUISER_ENERGY: float = 5000.0
@@ -218,6 +231,10 @@ const STATION_STEP: float = 33.0
 const STATION_TIERS: int = 3
 ## Radio de la estación de cada nivel.
 const STATION_SIZE: PackedFloat32Array = [0.0, 180.0, 280.0, 420.0]
+## Radianes por segundo que gira, con los cargueros que tenga atracados.
+const STATION_SPIN: float = 0.25
+## Hasta dónde llega el escudo de un planeta, en radios: la estación queda afuera.
+const DOME: float = 1.62
 ## Cuántas veces más aguantan los escudos de una nave propia en órbita, por nivel de la estación.
 const STATION_SHELTER: float = 1.5
 ## Láser de la estación: alcance y potencia. Dispara cada 3, 2 o 1 segundos según el nivel.

@@ -7,7 +7,7 @@ signal closed
 const GROUPS: Dictionary[String, Dictionary] = {
 	"Daño de las armas": {
 		Balance.Part.LASER: ["Láser", "También cambia el láser de planetas, estaciones y flotas."],
-		Balance.Part.TORPEDO: ["Torpedo", "Lo dispare quien lo dispare."],
+		Balance.Part.TORPEDO: ["Misiles", "La salva entera, la dispare quien la dispare."],
 		Balance.Part.MINE: ["Mina", "Lo dispare quien lo dispare."],
 		Balance.Part.PLASMA: ["Plasma", "Lo dispare quien lo dispare."],
 		Balance.Part.NEUTRON: ["Neutrones", "Lo dispare quien lo dispare."],

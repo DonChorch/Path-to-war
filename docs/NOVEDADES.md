@@ -9,8 +9,16 @@ Todos los jugadores de una sala necesitan esta versión.
 - **Menos civilizaciones neutrales:** nace habitado uno de cada cuatro planetas libres; antes, casi la mitad. Mientras son neutrales, crecen el triple de rápido y cuesta más vaciarlos.
 - **Recompensa gradual:** destruir a un capitán paga 20.000 créditos más una parte de lo que cuesta su equipo: 30 % si va primero, 10 % si no. El tope es 500.000.
 - **Cacería:** cuanto más vale el líder, más rivales salen a buscarlo, y usan el impulso para alcanzarlo.
+- **Planetas que te cuidan:** si un enemigo o un neutral daña una nave tuya o aliada en la zona de influencia de un planeta tuyo, su flota sale a defenderla. La zona es la mancha de color del radar y crece con el desarrollo.
+- **Cuida tus flotas:** cuando la flota vuelve, el planeta espera 30 segundos para sacar otra. Se suman 30 si cayó el crucero y 10 por cada escolta perdida.
 - **Dominio:** pide el 50 % de los planetas habitados en el mapa mediano y el 40 % en el grande, porque ahora hay menos.
 - **Avisos de mejora:** más sobrios.
+- **Naves nuevas:** 42 modelos con más detalle, siete por raza. Drones, cargueros, mineras y constructoras ahora también cambian según la raza. Las estaciones y las minas tienen diseño nuevo.
+- **Planetas habitados:** cada raza construye sus propias ciudades, con relieve y luces de noche. Crecen con la población.
+- **Escudo planetario:** una burbuja sostenida por emisores en órbita, uno por nivel de Defensa. Los encendidos son los escudos que le quedan. Reemplazan a los satélites.
+- **Plaga a la vista:** una nube tóxica envuelve al planeta enfermo y crece con la infección.
+- **Cargueros que atracan:** si el planeta tiene estación, el carguero se engancha y gira con ella mientras descarga. Entre los dos van y vienen transbordadores.
+- **Misiles:** el torpedo ahora se llama así y sale como un enjambre de doce. Daño, precio y alcance no cambian.
 
 ## 1.12.0
 - **Música:** cinco temas para el menú, la sala, la partida y el combate. Tiene su propio volumen en *Ajustes*.

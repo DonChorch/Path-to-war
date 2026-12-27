@@ -357,6 +357,17 @@ func _draw_ring(ring: Dictionary, at: Vector2) -> void:
 			halo(self, at, full * 1.6, Color(color, left))
 			_draw_streaks(at, turn, 6, size * 1.6, pale, left)
 			return
+		Rules.Weapon.TORPEDO:
+			# Los misiles pegan uno tras otro alrededor del blanco.
+			for i: int in WorldView.SWARM:
+				var t: float = (float(ring["age"]) - i * 0.05) / 0.45
+				if t <= 0.0 or t >= 1.0:
+					continue
+				var spot: Vector2 = at + Vector2.from_angle(turn + i * 2.4) * full * (0.15 + 0.06 * i)
+				halo(self, spot, full * (0.45 + 0.35 * t), Color(Palette.color(&"rival_e"), 1.0 - t))
+				halo(self, spot, full * 0.3 * (1.0 - t), pale)
+				draw_arc(spot, full * 0.45 * t, 0.0, TAU, 20, Color(color, 0.7 * (1.0 - t)), 1.5, true)
+			return
 		Rules.Weapon.MINE:
 			_draw_streaks(at, turn, 16, size * 1.7, pale, left)
 		Rules.Weapon.PLASMA:

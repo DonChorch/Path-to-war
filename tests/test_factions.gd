@@ -162,6 +162,66 @@ func test_trader_pays_and_develops() -> void:
 	ok(far.resources > 1400.0, "que recibe el mineral")
 
 
+func test_trader_docks_at_station() -> void:
+	var sim: GameSim = _empire()
+	var from: PlanetState = sim.planets[0]
+	var far: PlanetState = sim.planets[40]
+	from.levels.fill(0.0)
+	far.levels.fill(Rules.SCALE * 0.7)
+	eq(far.station(), 2, "el destino tiene estación")
+	sim.open_route(sim.ships[0], 40)
+	var trader: ShipState = sim.routes_of(0)[0]
+	eq(trader.pos, from.pos, "sin estación, sale del planeta")
+	while trader.earned == 0 and sim.time < 50.0:
+		sim.tick(0.05)
+	var gap: Vector2 = Rules.delta(trader.pos, far.station_pos())
+	near(gap.length(), Rules.STATION_SIZE[2] + Rules.TRADER_NOSE, "atraca contra la estación", 1.0)
+	ok(Rules.delta(trader.pos, far.pos).length() > far.reach(), "sin tapar el planeta")
+	while trader.think_t > 0.0:
+		sim.tick(0.05)
+	var end: Vector2 = Rules.delta(trader.pos, far.station_pos())
+	near(end.length(), gap.length(), "sigue enganchado", 1.0)
+	near(angle_difference(gap.angle(), end.angle()), -Rules.STATION_SPIN * Rules.TRADER_STOP, "y gira con la estación", 0.03)
+	near(angle_difference(trader.heading, end.angle()), 0.0, "de proa a ella", 0.05)
+	ok(Rules.delta(trader.pos, far.pos).length() > far.reach(), "sin tapar el planeta tampoco al final")
+	for i: int in 25:
+		sim.tick(0.05)
+	near(angle_difference(trader.heading, trader.vel.angle()), 0.0, "se va de proa", 0.05)
+	trader.earned = 0
+	while trader.earned == 0 and sim.time < 100.0:
+		sim.tick(0.05)
+	near(Rules.delta(trader.pos, from.pos).length(), 0.0, "y vuelve al planeta sin estación", 1.0)
+
+
+func test_traders_take_free_berths() -> void:
+	for tier: int in [1, 2, 3]:
+		var sim: GameSim = _empire()
+		var hub: PlanetState = sim.planets[0]
+		hub.levels.fill(Rules.SCALE * [0.0, 0.4, 0.7, 1.0][tier])
+		sim.ships[0].credits = 900000
+		var ends: Array[int] = [40, 41, 42]
+		for id: int in ends:
+			Galaxy.settle_home(sim.planets[id], 1, 0)
+			ok(sim.open_route(sim.ships[0], id), "abre la ruta %d" % id)
+		var traders: Array[ShipState] = sim.routes_of(0)
+		for i: int in traders.size():
+			# Los tres vienen del mismo planeta, uno detrás de otro.
+			traders[i].route_from = 40
+			traders[i].route_to = 0
+			traders[i].think_t = -1.0
+			traders[i].pos = Rules.wrap_pos(hub.pos + Rules.delta(hub.pos, sim.planets[40].pos).normalized() * (2500.0 + 1000.0 * i))
+		var met: int = 0
+		for step: int in 200:
+			for ship: ShipState in traders:
+				sim._tick_trader(ship, 0.05)
+			for a: ShipState in traders:
+				for b: ShipState in traders:
+					if a.id < b.id and a.think_t > 0.0 and b.think_t > 0.0 and a.route_from == 0 and b.route_from == 0:
+						met += 1
+						ok(Rules.delta(a.pos, b.pos).length() > Rules.BERTH_GAP * 0.9, "no se enciman, nivel %d" % tier)
+		ok(met > 0, "coinciden atracados")
+
+
 func test_trader_can_be_robbed_and_lost() -> void:
 	var sim: GameSim = _empire()
 	sim.open_route(sim.ships[0], 40)
@@ -178,12 +238,43 @@ func test_trader_can_be_robbed_and_lost() -> void:
 
 
 func test_every_design_has_a_solid_mesh() -> void:
-	for design: int in [0, 1, 2, 3, 4, 5, 200, 201, 202, 203, 204, 205, 300, 301, 302, 303, 304, 305, ShipForge.TRADER, ShipForge.BUILDER, ShipForge.DRONE]:
-		var node: MeshInstance3D = ShipForge.build(design, Palette.captain(0))
-		var box: AABB = node.mesh.get_aabb()
-		ok(box.size.x > 15.0 and box.size.x < 110.0 and box.size.z < 90.0, "tamaño del diseño %d: %s" % [design, box.size])
-		ok(ShipForge.ENGINES.has(design), "toberas del diseño %d" % design)
-		node.free()
+	eq(ShipForge.RACES.size(), Catalog.RACES.size(), "un juego de naves por raza")
+	for race: int in Catalog.RACES.size():
+		eq(Catalog.RACES[race].resource_path.get_file().get_basename(), ShipForge.RACES[race], "mismo orden que las razas")
+		for kind: int in [ShipForge.MOTHER, ShipForge.ESCORT, ShipForge.CRUISER, ShipForge.TRADER, ShipForge.DRONE, ShipForge.MINER, ShipForge.BUILDER, ShipForge.MINE]:
+			var design: int = kind + race
+			var node: MeshInstance3D = ShipForge.build(design, Palette.captain(0))
+			var box: AABB = node.mesh.get_aabb()
+			ok(box.size.x > 15.0 and box.size.x < 115.0 and box.size.z < 90.0, "tamaño del diseño %d: %s" % [design, box.size])
+			eq(ShipForge.jets(design).is_empty(), kind == ShipForge.MINE, "toberas del diseño %d" % design)
+			for map: StringName in [&"skin", &"relief"]:
+				ok((node.material_override as ShaderMaterial).get_shader_parameter(map) is Texture2D, "%s del diseño %d" % [map, design])
+			node.free()
+
+
+func test_every_kind_of_ship_flies_its_own_race() -> void:
+	var ship := ShipState.new()
+	ship.race = Catalog.RACES[4]
+	eq(FleetView.design_of(ship), ShipForge.MOTHER + 4, "nodriza")
+	ship.is_drone = true
+	eq(FleetView.design_of(ship), ShipForge.DRONE + 4, "dron")
+	ship.trader_of = 1
+	eq(FleetView.design_of(ship), ShipForge.TRADER + 4, "carguero")
+	ship.trader_of = Rules.NONE
+	ship.mission = Rules.Mission.MINE
+	eq(FleetView.design_of(ship), ShipForge.MINER + 4, "minera")
+	ship.mission = Rules.Mission.BUILD
+	ship.flagship = ship.id
+	eq(FleetView.design_of(ship), ShipForge.BUILDER + 4, "constructora")
+
+
+func test_planet_shield_shows_one_emitter_per_layer() -> void:
+	var p := PlanetState.new()
+	eq(WorldView.emitters(p), 0, "sin Defensa, ninguno")
+	p.levels[Rules.Cat.DEFENSE] = Rules.LEVEL * 3.0
+	eq(WorldView.emitters(p), 3, "uno por nivel")
+	p.shields = 5
+	eq(WorldView.emitters(p), 5, "la Defensa baja, los escudos siguen")
 
 
 func test_stations_grow_every_third_of_development() -> void:
@@ -201,7 +292,7 @@ func test_stations_grow_every_third_of_development() -> void:
 		ok(p.station() >= 2, "todo mundo llega al nivel 2: " + p.world().title)
 	for race: int in Catalog.RACES.size():
 		for tier: int in range(1, Rules.STATION_TIERS + 1):
-			var node: MeshInstance3D = StationForge.station(race, tier, Palette.captain(0))
+			var node: MeshInstance3D = ShipForge.build(ShipForge.STATION + tier * ShipForge.TIER + race, Palette.captain(0))
 			var size: Vector3 = node.mesh.get_aabb().size
 			ok(maxf(size.x, size.z) / 2.0 <= Rules.STATION_SIZE[tier] / 10.0 + 6.0 and size.x > Rules.STATION_SIZE[tier - 1] / 10.0, "tamaño %d nivel %d" % [race, tier])
 			node.free()

@@ -388,6 +388,8 @@ func _refresh_fleets(p: PlanetState) -> void:
 		_fleet_note.text = "Solo defiende (crucero y %s). Un mundo %s no llega al nivel %d en %s." % [escorts, p.world().title.to_lower(), Rules.FLEET_MIN_LEVEL, " ni ".join(blocked)]
 	elif not sim.can_attack(p):
 		_fleet_note.text = "Solo defiende (crucero y %s). Para atacar, todas las mejoras en nivel %d y %s habitantes. Falta: %s." % [escorts, Rules.FLEET_MIN_LEVEL, Ui.number(Rules.FLEET_MIN_POPULATION), ", ".join(_attack_gaps(p))]
+	elif sim.fleet_out(p):
+		_fleet_note.text = "Flota afuera. Cuando vuelva, otra en %s. Cada nave perdida suma espera: crucero %d s, escolta %d s." % [Ui.clock(p.fleet_t), Rules.CRUISER_REST, Rules.ESCORT_REST]
 	elif p.fleet_t > 0.0:
 		_fleet_note.text = "Hangar vacío y sin defensa: otra flota en %s." % Ui.clock(p.fleet_t)
 	elif ready:

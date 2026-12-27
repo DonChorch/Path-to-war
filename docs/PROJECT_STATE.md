@@ -8,6 +8,8 @@
 - **Mejoras de 5 niveles (1.10.0, 2026-12-26):** costo creciente, festejo al subir y una marca por mejora sobre el planeta (RULEBOOK §5 y ADR-43).
 - **Música (1.12.0, 2026-12-26):** cinco temas, cifrados en git (`musica.cifrada`, ver `MUSICA.md`).
 - **Rutas, población, neutrales y recompensa (1.13.0, 2026-12-26):** ver RULEBOOK §7, §8, §8c, §8e y ADR-44.
+- **Defensa de naves por los planetas (1.13.0, 2026-12-27):** ver RULEBOOK §8d, ADR-45 y ADR-46 (descanso según las naves perdidas).
+- **Arte nuevo (1.13.0, 2026-12-27):** naves, estaciones, minas, planetas, plaga, escudo planetario, atraque y misiles en enjambre. Ver `NAVES.md`, `STYLE_GUIDE.md` y ADR-46.
 - **Última prueba (2026-12-26):** 159 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 20 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
@@ -15,6 +17,10 @@
 ## Sin comprobar
 - Máximos de las metas de las misiones: salen de partidas entre bots, y a 40 minutos hubo pocas.
 - 1.13.0 con una persona jugando: presión de los rivales sobre el líder, ingreso con más de 5 rutas (los bots abren 5 como mucho) y Rey de las rutas con ellas.
+- Flotas que defienden naves: si pelear cerca de una base rival se siente demasiado duro para una persona.
+- Arte nuevo en un equipo modesto: usa unos 175 MB más de memoria de video, y con 30 salvas de misiles a la vez el dibujo pide unos 8 ms de procesador en el equipo de desarrollo.
+- Ingreso por minuto de las rutas ahora que los cargueros atracan en la estación.
+- Misiles: el sonido sigue siendo el del torpedo.
 - Mejoras de 5 niveles: ritmo y sonido del festejo con una persona jugando.
 - Salas públicas entre dos casas: demora con el relé de Epic. Conviene antes de publicar la 1.8.0.
 - Volver a una partida pública tras cerrar el juego: usa la invitación guardada y el relé solo lo fuerza el anfitrión.

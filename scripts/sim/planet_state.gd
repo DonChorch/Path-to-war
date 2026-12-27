@@ -57,7 +57,20 @@ func station() -> int:
 ## Abajo a un costado, distinto en cada planeta: arriba va su emblema.
 func station_pos() -> Vector2:
 	var turn: float = PI * (0.12 if id % 2 == 0 else 0.88) + 0.12 * sin(id * 2.4)
-	return Rules.wrap_pos(pos + Vector2.from_angle(turn) * (reach() + Rules.STATION_SIZE[station()] + 60.0))
+	return Rules.wrap_pos(pos + Vector2.from_angle(turn) * (reach() * Rules.DOME + Rules.STATION_SIZE[station()] + 20.0))
+
+
+## Dónde para un carguero que viene de `from`: en la estación, corrido `step` radianes del lado por el que llega, o en el planeta si no hay.
+func berth(from: Vector2, step: float) -> Vector2:
+	if station() == 0:
+		return pos
+	var dock: Vector2 = station_pos()
+	var out: float = Rules.delta(pos, dock).angle()
+	var side: float = clampf(angle_difference(out, Rules.delta(dock, from).angle()), -PI / 3.0, PI / 3.0)
+	# Nunca sobre el planeta, tampoco después de girar con la estación.
+	var swing: float = Rules.STATION_SPIN * Rules.TRADER_STOP / 2.0
+	var turn: float = clampf(side + step, swing - Rules.BERTH_ARC, Rules.BERTH_ARC - swing) + swing
+	return Rules.wrap_pos(dock + Vector2.from_angle(out + turn) * (Rules.STATION_SIZE[station()] + Rules.TRADER_NOSE))
 
 
 func world() -> WorldDef:
