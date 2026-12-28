@@ -1,6 +1,9 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.17.2
+- **Mismo nombre en todo:** el juego ahora también se actualiza con archivos llamados Planetbreakers. Si ya lo tenías, tu programa conserva el nombre que tiene, así no se rompen tus accesos directos.
+
 ## 1.17.1
 - **Nombres más claros en la tienda:** la Carta de lealtades pasa a llamarse Mapa estelar; la Mina acechante, Mina; y la Semilla de plaga, Plaga.
 - **En inglés:** Stellar Map, Mine Field, Plague, Afterburner y Power Bank en la tienda; Shipyards y Defenses en las mejoras de los planetas. Un planeta arrasado ahora dice «Obliterated».

@@ -7,10 +7,10 @@ signal changed
 
 const LATEST: String = "https://api.github.com/repos/DonChorch/Path-to-war/releases/latest"
 const DOWNLOADS: String = "https://github.com/DonChorch/Path-to-war/releases/download/"
-## Nombres de cuando el juego se llamaba Path to War, igual que el texto de `digest`: cambiarlos deja sin actualizaciones a las versiones ya repartidas.
-const PACK: String = "PathToWar.zip"
-const FOLDER: String = "PathToWar/"
-const EXE: String = "path_to_war.exe"
+## Cambiar estos nombres, o el texto de `digest`, deja sin actualizaciones a las versiones ya repartidas.
+const PACK: String = "Planetbreakers.zip"
+const FOLDER: String = "Planetbreakers/"
+const EXE: String = "planetbreakers.exe"
 ## Lo único que se reemplaza.
 const FILES: PackedStringArray = [EXE, "EOSSDK-Win64-Shipping.dll", "libeosg.windows.template_release.x86_64.dll", "xaudio2_9redist.dll"]
 const MAX_BYTES: int = 300 * 1024 * 1024

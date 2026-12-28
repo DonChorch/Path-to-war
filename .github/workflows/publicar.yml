@@ -48,26 +48,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'No se pudo abrir la música' }
       - name: Exportar
         run: |
-          New-Item -ItemType Directory -Force build/PathToWar | Out-Null
+          New-Item -ItemType Directory -Force build/Planetbreakers | Out-Null
           & $env:GODOT --headless --path . --import | Out-Host
-          & $env:GODOT --headless --path . --export-release 'Windows Desktop' build/PathToWar/path_to_war.exe | Out-Host
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path build/PathToWar/path_to_war.exe)) { throw 'No se pudo exportar' }
+          & $env:GODOT --headless --path . --export-release 'Windows Desktop' build/Planetbreakers/planetbreakers.exe | Out-Host
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path build/Planetbreakers/planetbreakers.exe)) { throw 'No se pudo exportar' }
       - name: Comprobar que arranca
         run: |
-          $p = Start-Process build/PathToWar/path_to_war.exe '--headless --quit-after 200' -PassThru
+          $p = Start-Process build/Planetbreakers/planetbreakers.exe '--headless --quit-after 200' -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'No termina' }
           if ($p.ExitCode -ne 0) { throw "Salio con $($p.ExitCode)" }
       - name: Empaquetar y firmar
         env:
           FIRMA: ${{ secrets.FIRMA }}
         run: |
-          # PathToWar.zip es el que buscan las versiones ya repartidas; el otro, el que baja quien llega.
-          Compress-Archive build/PathToWar build/PathToWar.zip
-          Copy-Item -Recurse build/PathToWar build/Planetbreakers
-          Rename-Item build/Planetbreakers/path_to_war.exe planetbreakers.exe
           Compress-Archive build/Planetbreakers build/Planetbreakers.zip
-          & $env:GODOT --headless --path . -s scripts/sign_update.gd -- "$PWD/build/PathToWar.zip" $env:GITHUB_REF_NAME.TrimStart('v') | Out-Host
-          if ($LASTEXITCODE -ne 0) { throw 'No se pudo firmar' }
+          # shortcut: copia con el nombre viejo, la única que buscan las versiones hasta la 1.17.1; quitarla cuando nadie las use.
+          Copy-Item -Recurse build/Planetbreakers build/PathToWar
+          Rename-Item build/PathToWar/planetbreakers.exe path_to_war.exe
+          Compress-Archive build/PathToWar build/PathToWar.zip
+          foreach ($zip in 'Planetbreakers.zip', 'PathToWar.zip') {
+            & $env:GODOT --headless --path . -s scripts/sign_update.gd -- "$PWD/build/$zip" $env:GITHUB_REF_NAME.TrimStart('v') | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo firmar $zip" }
+          }
       - name: Borrador de publicación
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,4 +77,4 @@ jobs:
           # La prueba test_news_match_version asegura que la primera seccion es la de esta version.
           $texto = ((Get-Content -Raw -Encoding utf8 docs/NOVEDADES.md) -split '(?m)^## ')[1]
           ($texto -split "`n", 2)[1].Trim() | Set-Content -Encoding utf8 build/novedades.md
-          gh release create $env:GITHUB_REF_NAME build/PathToWar.zip build/PathToWar.zip.firma build/Planetbreakers.zip --draft --notes-file build/novedades.md --title "Planetbreakers $env:GITHUB_REF_NAME"
+          gh release create $env:GITHUB_REF_NAME build/Planetbreakers.zip build/Planetbreakers.zip.firma build/PathToWar.zip build/PathToWar.zip.firma --draft --notes-file build/novedades.md --title "Planetbreakers $env:GITHUB_REF_NAME"

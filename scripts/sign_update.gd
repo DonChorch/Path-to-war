@@ -1,5 +1,6 @@
 extends SceneTree
 ## Firma una publicación: -s scripts/sign_update.gd -- <zip> <versión>. Escribe `<zip>.firma`.
+## Acepta el paquete actual y `PathToWar.zip`, el puente para las versiones hasta la 1.17.1.
 ## La clave privada sale de la variable FIRMA o de `firma.clave`.
 
 
@@ -14,13 +15,16 @@ func _initialize() -> void:
 		print("FALLO firma: falta la clave o la versión no es %s" % Updater.current())
 		quit(1)
 		return
+	var bridge: bool = args[0].get_file() == "PathToWar.zip"
+	var folder: String = "PathToWar/" if bridge else Updater.FOLDER
+	var exe: String = "path_to_war.exe" if bridge else Updater.EXE
 	var zip := ZIPReader.new()
-	if zip.open(args[0]) != OK or not Array(Updater.FILES).all(func(file: String) -> bool: return zip.file_exists(Updater.FOLDER + file)):
+	if not (bridge or args[0].get_file() == Updater.PACK) or zip.open(args[0]) != OK or not Array(Updater.FILES).all(func(file: String) -> bool: return zip.file_exists(folder + (exe if file == Updater.EXE else file))):
 		print("FALLO firma: el paquete no tiene los archivos donde el juego los busca")
 		quit(1)
 		return
 	# Quien juega no puede recibir la clave con la que se firma.
-	if _holds(zip.read_file(Updater.FOLDER + Updater.EXE), text.split("\n")[2].strip_edges().to_ascii_buffer()):
+	if _holds(zip.read_file(folder + exe), text.split("\n")[2].strip_edges().to_ascii_buffer()):
 		print("FALLO firma: el ejecutable contiene la clave privada")
 		quit(1)
 		return
