@@ -24,9 +24,16 @@ const COURSES: Array[Array] = [
 	[&"diplomacy", "Suma un planeta sin pelear, y pacta la paz y una alianza."],
 ]
 
+## Texto y página de cada opción de la portada.
+const FRONT: Array[Array] = [
+	["¿Cómo jugar?", 2], ["Nueva partida", 1], ["Cargar partida", 5], ["Multijugador", 4], ["Ajustes", 3], ["Salir", -1],
+]
+
 const FOG: PackedStringArray = ["Inactiva", "Activa"]
 const FOG_HELP: String = "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nEl mapa estelar solo marca los habitados al empezar."
 
+## La introducción se ve una vez por sesión, no al volver de cada partida.
+static var intro_seen: bool = false
 static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "fog": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5], "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
 
 var _main: Control
@@ -46,12 +53,23 @@ var _stage: SubViewport
 var _news: Label
 var _update: Button
 var _model: MeshInstance3D
-var _race_face: TextureRect
 var _race_title: Label
 var _race_text: Label
 
 ## Idioma con el que se armó la portada.
 var _locale: String
+
+var _skin: MenuSkin
+## Opciones de la portada, en el orden de `FRONT`.
+var _lines: Array[MenuLine] = []
+## Última elegida: ahí vuelve el foco.
+var _last_line: int = 1
+var _faces: Array[MenuFace] = []
+var _rival_names: Array[MenuStep] = []
+## Placas para elegir tu raza.
+var _mine: Array[MenuFace] = []
+## Mientras dura, la portada no se ve.
+var _intro: MenuIntro
 
 @onready var sky: ColorRect = $Stars
 
@@ -62,48 +80,21 @@ func _ready() -> void:
 	_locale = TranslationServer.get_locale()
 	GameScreen.paint_sky(sky)
 	_main = _page()
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_main.add_child(center)
-	var column := VBoxContainer.new()
-	center.add_child(column)
-	var logo := TextureRect.new()
-	logo.texture = LOGO
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = LOGO.get_size() * 0.6
-	column.add_child(logo)
-	var motto: Label = Ui.label("Conquista la galaxia o arruínala", &"LabelHeading")
-	motto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(motto)
-	column.add_child(Control.new())
-	var buttons := VBoxContainer.new()
-	buttons.custom_minimum_size.x = 340.0
-	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(buttons)
-	_rejoin = Ui.icon_button(&"refresh", "Volver a la partida", "Tu nave sigue en juego con la IA al mando. Al volver, la recuperas.", func() -> void:
-		_open(4)
-		_lobby.rejoin())
-	_rejoin.theme_type_variation = &"ButtonNews"
-	buttons.add_child(_rejoin)
-	buttons.add_child(Ui.button("¿Cómo jugar?", _open.bind(2)))
-	buttons.add_child(Ui.button("Nueva partida", _open.bind(1)))
-	var resume: Button = Ui.button("Cargar partida", _open.bind(5))
-	resume.disabled = not SavesPanel.any()
-	buttons.add_child(resume)
-	buttons.add_child(Ui.button("Multijugador", _open.bind(4)))
-	buttons.add_child(Ui.button("Ajustes", _open.bind(3)))
-	buttons.add_child(Ui.button("Salir", func() -> void: get_tree().quit()))
+	_skin = MenuSkin.new()
+	Ui.skin = _skin
+	add_child(_skin)
+	move_child(_skin, sky.get_index() + 1)
+	theme = MenuSkin.build_theme()
+	_build_front()
 	# Zócalo: lejos de los botones, contra el borde de abajo.
 	var foot := VBoxContainer.new()
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
 	foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_main.add_child(foot)
 	var credit: Label = Ui.label("© 2026 Jorge Gustavo Bozzarello", &"LabelDim")
-	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	foot.offset_left = 80.0
 	foot.add_child(credit)
 	_news = Ui.label("", &"LabelDim")
-	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	foot.add_child(_news)
 	_update = Ui.icon_button(&"refresh", "", "", _on_update)
 	_main.add_child(_update)
@@ -131,7 +122,29 @@ func _ready() -> void:
 	_lobby = LobbyScreen.new()
 	add_child(_lobby)
 	_lobby.back.connect(_open.bind(0))
-	_open(4 if Net.link != null or LobbyScreen.last_error != "" else 0)
+	var page: int = 4 if Net.link != null or LobbyScreen.last_error != "" else 0
+	_open(page)
+	if page == 0 and not intro_seen:
+		_play_intro()
+	intro_seen = true
+
+
+func _play_intro() -> void:
+	_main.hide()
+	_intro = MenuIntro.new()
+	_intro.setup(_skin)
+	_intro.done.connect(_end_intro)
+	add_child(_intro)
+	# Debajo de la portada, que aparece encima del último cuadro.
+	move_child(_intro, _skin.get_index() + 1)
+
+
+## La portada aparece mientras el último cuadro se funde con el fondo.
+func _end_intro() -> void:
+	_intro = null
+	_open(0)
+	_main.modulate.a = 0.0
+	create_tween().tween_property(_main, ^"modulate:a", 1.0, 0.5)
 
 
 func _on_update() -> void:
@@ -163,7 +176,7 @@ func _show_news() -> void:
 func _process(dt: float) -> void:
 	_time += dt
 	if _model != null:
-		_model.basis = Basis(Vector3.RIGHT, -0.65) * Basis(Vector3.UP, _time * 0.6)
+		_model.basis = Basis(Vector3.RIGHT, -0.65) * Basis(Vector3.UP, _time * 0.35)
 	(sky.material as ShaderMaterial).set_shader_parameter(&"offset", Vector2(_time * 26.0, _time * 9.0))
 	(sky.material as ShaderMaterial).set_shader_parameter(&"screen", sky.size)
 
@@ -180,51 +193,268 @@ func _page() -> Control:
 	return page
 
 
+func _exit_tree() -> void:
+	Ui.skin = null
+
+
+# ---- Portada ----
+
+func _build_front() -> void:
+	var column := VBoxContainer.new()
+	column.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	column.offset_left = 72.0
+	column.offset_right = 560.0
+	column.offset_top = 96.0
+	column.offset_bottom = -70.0
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override(&"separation", 2)
+	_main.add_child(column)
+	var logo := TextureRect.new()
+	logo.texture = LOGO
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = LOGO.get_size() * 0.46
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(logo)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 20.0
+	column.add_child(gap)
+	_rejoin = Ui.icon_button(&"refresh", "Volver a la partida", "Tu nave sigue en juego con la IA al mando. Al volver, la recuperas.", func() -> void:
+		_open(4)
+		_lobby.rejoin())
+	_rejoin.theme_type_variation = &"ButtonNews"
+	_rejoin.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	column.add_child(_rejoin)
+	for entry: Array in FRONT:
+		var page: int = entry[1]
+		var line: MenuLine = MenuLine.make(entry[0], func() -> void:
+			if page < 0:
+				get_tree().quit()
+			else:
+				_open(page))
+		line.focus_entered.connect(func() -> void:
+			_skin.hot = page == 1
+			_last_line = _lines.find(line))
+		column.add_child(line)
+		_lines.append(line)
+	_lines[2].disabled = not SavesPanel.any()
+	if _lines[2].disabled:
+		_lines[2].focus_mode = Control.FOCUS_NONE
+
+
+# ---- Nueva partida ----
+
 func _build_setup() -> void:
 	_setup = _page()
-	var outer: VBoxContainer = Ui.dialog(_setup, "Nueva partida", 940.0)
-	var halves := HBoxContainer.new()
-	halves.add_theme_constant_override(&"separation", 28)
-	outer.add_child(halves)
-	var titles: PackedStringArray = []
+	_build_match()
+	_goals_panel = GoalsPanel.new()
+	_setup.add_child(_goals_panel)
+	_show_race()
+	_show_rivals()
+
+
+func _titles() -> PackedStringArray:
+	var out: PackedStringArray = []
 	for race: RaceDef in Catalog.RACES:
-		titles.append(race.title)
-	halves.add_child(_build_hangar(titles))
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	halves.add_child(column)
-	column.add_child(Ui.row("Rivales", Ui.choice(["1", "2", "3", "4", "5"], _last["rivals"], func(i: int) -> void:
-		_last["rivals"] = i
-		_show_rivals())))
-	var styles: PackedStringArray = []
-	for traits: Dictionary in CaptainAI.TRAITS:
-		styles.append(traits["title"])
-	for r: int in 5:
-		var row: HBoxContainer = Ui.row(tr("  Rival %s") % "ABCDE"[r], Ui.choice(titles, _last["races"][r + 1], func(i: int) -> void: _last["races"][r + 1] = i))
-		(row.get_child(0) as Label).modulate = Palette.captain(r + 1)
-		row.get_child(1).custom_minimum_size.x = 130.0
-		var style: OptionButton = Ui.choice(styles, _last["styles"][r], func(i: int) -> void: _last["styles"][r] = i)
-		style.custom_minimum_size.x = 130.0
-		row.add_child(style)
-		column.add_child(row)
-		_rival_rows.append(row)
-	column.add_child(Ui.row("Facciones", Ui.choice(["Todos contra todos", "Alianza rival"], _last["alliance"], func(i: int) -> void: _last["alliance"] = i)))
-	column.add_child(Ui.row("Dificultad", Ui.choice(["Fácil", "Normal", "Difícil"], _last["difficulty"], func(i: int) -> void: _last["difficulty"] = i)))
-	column.add_child(Ui.row("Duración", Ui.choice(["10 minutos", "20 minutos", "40 minutos", "Sin límite"], _last["minutes"], func(i: int) -> void: _last["minutes"] = i)))
-	var fog: OptionButton = Ui.choice(FOG, _last["fog"], func(i: int) -> void: _last["fog"] = i)
+		out.append(tr(race.title))
+	return out
+
+
+func _step(choices: Array, key: String, width: float, action: Callable = Callable()) -> MenuStep:
+	var words: PackedStringArray = []
+	for choice: String in choices:
+		words.append(tr(choice))
+	return MenuStep.make(words, _last[key], func(i: int) -> void:
+		_last[key] = i
+		if action.is_valid():
+			action.call(), width)
+
+
+## Las reglas de la partida: nombre y elección.
+func _rules(width: float) -> Array[Array]:
+	var fog: MenuStep = _step(FOG, "fog", width)
 	fog.tooltip_text = FOG_HELP
-	column.add_child(Ui.row("Niebla de batalla", fog))
 	_seed = LineEdit.new()
 	_seed.placeholder_text = "al azar"
 	_seed.max_length = 12
-	column.add_child(Ui.row("Semilla del mapa", _seed))
+	_seed.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_seed.custom_minimum_size.x = width
+	return [
+		["Rivales", _step(["1", "2", "3", "4", "5"], "rivals", width, _show_rivals)],
+		["Facciones", _step(["Todos contra todos", "Alianza rival"], "alliance", width)],
+		["Dificultad", _step(["Fácil", "Normal", "Difícil"], "difficulty", width)],
+		["Duración", _step(["10 minutos", "20 minutos", "40 minutos", "Sin límite"], "minutes", width)],
+		["Niebla de batalla", fog],
+		["Semilla del mapa", _seed],
+	]
+
+
+func _goals_button() -> Button:
 	_goals = Ui.button(GoalsPanel.title(_last["goals"]), func() -> void: _goals_panel.open(_config(), _set_goals, _goals))
-	column.add_child(_goals)
-	outer.add_child(Ui.button("Despegar", start))
-	outer.add_child(Ui.button("Volver", _open.bind(0)))
-	_goals_panel = GoalsPanel.new()
-	_setup.add_child(_goals_panel)
-	_show_rivals()
+	return _goals
+
+
+func _launch_bar() -> HBoxContainer:
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override(&"separation", 18)
+	var back: Button = Ui.button("Volver", _open.bind(0))
+	back.custom_minimum_size.x = 140.0
+	bar.add_child(back)
+	var launch: Button = Ui.button("Despegar", start)
+	launch.theme_type_variation = &"ButtonMain"
+	launch.custom_minimum_size.x = 240.0
+	bar.add_child(launch)
+	return bar
+
+
+func _styles() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for traits: Dictionary in CaptainAI.TRAITS:
+		out.append(tr(traits["title"]))
+	return out
+
+
+## Retrato de un rival; al pulsarlo pasa a la raza siguiente.
+func _rival(r: int) -> MenuFace:
+	var face := MenuFace.new()
+	face.race = _last["races"][r + 1]
+	face.tone = Palette.captain(r + 1)
+	face.chosen = true
+	face.tooltip_text = "Cambiar de raza"
+	face.pressed.connect(func() -> void:
+		Sfx.tick()
+		_last["races"][r + 1] = (_last["races"][r + 1] + 1) % Catalog.RACES.size()
+		_show_rivals())
+	_faces.append(face)
+	return face
+
+
+func _rival_words(r: int, width: float) -> Array[Control]:
+	var name_: MenuStep = MenuStep.make(_titles(), _last["races"][r + 1], func(i: int) -> void:
+		_last["races"][r + 1] = i
+		_show_rivals(), width)
+	name_.add_theme_font_override(&"font", MenuSkin.display_font())
+	name_.add_theme_font_size_override(&"font_size", 22)
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color"]:
+		name_.add_theme_color_override(state, Palette.captain(r + 1))
+	name_.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
+	_rival_names.append(name_)
+	return [name_, MenuStep.make(_styles(), _last["styles"][r], func(i: int) -> void: _last["styles"][r] = i, width)]
+
+
+## Nave de la raza elegida, girando.
+func _ship_view(area: Vector2) -> SubViewportContainer:
+	var frame := SubViewportContainer.new()
+	frame.stretch = true
+	frame.custom_minimum_size = area
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage = SubViewport.new()
+	_stage.transparent_bg = true
+	_stage.own_world_3d = true
+	_stage.msaa_3d = Viewport.MSAA_4X
+	frame.add_child(_stage)
+	ShipForge.light(_stage)
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 82.0
+	camera.position.y = 150.0
+	camera.rotation.x = -PI / 2.0
+	_stage.add_child(camera)
+	return frame
+
+
+func _race_words(width: float, px: int) -> VBoxContainer:
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override(&"separation", 0)
+	words.custom_minimum_size.x = width
+	_race_title = MenuSkin.big("", px)
+	words.add_child(_race_title)
+	_race_text = Ui.label("")
+	_race_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_race_text.custom_minimum_size = Vector2(width, 62.0)
+	words.add_child(_race_text)
+	return words
+
+
+## Las razas son placas de la corteza; tu nave vuela frente al planeta.
+func _build_match() -> void:
+	var outer: VBoxContainer = Ui.dialog(_setup, "Nueva partida", 700.0)
+	var plates := HBoxContainer.new()
+	plates.add_theme_constant_override(&"separation", 2)
+	outer.add_child(plates)
+	for i: int in Catalog.RACES.size():
+		var face := MenuFace.new()
+		face.race = i
+		face.tone = Palette.color(&"player")
+		face.custom_minimum_size = Vector2(100.0, 114.0)
+		face.tooltip_text = Catalog.RACES[i].title
+		face.pressed.connect(_pick_race.bind(i))
+		plates.add_child(face)
+		_mine.append(face)
+	var about := HBoxContainer.new()
+	outer.add_child(about)
+	about.add_child(_race_words(480.0, 36))
+	var foes := HBoxContainer.new()
+	foes.add_theme_constant_override(&"separation", 14)
+	outer.add_child(foes)
+	for r: int in 5:
+		var cell := VBoxContainer.new()
+		cell.custom_minimum_size.x = 128.0
+		cell.add_theme_constant_override(&"separation", 3)
+		var face: MenuFace = _rival(r)
+		face.custom_minimum_size = Vector2(76.0, 84.0)
+		face.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		cell.add_child(face)
+		for node: Control in _rival_words(r, 128.0):
+			cell.add_child(node)
+		foes.add_child(cell)
+		_rival_rows.append(cell)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override(&"h_separation", 14)
+	grid.add_theme_constant_override(&"v_separation", 6)
+	outer.add_child(grid)
+	for entry: Array in _rules(196.0):
+		var name_: Label = Ui.label(entry[0])
+		name_.custom_minimum_size.x = 118.0
+		grid.add_child(name_)
+		grid.add_child(entry[1])
+	_goals_button().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	outer.add_child(_goals)
+	outer.add_child(_launch_bar())
+	var ship: SubViewportContainer = _ship_view(Vector2(430.0, 430.0))
+	_setup.add_child(ship)
+	ship.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	ship.offset_left = -470.0
+	ship.offset_right = -40.0
+	ship.offset_top = -150.0
+	ship.offset_bottom = 280.0
+
+
+func _pick_race(index: int) -> void:
+	Sfx.tick()
+	_last["races"][0] = index
+	_show_race()
+
+
+func _show_race() -> void:
+	var index: int = _last["races"][0]
+	if _model != null:
+		_model.queue_free()
+	_model = ShipForge.build(index, Palette.captain(0))
+	_stage.add_child(_model)
+	for i: int in _mine.size():
+		_mine[i].chosen = i == index
+	_race_title.text = Catalog.RACES[index].title
+	_race_text.text = tr(Catalog.RACES[index].summary) + "\n" + "\n".join(perks(Catalog.RACES[index]))
+
+
+func _show_rivals() -> void:
+	for r: int in 5:
+		_rival_rows[r].visible = r <= _last["rivals"]
+		_rival_names[r].index = _last["races"][r + 1]
+		_rival_names[r].text = _rival_names[r].options[_last["races"][r + 1]]
+		_faces[r].race = _last["races"][r + 1]
 
 
 ## A la izquierda, las reglas y las teclas; a la derecha, los tutoriales.
@@ -272,59 +502,6 @@ func _build_help() -> void:
 	outer.add_child(Ui.button("Volver", _open.bind(0)))
 
 
-## Elección de raza con su nave girando.
-func _build_hangar(titles: PackedStringArray) -> VBoxContainer:
-	var column := VBoxContainer.new()
-	column.custom_minimum_size.x = 360.0
-	column.add_child(Ui.row("Tu raza", Ui.choice(titles, _last["races"][0], func(i: int) -> void:
-		_last["races"][0] = i
-		_show_race())))
-	var frame := SubViewportContainer.new()
-	frame.stretch = true
-	frame.custom_minimum_size = Vector2(360.0, 230.0)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(frame)
-	_stage = SubViewport.new()
-	_stage.transparent_bg = true
-	_stage.own_world_3d = true
-	_stage.msaa_3d = Viewport.MSAA_4X
-	frame.add_child(_stage)
-	ShipForge.light(_stage)
-	var camera := Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 82.0
-	camera.position.y = 150.0
-	camera.rotation.x = -PI / 2.0
-	_stage.add_child(camera)
-	_race_title = Ui.label("", &"LabelHeading")
-	var about := HBoxContainer.new()
-	about.add_theme_constant_override(&"separation", 14)
-	column.add_child(about)
-	_race_face = Ui.portrait(150.0)
-	about.add_child(_race_face)
-	var words := VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	about.add_child(words)
-	words.add_child(_race_title)
-	_race_text = Ui.label("")
-	_race_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_race_text.custom_minimum_size.y = 118.0
-	words.add_child(_race_text)
-	_show_race()
-	return column
-
-
-func _show_race() -> void:
-	var index: int = _last["races"][0]
-	if _model != null:
-		_model.queue_free()
-	_model = ShipForge.build(index, Palette.captain(0))
-	_stage.add_child(_model)
-	_race_face.texture = Catalog.RACES[index].portrait
-	_race_title.text = Catalog.RACES[index].title
-	_race_text.text = tr(Catalog.RACES[index].summary) + "\n" + "\n".join(perks(Catalog.RACES[index]))
-
-
 ## Ventajas y desventajas en palabras, a partir de los factores reales.
 static func perks(race: RaceDef) -> PackedStringArray:
 	var lines: PackedStringArray = []
@@ -335,16 +512,12 @@ static func perks(race: RaceDef) -> PackedStringArray:
 	return lines
 
 
-func _show_rivals() -> void:
-	for r: int in 5:
-		_rival_rows[r].visible = r <= _last["rivals"]
-
-
 func _open(page: int) -> void:
 	if page == 0 and TranslationServer.get_locale() != _locale:
 		# Los textos con datos ya están armados en el idioma anterior: la portada se rehace.
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 		return
+	_skin.page = page
 	Music.shared().play(&"lobby" if page == 4 else &"menu")
 	_main.visible = page == 0
 	_rejoin.visible = Settings.can_rejoin()
@@ -360,7 +533,7 @@ func _open(page: int) -> void:
 		_lobby.open()
 		return
 	_options.hide()
-	var first: Control = [_main, _setup, _help][page].find_next_valid_focus()
+	var first: Control = _lines[_last_line] if page == 0 else [_main, _setup, _help][page].find_next_valid_focus()
 	if first != null:
 		first.grab_focus()
 

@@ -1,6 +1,21 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.18.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Soles nuevos:** son esferas de gas que giran y hierven, con llamas, arcos y corona. Iluminan de verdad las naves, las estaciones, las minas y los asteroides que pasan cerca, y se apagan a medida que los encierra una Esfera de Dyson.
+- **Armas con más fuerza:** el Planetbreaker es un sol en llamas que hace temblar la cámara y revienta la corteza del planeta. También cambian los disparos y los impactos del láser, la Lanza solar y la Plaga. El daño y el alcance son los de antes.
+- **Naves infectadas:** si un capitán lleva la plaga a bordo, se le ven manchas en el casco y pierde gas. En red lo ven todos.
+- **Introducción:** al abrir el juego, presiona la barra espaciadora: la nodriza terrana carga el Planetbreaker, incendia un planeta y lo parte. Otra pulsación la salta. Tiene sonidos propios, y el disparo es el mismo que se ve en la partida. Se ve una vez por sesión, y con «Sacudida y destellos» en 0 no aparece.
+- **Menú nuevo:** la portada y todos sus menús pasan sobre ese planeta roto, con el núcleo encendido.
+- **Nueva partida:** tu raza y las de tus rivales se eligen por su cara, y las reglas se cambian con flechas ‹ ›. Hace lo mismo que antes.
+- **Nombre nuevo:** el Rompemundos (Worldbreaker en inglés) ahora se llama Planetbreaker en los dos idiomas. Hace lo mismo que antes.
+- **En inglés:** el cartel sobre un planeta arrasado dice OBLITERATED; antes salía en español.
+- **Más fluido:** los indicadores de pantalla pedían demasiado al procesador, sobre todo con seis capitanes. En el equipo de prueba, el juego pasó de unos 65 a 150 cuadros por segundo.
+
+**Requisitos mínimos (estimados):** Windows 10 de 64 bits, Intel Core i5-4590 o AMD Ryzen 3 1200, 4 GB de RAM, GeForce GTX 750 Ti o Radeon R7 260X con OpenGL 3.3, y 500 MB de disco. El procesador necesita SSE4.2: sin eso, el juego no abre.
+
 ## 1.17.2
 - **Mismo nombre en todo:** el juego ahora también se actualiza con archivos llamados Planetbreakers. Si ya lo tenías, tu programa conserva el nombre que tiene, así no se rompen tus accesos directos.
 

@@ -30,6 +30,15 @@ SOUNDS = {
     "ambience": (20.0, "Deep space ambience, dark evolving drone, distant ship hum, seamless loop, no melody"),
     "victory": (5.0, "Epic orchestral sci-fi victory sting, brass and synths"),
     "defeat": (5.0, "Somber sci-fi defeat sting, low strings and fading synth"),
+    # Introducción (`MenuIntro.CUES`).
+    "intro_space": (9.0, "Dark cinematic deep space atmosphere, ominous low drone slowly growing in tension, no melody, no percussion"),
+    "intro_arrive": (3.5, "Colossal capital starship gliding past the camera and braking, deep rumbling engines, metal hull groaning, cinematic sub bass"),
+    "intro_charge": (2.7, "Superweapon charging up, energy rising steadily in pitch and intensity with electric crackle, building to an abrupt peak at the very end"),
+    "intro_fire": (2.6, "Gigantic cannon blast firing a blazing fireball, instant thunderous boom at the start, then a roaring flaming projectile rushing away with lightning crackle"),
+    "intro_fly": (2.2, "Enormous burning meteor roaring through the air, continuous fierce fire and wind roar growing louder and closer until the end"),
+    "intro_impact": (1.5, "Massive fireball slamming into a planet, instant crushing impact, then rock crust cracking and splitting under pressure"),
+    "intro_burn": (2.4, "Firestorm igniting and engulfing an entire planet, roaring flames spreading fast and swelling louder, deep rumble building up to a climax at the end"),
+    "intro_burst": (6.0, "Planet exploding and breaking apart, instant apocalyptic explosion at the start, huge sub bass shockwave, tearing rock, debris, long rumbling decay"),
 }
 
 

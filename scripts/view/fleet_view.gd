@@ -10,7 +10,15 @@ const WRECK_TIME: float = 45.0
 const WRECKS: int = 48
 const SHARDS: int = 4
 
+## Luz de cada sol sobre las naves: alcance en píxeles, altura sobre ellas y fuerza.
+const SUN_REACH: float = 1000.0
+const SUN_HEIGHT: float = 40.0
+const SUN_LIGHT: float = 170.0
+
 var _world: WorldView
+var _suns: Array[OmniLight3D] = []
+## Luz general: cede cerca de un sol, para que mande la de él.
+var _key: DirectionalLight3D
 var _stage := SubViewport.new()
 var _camera := Camera3D.new()
 var _models: Dictionary[int, MeshInstance3D] = {}
@@ -38,13 +46,21 @@ func setup(world: WorldView) -> void:
 	_stage.msaa_3d = Viewport.MSAA_4X
 	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_stage)
-	ShipForge.light(_stage)
+	_key = ShipForge.light(_stage)
 	ShipForge.warm()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera.rotation.x = -PI / 2.0
 	_camera.far = 400.0
 	_stage.add_child(_camera)
 	texture = _stage.get_texture()
+	for i: int in world.sim.suns.size():
+		var lamp := OmniLight3D.new()
+		lamp.omni_range = SUN_REACH
+		lamp.omni_attenuation = 0.6
+		lamp.light_color = Palette.color(&"mineral").lerp(Palette.color(&"text"), 0.12)
+		lamp.light_specular = 2.0
+		_stage.add_child(lamp)
+		_suns.append(lamp)
 	_bubble.radius = 1.0
 	_bubble.height = 2.0
 	for i: int in world.sim.asteroids.size():
@@ -77,6 +93,15 @@ func refresh(dt: float) -> void:
 	_camera.size = view.y / zoom
 	_camera.position = Vector3(position.x, 200.0, position.y)
 	var reach: float = view.length() / zoom * 0.5 + 60.0
+	var near: float = 0.0
+	for i: int in _suns.size():
+		var from: Vector2 = _world.to_view(_world.sim.suns[i])
+		var shine: float = _world.sunshine(i)
+		_suns[i].visible = from.length() < reach + SUN_REACH
+		_suns[i].position = Vector3(from.x, SUN_HEIGHT, from.y)
+		_suns[i].light_energy = SUN_LIGHT * shine * (1.0 + 0.05 * sin(_spin * 9.0 + i))
+		near = maxf(near, shine * (1.0 - smoothstep(250.0, SUN_REACH, from.length())))
+	_key.light_energy = ShipForge.KEY_LIGHT * (1.0 - 0.75 * near)
 	for i: int in _rocks.size():
 		var spot: Vector2 = _world.to_view(_world.sim.asteroids[i].pos)
 		_rocks[i].visible = spot.length() < reach
@@ -106,6 +131,7 @@ func refresh(dt: float) -> void:
 		model.position = Vector3(at.x, 0.0, at.y)
 		model.basis = Basis(Vector3.RIGHT, TILT) * Basis(Vector3.UP, -ship.heading) * Basis(Vector3.RIGHT, roll.y)
 		(model.material_override as ShaderMaterial).set_shader_parameter(&"ghost", 0.6 if ship.stealth else 0.0)
+		(model.material_override as ShaderMaterial).set_shader_parameter(&"sick", WorldView.sickness(ship))
 		_place_shield(ship, model, dt)
 	_drift_wrecks(dt, reach)
 

@@ -27,7 +27,15 @@ func _process(_dt: float) -> bool:
 	match _frame:
 		1:
 			_switch("en" if "en" in OS.get_cmdline_user_args() else "es")
+		3:
+			var menu := current_scene as MainMenu
+			_check(menu._intro != null and not menu._main.visible, "la introducción sale antes que la portada")
+			_tap(&"ui_accept")
+		4:
+			_check((current_scene as MainMenu)._intro._started, "la barra espaciadora arranca la introducción")
+			_tap(&"ui_accept")
 		5:
+			_check((current_scene as MainMenu)._intro == null, "otra pulsación salta la introducción")
 			_check((current_scene as MainMenu)._update.is_visible_in_tree() and (current_scene as MainMenu)._update.text == "Buscar actualizaciones", "el menú deja buscar actualizaciones")
 			_press("Buscar actualizaciones")
 			_check((current_scene as MainMenu)._news.text.begins_with("Solo se actualiza"), "sin juego instalado, lo explica")
@@ -122,6 +130,7 @@ func _process(_dt: float) -> bool:
 			_press(tr("Subir %s") % Ui.number(2000.0))
 			_check(game.sim.planets[40].level(0) == 1, "mejora desde la interfaz")
 			var foe: PlanetState = game.sim.planets[1]
+			game.player.plague = Rules.SCALE * 0.5
 			game.sim._launch(0, 0, Rules.Weapon.NEUTRON, 32000, foe.pos, foe.pos)
 		345:
 			_check(game.sim.planets[1].empire == 0, "el bombardeo despuebla")
@@ -134,6 +143,8 @@ func _process(_dt: float) -> bool:
 			game.sim._launch(1, 1, Rules.Weapon.NEUTRON, 32000, home.pos, home.pos)
 		348:
 			_check(game.fx._nukes.size() == 1 and game.world._burns.has(40), "la bomba quema el planeta a la vista")
+			game.fx._raze(game.sim.planets[40])
+			_check(game.fx._pops.back()["text"] == ("ARRASADO" if Ui.spanish() else "OBLITERATED"), "el cartel de planeta arrasado sale en su idioma")
 			game.set_paused(true)
 			_paused_at = game.sim.time
 		360:
@@ -185,10 +196,18 @@ func _check_english() -> void:
 func _press(text: String) -> void:
 	for node: Node in root.find_children("*", "Button", true, false):
 		var button := node as Button
-		if button.text == text and button.is_visible_in_tree() and not button.disabled:
+		# Las opciones de la portada dibujan su letra: se llaman por su nombre accesible.
+		if (button.text == text or button.accessibility_name == tr(text)) and button.is_visible_in_tree() and not button.disabled:
 			button.pressed.emit()
 			return
 	_errors.append("no hay botón activo «%s»" % text)
+
+
+func _tap(action: StringName) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	Input.parse_input_event(event)
 
 
 func _check(condition: bool, text: String) -> void:

@@ -422,7 +422,9 @@ func _on_fired(id: int, kind: int) -> void:
 	var near: float = _nearness(sim.ships[id].pos if id >= 0 else sim.planets[-id - 1].pos)
 	sfx.play([&"laser", &"torpedo", &"mine", &"plasma", &"neutron", &"plague"][kind], near * 0.7)
 	if id >= 0 and near > 0.0:
-		fx.flash(sim.ships[id], Palette.captain(sim.head_of(sim.ships[id].side)), [9.0, 14.0, 9.0, 20.0, 30.0, 16.0][kind])
+		fx.flash(sim.ships[id], Palette.captain(sim.head_of(sim.ships[id].side)), [9.0, 14.0, 9.0, 20.0, 90.0, 16.0][kind])
+		if kind == Rules.Weapon.NEUTRON:
+			_shake = maxf(_shake, 0.7 * near)
 
 
 func _on_trade_done(trader_id: int, planet_id: int, income: int) -> void:

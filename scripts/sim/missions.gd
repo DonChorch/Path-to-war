@@ -80,7 +80,7 @@ const LIST: Array[Dictionary] = [
 	{"icon": &"antiplague", "title": "Cura tu planeta", "tab": Rules.NONE, "item": Rules.Item.ANTIPLAGUE, "prey": 0,
 		"say": "Quedaron focos de tu propia plaga, y ahora la gente es tuya.", "hint": "Quédate en órbita y pulsa la tecla V.",
 		"done": "Curado. Curar también te gana el cariño de los indecisos.", "help": "La luz dura 8 segundos y alcanza a todo el sector. Si no alcanza, úsala otra vez."},
-	{"icon": &"neutron", "title": "Rompemundos", "tab": Rules.NONE, "weapon": Rules.Weapon.NEUTRON, "prey": 1,
+	{"icon": &"neutron", "title": "Planetbreaker", "tab": Rules.NONE, "weapon": Rules.Weapon.NEUTRON, "prey": 1,
 		"say": "Queda otra colonia rival. Esta no la queremos: la vamos a arrasar de un solo golpe.", "hint": "Tecla 5. Dispara al planeta desde lejos.",
 		"done": "En ruinas: nadie podrá habitarlo por un buen rato. La lanza solar conquista; esto solo arrasa.", "help": "Los escudos lo frenan: bájalos antes. Y aléjate, la explosión también te alcanza."},
 	{"icon": &"neutral", "title": "Planeta indeciso", "tab": 1,

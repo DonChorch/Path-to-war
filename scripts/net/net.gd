@@ -13,7 +13,7 @@ signal asked
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 24
+const VERSION: int = 25
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "sala"
 const INVITE: String = "PLANETBREAKERS:"

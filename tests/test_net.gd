@@ -76,6 +76,8 @@ func test_fleet_and_planets_travel() -> void:
 	host.ships[1].credits = 4321
 	host.ships[1].slow_t = 3.0
 	host.ships[1].boost_t = 1.5
+	host.ships[0].plague = 12000.0
+	host.ships[1].plague = 777.0
 	NetSync.apply_fleet(copy, NetSync.pack_fleet(host))
 	NetSync.apply_books(copy, bytes_to_var(var_to_bytes(NetSync.pack_books(host, 1))))
 	for p: PlanetState in host.planets:
@@ -86,6 +88,8 @@ func test_fleet_and_planets_travel() -> void:
 		eq(copy.ships[i].alive, host.ships[i].alive, "vida %d" % i)
 	eq(copy.ships[1].credits, 4321, "créditos propios")
 	near(copy.ships[1].boost_t, 1.5, "el tanque de impulso viaja", 0.05)
+	near(copy.ships[0].plague, 12000.0, "la infección ajena viaja", Rules.SCALE / 255.0)
+	eq(copy.ships[1].plague, 777.0, "la propia, exacta")
 	eq(copy.ships[1].pace(), Rules.MINE_PACE, "el freno viaja")
 	eq(copy.ships[0].pace(), 1.0, "y solo a quien lo tiene")
 	eq(copy.ships[1].inv, host.ships[1].inv, "inventario propio")

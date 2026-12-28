@@ -11,6 +11,20 @@ Baja `Planetbreakers.zip` de [Releases](https://github.com/DonChorch/Path-to-war
 
 Para abrir el proyecto, usa la carpeta con Godot 4.7.2 y pulsa F5. Los controles están en el menú, en «Cómo se juega».
 
+### Requisitos del sistema
+| | Mínimos | Recomendados |
+|---|---|---|
+| **Sistema operativo** | Windows 10 de 64 bits | Windows 10 u 11 de 64 bits |
+| **Procesador** | Intel Core i5-4590 o AMD Ryzen 3 1200, con SSE4.2 | Intel Core i5-10400 o AMD Ryzen 5 3600 |
+| **Memoria** | 4 GB de RAM | 8 GB de RAM |
+| **Gráficos** | GeForce GTX 750 Ti o Radeon R7 260X, con 1 GB y OpenGL 3.3 | GeForce GTX 1060 o Radeon RX 580 |
+| **Red** | Internet, solo para jugar con otros y actualizar | Banda ancha |
+| **Almacenamiento** | 500 MB | 500 MB |
+
+Los modelos de procesador y de placa son estimados: falta probarlos en esos equipos.
+
+Si al abrir sale «A CPU with SSE4.2 instruction set support is required», el procesador es demasiado viejo y no tiene arreglo en ese equipo. Suele pasar con Intel anteriores a 2009 y AMD anteriores a 2011.
+
 ## Jugar en red
 Uno crea la partida en su PC y hasta cinco amigos se unen. Guía en `docs/MULTIPLAYER.md`.
 

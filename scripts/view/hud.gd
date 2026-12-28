@@ -58,6 +58,10 @@ var diplomacy_button: Button
 var comms := CommsPanel.new()
 var comms_button: Button
 var _comms_dot := Label.new()
+var _tally_t: float = 0.0
+var _scores: PackedFloat32Array = []
+var _worlds: PackedInt32Array = []
+var _bounties: PackedInt32Array = []
 var coach := Coach.new()
 var _feed := VBoxContainer.new()
 ## Avisos urgentes, arriba al centro.
@@ -117,6 +121,7 @@ class MoneyZone extends Control:
 func setup(game: GameSim) -> void:
 	sim = game
 	ship = sim.ships[sim.me]
+	_tally()
 	_seen_credits = ship.credits
 	_seen_time = sim.time
 	_seen_layers = ship.inv[Rules.Item.SHIELD]
@@ -350,6 +355,9 @@ func _process(dt: float) -> void:
 	_clock += dt
 	if sim == null:
 		return
+	_tally_t -= dt
+	if _tally_t <= 0.0:
+		_tally()
 	_watch_danger(dt)
 	_watch_credits(dt)
 	_watch_layers(dt)
@@ -365,6 +373,21 @@ func _process(dt: float) -> void:
 	minimap.lit = warp_armed and sim.mission >= 0 and Missions.LIST[sim.mission].get("item", Rules.NONE) == Rules.Item.WARP
 	_feed.visible = not comms.visible and not diplomacy.visible
 	queue_redraw()
+
+
+## Puntos, planetas y recompensas recorren los 64 planetas por cada bando: en cada cuadro costaban más que dibujar la partida.
+func _tally() -> void:
+	_tally_t = 0.25
+	_scores.clear()
+	for side: int in sim.sides:
+		_scores.append(sim.score(side))
+	_worlds.clear()
+	_bounties.clear()
+	var first: int = sim.leader()
+	for i: int in sim.captains:
+		var side: int = sim.ships[i].side
+		_worlds.append(Fog.count_planets(sim, ship.side, side))
+		_bounties.append(sim.captain_bounty(sim.ships[i]) if side == first else 0)
 
 
 func _watch_danger(dt: float) -> void:
@@ -514,9 +537,9 @@ func _gone(i: int) -> bool:
 ## Recompensa por el que va primero, o 0.
 func _bounty(i: int) -> int:
 	var side: int = sim.ships[i].side
-	if side != sim.leader() or _gone(i) or (side != ship.side and not sim.at_war(ship.side, side)):
+	if _gone(i) or (side != ship.side and not sim.at_war(ship.side, side)):
 		return 0
-	return sim.captain_bounty(sim.ships[i])
+	return _bounties[i]
 
 
 ## Con más de cuatro capitanes las caras se juntan para no pisar la misión.
@@ -772,10 +795,10 @@ func _draw_score() -> void:
 	_text(Vector2(from + 32.0, 51.0), "%02d:%02d" % [int(left) / 60, int(left) % 60], Palette.color(&"alert" if sim.config.minutes > 0 and left < 300.0 else &"text"), HORIZONTAL_ALIGNMENT_CENTER, _big)
 	var total: float = 0.0
 	for side: int in sim.sides:
-		total += sim.score(side)
+		total += _scores[side]
 	var share := Rect2(from + 4.0, 79.0, 0.0, 3.0)
 	for side: int in sim.sides:
-		share.size.x = (_row_half() * 2.0 - 8.0) * sim.score(side) / maxf(total, 1.0)
+		share.size.x = (_row_half() * 2.0 - 8.0) * _scores[side] / maxf(total, 1.0)
 		draw_rect(share, Palette.captain(sim.head_of(side)))
 		share.position.x += share.size.x
 	for i: int in sim.captains:
@@ -801,7 +824,7 @@ func _draw_captain(i: int, box: Rect2) -> void:
 		draw_circle(box.end - Vector2(2.0, 2.0), 10.0, Palette.color(&"space"))
 		_icon(DiplomacyPanel.ICONS[pact], box.end - Vector2(2.0, 2.0), 15.0, Palette.color(ink))
 	_icon(&"planet", box.position + Vector2(4.0, 58.0), 13.0, tint)
-	_text(box.position + Vector2(12.0, 63.0), str(Fog.count_planets(sim, ship.side, captain.side)), tint, HORIZONTAL_ALIGNMENT_LEFT, _small)
+	_text(box.position + Vector2(12.0, 63.0), str(_worlds[i]), tint, HORIZONTAL_ALIGNMENT_LEFT, _small)
 	_icon(&"hull", box.position + Vector2(31.0, 58.0), 13.0, tint)
 	_text(box.position + Vector2(39.0, 63.0), str(captain.hulls + 1), tint, HORIZONTAL_ALIGNMENT_LEFT, _small)
 	if _heat > 0.0 and _foes.has(captain) and _near(captain):

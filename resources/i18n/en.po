@@ -683,8 +683,8 @@ msgstr "Clean. Unaligned worlds remember a healer, too."
 msgid "La luz dura 8 segundos y alcanza a todo el sector. Si no alcanza, úsala otra vez."
 msgstr "Mercylight lasts 8 seconds and covers the whole sector. If that isn't enough, use it again."
 
-msgid "Rompemundos"
-msgstr "Worldbreaker"
+msgid "Planetbreaker"
+msgstr "Planetbreaker"
 
 msgid "Queda otra colonia rival. Esta no la queremos: la vamos a arrasar de un solo golpe."
 msgstr "One rival colony left. We don't want this one. One shot, and there's nothing to want."
@@ -1837,8 +1837,11 @@ msgstr "On"
 msgid "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nEl mapa estelar solo marca los habitados al empezar."
 msgstr "Beyond your sight, the radar shows each planet as you last saw it,\nand only the rival ships that come near what is yours.\nThe Stellar Map marks only the planets inhabited at the start."
 
-msgid "Conquista la galaxia o arruínala"
-msgstr "Conquer the galaxy. Or break it."
+msgid "Presiona la barra espaciadora"
+msgstr "Press the space bar"
+
+msgid "Cambiar de raza"
+msgstr "Change race"
 
 msgid "Volver a la partida"
 msgstr "Return to the match"
@@ -1860,9 +1863,6 @@ msgstr "Quit"
 
 msgid "Rivales"
 msgstr "Rivals"
-
-msgid "  Rival %s"
-msgstr "  Rival %s"
 
 msgid "Facciones"
 msgstr "Factions"

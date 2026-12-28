@@ -122,8 +122,14 @@ static func row(text: String, control: Control) -> HBoxContainer:
 	return box
 
 
+## Aspecto de la portada mientras está abierta; fuera de ella, `null` y rige el panel común.
+static var skin: MenuSkin
+
+
 ## Panel centrado con una columna. Devuelve la columna; el panel es su padre.
 static func dialog(parent: Control, title: String, width: float = 440.0) -> VBoxContainer:
+	if skin != null and parent is not GoalsPanel:
+		return skin.sheet(parent, title, width)
 	var dim := ColorRect.new()
 	dim.color = Palette.color(&"space", 0.6)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)

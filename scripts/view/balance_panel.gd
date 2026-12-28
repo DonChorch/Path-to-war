@@ -10,7 +10,7 @@ const GROUPS: Dictionary[String, Dictionary] = {
 		Balance.Part.TORPEDO: ["Misiles", "La salva entera, la dispare quien la dispare."],
 		Balance.Part.MINE: ["Mina", "Lo dispare quien lo dispare."],
 		Balance.Part.PLASMA: ["Lanza solar", "Lo dispare quien lo dispare."],
-		Balance.Part.NEUTRON: ["Rompemundos", "Lo dispare quien lo dispare."],
+		Balance.Part.NEUTRON: ["Planetbreaker", "Lo dispare quien lo dispare."],
 		Balance.Part.PLAGUE: ["Plaga", "Cuánto infecta cada impacto."],
 	},
 	"Naves": {

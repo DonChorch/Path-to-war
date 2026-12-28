@@ -11,6 +11,9 @@ uniform vec2 cuts[4];
 // Metal al rojo de una rotura reciente, de 0 a 1.
 uniform float heat = 0.0;
 uniform vec4 molten : source_color;
+// Plaga a bordo, de 0 a 1: manchas que comen el casco, con vetas que laten.
+uniform float sick = 0.0;
+uniform vec4 gas : source_color;
 varying vec3 model_pos;
 varying vec3 model_normal;
 
@@ -18,6 +21,13 @@ float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);
 	return fract((q.x + q.y) * q.z);
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 
 void vertex() {
@@ -63,6 +73,16 @@ void fragment() {
 	SPECULAR = 0.6;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	EMISSION = paint.rgb * bump.b * 1.5 + accent.rgb * (paint.a * 0.18 + rim * 0.22);
+	if (sick > 0.0) {
+		vec2 place = model_pos.xz;
+		float rot = noise(place * 0.13 + 7.0) * 0.6 + noise(place * 0.33) * 0.4;
+		float need = mix(0.68, 0.44, sick);
+		float eaten = smoothstep(need, need + 0.12, rot);
+		float vein = pow(1.0 - abs(noise(place * 0.42 + 3.0) * 2.0 - 1.0), 9.0);
+		float edge = smoothstep(need - 0.05, need + 0.02, rot) * (1.0 - eaten);
+		ALBEDO = mix(ALBEDO, gas.rgb * vec3(0.16, 0.26, 0.2), eaten * 0.85);
+		EMISSION = EMISSION * (1.0 - 0.8 * eaten) + gas.rgb * (edge * 0.35 + eaten * vein * (0.7 + 0.4 * sin(TIME * 2.6 + place.x * 0.15)));
+	}
 	if (shard >= 0) {
 		// Sin energía: casco quemado y roturas al rojo.
 		ALBEDO *= 0.65;

@@ -36,15 +36,17 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Primero ícono y número; la explicación va al pasar el ratón. Las órdenes conservan una o dos palabras.
 - Trato entre bandos: aliado, escudo verde; neutral, círculo gris; enemigo, espadas rojas. Siempre ícono y color juntos.
 - Todo se puede manejar con teclado y el foco siempre es visible.
+- Portada y sus menús (`MenuSkin`): el planeta roto a la derecha y el contenido suelto a la izquierda, sin paneles. Lo elegido va al rojo, en `rival_e`; las razas, en placas hexagonales (`MenuFace`); las opciones, con ‹ valor › (`MenuStep`). `Ui.skin` los aplica solo con la portada abierta: en la partida rige el panel común.
+- Introducción (`MenuIntro`): video de 12 s a 60 cuadros por segundo (a 30, el paneo se veía a saltos) hecho en Blender con la nodriza terrana del juego. Su último cuadro calza con la portada, así que `MenuSkin._place` y `scripts/intro/escena.py` se cambian juntos. El disparo es el de la partida: `scripts/intro/disparo.gd` lo filma con `breaker.gdshader`; si cambia el shader, se rehace el video. El planeta arde entero antes de estallar, así que la portada lo muestra carbonizado: `scripts/intro/quemar.py` hace esa lámina desde `planeta_roto_vivo.webp`. Tiene efectos propios (`intro_*` en `resources/sfx/`), con sus volúmenes en `MenuIntro.CUES`.
 
 ## Movimiento y efectos
 - Entrada de paneles ≤ 180 ms. Nada parpadea a más de 3 Hz.
 - Sacudida de cámara y destellos de pantalla regulables juntos de 0 a 100 %. Un destello no se repite hasta apagarse: como mucho dos por segundo.
-- Rompemundos en un planeta, en dos actos: impacto (`shock.gdshader` + quemadura en `planet.gdshader`) y, a los 0,45 s, la onda que lo consume si quedó arrasado. Pérdida: «−N» con el ícono de colonos en `mineral`. Fuego en `rival_e`, `mineral` y `text`.
+- Planetbreaker en un planeta, en dos actos: impacto (`shock.gdshader` + quemadura en `planet.gdshader`) y, a los 0,45 s, la onda que lo consume si quedó arrasado. Pérdida: «−N» con el ícono de colonos en `mineral`. Fuego en `rival_e`, `mineral` y `text`.
 - Explosión de nodriza o crucero: supernova del color de su capitán (`Fx.nova`). El resto, estallido de metralla.
 - Escombros: el mismo casco cortado en 4 por `ship_hull.gdshader`, quemado y con bordes al rojo. Duran 45 s, hasta 48 pedazos; solo se ven, no chocan.
 - Escudo de nave: burbuja casi redonda (`shield.gdshader`), un contorno por capa; el de afuera se apaga al gastarse. Ondas desde el lado del impacto. Al perder una capa, su contorno salta en pedazos (`Fx.shatter`), igual que su tramo en los recursos (`Fx.shards`).
-- Cada arma se reconoce por su forma, no solo por el color: láser, raya; misiles, enjambre de doce que serpentea con humo (`WorldView._draw_swarm`); mina, púas; Lanza solar, orbe con descargas; Rompemundos, núcleo con anillos; plaga, nube.
+- Cada arma se reconoce por su forma, no solo por el color: láser, raya; misiles, enjambre de doce que serpentea con humo (`WorldView._draw_swarm`); mina, púas; Lanza solar, lanza dorada; Planetbreaker, sol en llamas con onda de proa y cola (`breaker.gdshader`); plaga, cápsula que pierde gas.
 - Cursor: una mira por arma (`resources/cursors/*.svg`, trazo blanco con borde negro, cuadrícula de 48, centro libre) teñida por `Reticle` con el color de sus explosiones. Se cierra 0,18 s al disparar, va en `alert` sin munición y en `text_dim` si no se puede disparar. Sobre paneles y con el control clásico, flecha del sistema.
 - Resplandor por halos aditivos suaves, no por posproceso.
 - Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, cuatro capas de estrellas y una nebulosa en cuatro profundidades (gas lejano, filamentos, polvo que tapa, jirones cercanos). El gas sale de `resources/nebula.png`, que crea `scripts/make_nebula.py` sin costo. Siempre más oscuro que naves y planetas.
@@ -65,11 +67,11 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Flotas, imagen de cada una en `resources/fleets/*.webp` (`RaceDef.fleet_art`; hoy ninguna pantalla la usa), con marcas marfil para no confundirse con un color de facción.
 - Población: barra de 72 × 6 sobre el emblema de los planetas visitados, con el número. Llena es la mayor población vista en la partida; `energy` sobre 60 %, `mineral` sobre 30 %, `alert` por debajo.
 - Ganancias de los planetas propios: `Fx.pop` con ícono, dinero a la izquierda (`mineral`) y habitantes a la derecha (`energy`). Colonos en espera, sobre la población: `text_dim`, y `energy` latiendo desde 200.
-- Soles: disco y halos en `mineral` y `rival_e`. La esfera lo cubre con placas hexagonales con borde del color de su facción, que aparecen durante la obra; debajo, resistencia y tiempo. La constructora es `ShipForge.BUILDER`, una por raza: ancha, con esas placas a la vista y su nombre debajo.
+- Soles: esfera de gas (`sun.gdshader`) en `text`, `mineral`, `rival_e` y `alert`, con borde difuso. Cada uno es una luz de la escena 3D (`FleetView`): cerca de él, la luz general baja y manda la suya. Los planetas conservan su luz fija. La esfera lo cubre con placas hexagonales con borde del color de su facción, que aparecen durante la obra; debajo, resistencia y tiempo. La constructora es `ShipForge.BUILDER`, una por raza: ancha, con esas placas a la vista y su nombre debajo.
 - Tutoriales: todo lo que toca usar va en `neon`. Marco y halo `neon` que laten despacio en el próximo paso del panel (pestaña, artículo, botones que ya se pueden pulsar, o Partir si hay que ir a otro planeta). La flecha, el anillo del destino y la orden de la tarjeta usan el mismo color. Habla Vega, con el retrato de la facción de la nave: una frase que se escribe sola y, debajo, la orden. Frases cortas y con un solo dato. También el mineral o los colonos de la nave mientras se juntan, el arma o el aparato pedido, el botón de Diplomacia y lo que se pide en su panel, el radar al elegir un salto y el aviso «E: orbitar» en el planeta que toca. Sin signos de exclamación.
 - Misión secreta: al empezar, dos cartas al centro con medalla, qué hacer y qué tener en cuenta; después, panel a la derecha con el avance en el anillo de la medalla. Ocupa el lugar de los consejos. La esfera más avanzada se avisa arriba, `alert` si es ajena y `energy` si es propia; debajo, un cartel en `alert` mientras un rival pase el 75 % de su misión.
 - Planetas: `planet.gdshader` cubre el mundo con las ciudades de su raza (`resources/cities/`; el alfa es la altura) según la población. Luces de noche: `glow_terran`, `glow_krath`, `glow_veyl`, `glow_dromar`, `glow_syndar` y `glow_oolu`.
-- Plaga: `plague.gdshader`, nube `gas` (`#B3F029`) que crece con la infección. La palabra «plaga» se mantiene junto a la población.
+- Plaga: `plague.gdshader`, nube `gas` (`#B3F029`) que crece con la infección. La palabra «plaga» se mantiene junto a la población. Nave infectada: manchas con vetas en el casco (`ship_hull.gdshader`) y gas que queda atrás (`WorldView._draw_sick`).
 - Escudo planetario: `planet_shield.gdshader`, una burbuja de 1,62 radios, y un emisor por nivel de Defensa (`emitter.gdshader`), encendido o gris. Los escudos se cuentan por los emisores encendidos. El emblema y los textos van por fuera.
 - Transbordadores: `resources/shuttles/`, uno por raza, entre el planeta y su estación.
 - Minas: modelo de la raza que las puso; armadas, laten en `alert`.
@@ -120,7 +122,7 @@ El español es el origen y vive en el código; el inglés, en `resources/i18n/en
 | Misiles | Hornet Salvo | Rompevelos | Veilpiercer |
 | Mina | Mine Field | Mapa estelar | Stellar Map |
 | Lanza solar | Sunlance | Luz de clemencia | Mercylight |
-| Rompemundos | Worldbreaker | Nave de reserva | Reserve Ship |
+| Planetbreaker | Planetbreaker | Nave de reserva | Reserve Ship |
 | Plaga | Plague | Motor de grieta | Rift Drive |
 | Campo Banshee | Banshee Field | Bodega extra | Cargo Bay |
 | Capa de escudo | Shield Layer | Motor Helión | Helion Engine |

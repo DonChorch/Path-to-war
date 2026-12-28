@@ -8,8 +8,17 @@ const PLANET_SHADER: Shader = preload("res://shaders/planet.gdshader")
 const TRAIL: int = 22
 const JET_LAYERS: int = 6
 const CLOAK_SHADER: Shader = preload("res://shaders/cloak.gdshader")
+## Colores del Planetbreaker, en `Palette`. También los usa la introducción (`scripts/intro/disparo.gd`).
+const BREAKER_TONES: Array[Array] = [[&"hot", &"text"], [&"gold", &"mineral"], [&"warm", &"rival_e"], [&"ember", &"alert"], [&"smoke", &"space"]]
+const BREAKER_SHADER: Shader = preload("res://shaders/breaker.gdshader")
+## Cuadrado del rompemundos en vuelo, en píxeles.
+const BREAKER_SIZE := Vector2(560.0, 240.0)
 ## Lado de la distorsión de una mina camuflada, en píxeles.
 const CLOAK_SIZE: float = 76.0
+const SUN_SHADER: Shader = preload("res://shaders/sun.gdshader")
+## Radio de un sol, en píxeles, y lado de su cuadrado, en radios.
+const SUN_RADIUS: float = 54.0
+const SUN_SPAN: float = 6.4
 ## Placas de una esfera terminada, contando las de atrás.
 const SPHERE_PANELS: int = 72
 ## Misiles que se ven por disparo, y segundos que dura su humo.
@@ -47,13 +56,18 @@ var sim: GameSim
 ## Centro de la vista, en unidades de la simulación.
 var focus: Vector2
 var _discs: Array[ColorRect] = []
+var _suns: Array[ColorRect] = []
 var _trails: Dictionary[int, PackedVector2Array] = {}
 ## Adónde manda la misión, o `Vector2.INF`.
 var goal: Vector2 = Vector2.INF
 var _clock: float = 0.0
 ## Distorsiones de minas ajenas; se reutilizan.
 var _cloaks: Array[ColorRect] = []
+## Planetbreaker en vuelo; se reutilizan.
+var _breakers: Array[ColorRect] = []
 var fleet := FleetView.new()
+## Segundos que lleva a la vista cada disparo: la estela no sale por detrás de quien tiró.
+var _flown: Dictionary[int, float] = {}
 ## La mayor población que se le vio a cada planeta: es la barra llena.
 var _peak: Dictionary[int, float] = {}
 ## Salvas de misiles, por disparo: `from`, `ahead`, `side`, `age`, `total`, `trails` con sus `times`, y `gone`, los segundos desde que estalló.
@@ -75,6 +89,21 @@ func setup(game: GameSim) -> void:
 	sim = game
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	focus = sim.ships[sim.me].pos
+	# Antes que los planetas: la corona queda detrás de ellos.
+	for sun: int in sim.suns.size():
+		var ball := ColorRect.new()
+		ball.size = Vector2.ONE * SUN_RADIUS * SUN_SPAN
+		ball.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ball.show_behind_parent = true
+		var gas := ShaderMaterial.new()
+		gas.shader = SUN_SHADER
+		gas.set_shader_parameter(&"seed", sun * 3.7)
+		gas.set_shader_parameter(&"span", SUN_SPAN)
+		for tone: Array in [[&"hot", &"text"], [&"gold", &"mineral"], [&"warm", &"rival_e"], [&"ember", &"alert"], [&"dark", &"space"]]:
+			gas.set_shader_parameter(tone[0], Palette.color(tone[1]))
+		ball.material = gas
+		add_child(ball)
+		_suns.append(ball)
 	for p: PlanetState in sim.planets:
 		var disc := ColorRect.new()
 		disc.size = Vector2.ONE * p.radius * 15.5
@@ -179,6 +208,10 @@ func refresh(dt: float, center: Vector2) -> void:
 	focus = center
 	_clock += dt
 	_track_swarms(dt)
+	var flown: Dictionary[int, float] = {}
+	for shot: ShotState in sim.shots:
+		flown[shot.id] = _flown.get(shot.id, 0.0) + dt
+	_flown = flown
 	for ship: ShipState in sim.ships:
 		if not ship.alive or ship.trader_of != Rules.NONE:
 			_trails.erase(ship.id)
@@ -213,7 +246,13 @@ func refresh(dt: float, center: Vector2) -> void:
 		_place_dome(p, dt)
 	_guards.queue_redraw()
 	fleet.refresh(dt)
+	for sun: int in _suns.size():
+		var at: Vector2 = to_view(sim.suns[sun])
+		_suns[sun].position = at - _suns[sun].size / 2.0
+		_suns[sun].visible = at.length() < view_reach() + _suns[sun].size.x
+		(_suns[sun].material as ShaderMaterial).set_shader_parameter(&"shine", sunshine(sun))
 	_place_cloaks()
+	_place_breakers()
 	_labels.queue_redraw()
 	queue_redraw()
 
@@ -248,6 +287,36 @@ func _place_cloaks() -> void:
 		_cloaks[i].hide()
 
 
+func _place_breakers() -> void:
+	var used: int = 0
+	for shot: ShotState in sim.shots:
+		var at: Vector2 = to_view(shot.pos)
+		if shot.weapon != Rules.Weapon.NEUTRON or at.length() > view_reach() + BREAKER_SIZE.x:
+			continue
+		if used == _breakers.size():
+			var rect := ColorRect.new()
+			rect.size = BREAKER_SIZE
+			rect.pivot_offset = BREAKER_SIZE * Vector2(0.8, 0.5)
+			rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var fire := ShaderMaterial.new()
+			fire.shader = BREAKER_SHADER
+			fire.set_shader_parameter(&"size", BREAKER_SIZE)
+			for tone: Array in BREAKER_TONES:
+				fire.set_shader_parameter(tone[0], Palette.color(tone[1]))
+			rect.material = fire
+			add_child(rect)
+			_breakers.append(rect)
+		_breakers[used].show()
+		_breakers[used].position = at - _breakers[used].pivot_offset
+		_breakers[used].rotation = shot.vel.angle()
+		var look: ShaderMaterial = _breakers[used].material
+		look.set_shader_parameter(&"seed", float(shot.id % 50))
+		look.set_shader_parameter(&"tail", minf(_flown.get(shot.id, 0.0) * shot.vel.length() / UNITS / 25.0, 16.5))
+		used += 1
+	for i: int in range(used, _breakers.size()):
+		_breakers[i].hide()
+
+
 func _draw() -> void:
 	if sim == null:
 		return
@@ -279,20 +348,15 @@ func _draw() -> void:
 		_draw_goal()
 
 
-## Un sol y los paneles que lo encierran: aparecen de a uno durante la construcción.
+## Luz de un sol que deja pasar su esfera, de 0 a 1.
+func sunshine(sun: int) -> float:
+	return 1.0 - Dyson.built(sim, sun) if sim.spheres[sun] != Rules.NONE else 1.0
+
+
+## Los paneles que encierran un sol: aparecen de a uno durante la construcción.
 func _draw_sun(sun: int, at: Vector2) -> void:
-	var hot: Color = Palette.color(&"mineral")
 	var side: int = sim.spheres[sun]
 	var closed: float = Dyson.built(sim, sun) if side != Rules.NONE else 0.0
-	var glow: float = 1.0 - 0.55 * closed
-	Fx.halo(self, at, 210.0 + 6.0 * sin(_clock * 0.9), Color(Palette.color(&"rival_e"), 0.55 * glow))
-	Fx.halo(self, at, 120.0, Color(hot, 0.8 * glow))
-	for i: int in 12:
-		var turn: float = TAU * i / 12.0 + _clock * 0.05
-		var length: float = 66.0 + 10.0 * sin(_clock * 0.8 + i * 1.7)
-		draw_primitive(PackedVector2Array([at + Vector2.from_angle(turn - 0.12) * 44.0, at + Vector2.from_angle(turn + 0.12) * 44.0, at + Vector2.from_angle(turn) * length]), PackedColorArray([Color(hot, 0.7), Color(hot, 0.7), Color(hot, 0.0)]), PackedVector2Array())
-	draw_circle(at, 46.0, hot)
-	draw_circle(at, 38.0, hot.lightened(0.45))
 	if side == Rules.NONE:
 		return
 	var tint: Color = Palette.captain(sim.head_of(side))
@@ -660,6 +724,8 @@ func _draw_ship(ship: ShipState, at: Vector2) -> void:
 		draw_set_transform(Vector2.ZERO)
 	if ship.mission == Rules.Mission.MINE and ship.vel.length() < 1.0:
 		_draw_beam(ship, at)
+	if ship.plague >= 1.0:
+		_draw_sick(ship, at, ghost)
 	if ship.slow_t > 0.0:
 		_draw_slowed(at)
 	if ship.is_drone:
@@ -689,6 +755,30 @@ func _draw_ship_label(ship: ShipState, at: Vector2) -> void:
 	_labels.draw_string(font, at + Vector2(-60.0, 60.0), ship.pilot, HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, color)
 	if ship.side == sim.leader() and sim.at_war(ship.side, sim.ships[sim.me].side):
 		_labels.draw_string(font, at + Vector2(-60.0, 76.0), tr("vale %s") % Ui.number(sim.captain_bounty(ship)), HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, Palette.color(&"mineral"))
+
+
+## Cuánto se nota la plaga a bordo, de 0 a 1. La raíz la hace visible desde el primer contagio.
+static func sickness(ship: ShipState) -> float:
+	return sqrt(clampf(ship.plague / Rules.SCALE, 0.0, 1.0)) if ship.plague >= 1.0 else 0.0
+
+
+## Nave infectada: pierde gas por el casco, que queda atrás al moverse, y la rondan esporas. Las manchas las pinta `FleetView`.
+func _draw_sick(ship: ShipState, at: Vector2, ghost: float) -> void:
+	var sick: float = (0.45 + 0.55 * sickness(ship)) * ghost
+	var gas: Color = Palette.color(&"gas")
+	var half: float = fleet.shield_radius(ship)
+	var wake: Vector2 = -ship.vel / UNITS
+	for i: int in 16:
+		var life: float = fposmod(_clock * 0.45 + i * 0.618, 1.0)
+		var turn: float = i * 2.4 + floorf(_clock * 0.45 + i * 0.618) * 1.7
+		var leak: Vector2 = Vector2(cos(turn) * 0.75, sin(turn) * 0.3).rotated(ship.heading) * half
+		var spot: Vector2 = at + leak * (1.0 + 0.7 * life) + (wake * life * 0.7).limit_length(110.0 * life)
+		Fx.puff(self, spot, half * (0.22 + 0.4 * life), turn + life * (1.5 if i % 2 else -1.5), Color(gas.darkened(0.12 * (i % 4)), 0.8 * sick * sin(PI * sqrt(life))))
+	for i: int in 9:
+		var turn: float = _clock * (0.5 + 0.09 * (i % 4)) * (1.0 if i % 2 else -1.0) + i * 2.4
+		var spore: Vector2 = Vector2(cos(turn), 0.62 * sin(turn)).rotated(ship.heading) * half * (1.0 + 0.12 * sin(_clock * 2.0 + i))
+		Fx.halo(self, at + spore, 5.0, Color(gas, 0.7 * sick))
+		draw_circle(at + spore, 1.3, Color(gas.lightened(0.5), ghost))
 
 
 ## Frenada por una mina: arcos con púas que se cierran sobre la nave.
@@ -768,11 +858,16 @@ func _draw_shot(shot: ShotState, at: Vector2) -> void:
 	var ahead: Vector2 = shot.vel.normalized()
 	var side: Vector2 = ahead.orthogonal()
 	var beat: float = _clock * 9.0 + shot.id
+	var flown: float = _flown.get(shot.id, 0.0) * shot.vel.length() / UNITS
 	match shot.weapon:
 		Rules.Weapon.LASER:
-			_draw_tail(at, ahead, 62.0, 5.0, color)
-			draw_line(at - ahead * 34.0, at, color.lightened(0.8), 2.2, true)
-			Fx.halo(self, at, 13.0, Color(color.lightened(0.4), 0.9))
+			# Dardo de luz: vaina del color del bando, alma blanca y un destello en la punta.
+			var long: float = minf(74.0, flown)
+			Fx.beam(self, at - ahead * long * 0.42, ahead, long * 1.5, 15.0, Color(color, 0.75))
+			_draw_dart(at, ahead, long, 6.0, color)
+			_draw_dart(at, ahead, long * 0.8, 2.8, Palette.color(&"text"))
+			Fx.halo(self, at - ahead * 5.0, 17.0, Color(color.lightened(0.5), 0.95))
+			Fx.beam(self, at - ahead * 5.0, side, 30.0 + 8.0 * sin(beat * 3.0), 2.4, color.lightened(0.7))
 		Rules.Weapon.MINE:
 			var pulse: float = 0.5 + 0.5 * sin(_clock * 6.0) if shot.armed else 1.0
 			# El modelo lo pone `FleetView`; debajo late su luz.
@@ -781,29 +876,74 @@ func _draw_shot(shot: ShotState, at: Vector2) -> void:
 			# Los dibuja `_draw_swarm`: su humo dura más que el disparo.
 			pass
 		Rules.Weapon.PLASMA:
-			_draw_tail(at, ahead, 54.0, 9.0, color)
-			Fx.halo(self, at, 25.0 + 2.0 * sin(beat), Color(color, 0.9))
-			for i: int in 3:
-				var arc: float = beat * (0.7 + 0.25 * i) + i * 2.1
-				draw_arc(at, 9.0 + 2.0 * i, arc, arc + 1.5, 10, color.lightened(0.6), 1.5, true)
-			draw_circle(at, 5.0, color.lightened(0.8))
+			_draw_lance(at, ahead, minf(130.0, flown), beat, color)
 		Rules.Weapon.NEUTRON:
-			# Se distingue de lejos: núcleo blanco, anillos que giran y una estela larga.
-			_draw_tail(at, ahead, 150.0, 13.0, Palette.color(&"rival_e"))
-			_draw_tail(at, ahead, 90.0, 6.0, Palette.color(&"text"))
-			Fx.halo(self, at, 46.0 + 5.0 * sin(beat), Palette.color(&"rival_e", 0.85))
-			for i: int in 2:
-				draw_set_transform(at, beat * 0.35 * (1.0 if i else -1.0) + i, Vector2(1.0, 0.38))
-				draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 32, color.lightened(0.3), 2.0, true)
-			draw_set_transform(Vector2.ZERO)
-			Fx.halo(self, at, 17.0, Palette.color(&"text"))
-			draw_circle(at, 5.5, Palette.color(&"text"))
+			# El fuego lo pone `_place_breakers`; debajo, su resplandor sobre el espacio.
+			Fx.halo(self, at, 150.0 + 14.0 * sin(beat * 2.3), Palette.color(&"alert", 0.5))
+			Fx.beam(self, at - ahead * minf(flown, 300.0) * 0.4, ahead, minf(flown, 300.0) * 1.5, 80.0, Palette.color(&"rival_e", 0.45))
 		Rules.Weapon.PLAGUE:
-			var sick: Color = Palette.color(&"energy")
-			for i: int in 7:
-				var sway: Vector2 = side * sin(beat * 0.6 + i * 1.9) * (3.0 + i) - ahead * i * 7.0
-				Fx.halo(self, at + sway, 13.0 - i, Color(sick, 0.6 - 0.07 * i))
-			draw_circle(at, 3.5, sick.lightened(0.5))
+			_draw_pod(at, ahead, flown, beat)
+
+
+## Rayo que nace en punta, engorda cerca de la cabeza y se apaga atrás.
+func _draw_dart(at: Vector2, ahead: Vector2, length: float, width: float, color: Color) -> void:
+	var side: Vector2 = ahead.orthogonal() * width / 2.0
+	var neck: Vector2 = at - ahead * length * 0.16
+	draw_primitive(PackedVector2Array([at, neck + side, neck - side]), PackedColorArray([color]), PackedVector2Array())
+	draw_primitive(PackedVector2Array([neck + side, neck - side, at - ahead * length]), PackedColorArray([color, color, Color(color, 0.0)]), PackedVector2Array())
+
+
+## Lanza solar: asta de fuego blanco con llamas que se peinan hacia atrás. El halo lleva el color del bando.
+func _draw_lance(at: Vector2, ahead: Vector2, long: float, beat: float, color: Color) -> void:
+	var side: Vector2 = ahead.orthogonal()
+	var gold: Color = Palette.color(&"mineral")
+	var fire: Color = Palette.color(&"rival_e")
+	Fx.beam(self, at - ahead * long * 0.35, ahead, long * 1.7, 34.0, Color(color, 0.55))
+	Fx.beam(self, at - ahead * long * 0.3, ahead, long * 1.4, 20.0, Color(fire, 0.9))
+	# Llamas: bocanadas que nacen en la punta y se deshacen hacia atrás, abriéndose.
+	for i: int in 22:
+		var way: float = fposmod(beat * 0.13 + i * 0.618, 1.0)
+		var sway: float = (3.0 + 10.0 * way) * sin(i * 2.4 + beat * 0.25)
+		var tone: Color = gold.lightened(0.3 * (1.0 - way)).lerp(fire, minf(way * 1.6, 1.0))
+		Fx.puff(self, at - ahead * long * way * 1.05 + side * sway, (9.0 + 9.0 * sin(way * PI)) * minf(long / 60.0, 1.0), i * 1.9 + beat * 0.2, Color(tone, 0.95 * (1.0 - way)))
+	_draw_dart(at + ahead * 8.0, ahead, long, 11.0, gold)
+	_draw_dart(at + ahead * 6.0, ahead, long * 0.8, 5.5, Palette.color(&"text"))
+	Fx.halo(self, at - ahead * 8.0, 26.0 + 3.0 * sin(beat * 2.0), Color(gold.lightened(0.4), 0.95))
+	Fx.beam(self, at - ahead * 8.0, side, 44.0 + 8.0 * sin(beat * 1.7), 2.4, Color(gold.lightened(0.6), 0.7))
+	# Onda de proa.
+	for i: int in 2:
+		draw_arc(at - ahead * (14.0 + 10.0 * i), 22.0 + 7.0 * i, ahead.angle() - 0.75, ahead.angle() + 0.75, 14, Color(color.lightened(0.3), 0.5 - 0.25 * i), 1.6 - 0.5 * i, true)
+
+
+## Cápsula de plaga: gota de gas que bulle, con el germen adentro y esporas que se le escapan.
+func _draw_pod(at: Vector2, ahead: Vector2, flown: float, beat: float) -> void:
+	var side: Vector2 = ahead.orthogonal()
+	var gas: Color = Palette.color(&"gas")
+	var sick: Color = Palette.color(&"energy")
+	for i: int in range(13, -1, -1):
+		var back: float = i * 9.0
+		if back > flown:
+			continue
+		var age: float = i / 13.0
+		var sway: Vector2 = side * sin(beat * 0.35 - i * 0.8) * (2.0 + 9.0 * age)
+		Fx.puff(self, at - ahead * back + sway, 15.0 + 11.0 * age, i * 2.1 + beat * (0.08 if i % 2 else -0.08), Color(gas.darkened(0.45 * age + 0.1 * (i % 3)), 0.9 * (1.0 - age)))
+	Fx.halo(self, at, 34.0 + 3.0 * sin(beat * 0.5), Color(sick, 0.6))
+	# La membrana late y se deforma.
+	var skin: PackedVector2Array = []
+	for i: int in 25:
+		var turn: float = TAU * (i % 24) / 24.0
+		skin.append(at + (Vector2.from_angle(turn) * (11.0 + 1.3 * sin(turn * 3.0 + beat * 0.6) + 0.9 * sin(turn * 5.0 - beat * 0.8))))
+	draw_colored_polygon(skin.slice(0, 24), Color(gas.darkened(0.7), 0.75))
+	for i: int in 7:
+		Fx.puff(self, at + Vector2.from_angle(i * 0.9 + beat * 0.07) * 8.0, 12.0, i * 1.7 - beat * 0.15, Color(gas.darkened(0.12 * (i % 3)), 0.6))
+	draw_polyline(skin, Color(sick.lightened(0.4), 0.55), 1.2, true)
+	for i: int in 5:
+		var germ: Vector2 = at + Vector2.from_angle(i * 2.4 + beat * 0.12) * (6.0 if i else 0.0)
+		Fx.halo(self, germ, 6.0 if i else 11.0, sick.lightened(0.6))
+	for i: int in 8:
+		var life: float = fposmod(beat * 0.05 + i * 0.618, 1.0)
+		var spore: Vector2 = at + Vector2.from_angle(i * 2.4 + beat * 0.03) * (12.0 + 20.0 * life) - ahead * 26.0 * life * life
+		draw_circle(spore, 1.8 * (1.0 - life) + 0.4, Color(sick.lightened(0.3), 1.0 - life))
 
 
 func _track_swarms(dt: float) -> void:

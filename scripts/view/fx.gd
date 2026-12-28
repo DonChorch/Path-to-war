@@ -21,10 +21,12 @@ const STAR: int = -3
 const REMNANT: int = -4
 const BLOOM: int = -5
 const SHATTER: int = -6
+const BREAK: int = -7
 ## Color de cada `Rules.Cat`, también en las marcas del planeta.
 const TINTS: Array[StringName] = [&"mineral", &"city", &"player", &"rival_e", &"energy", &"shield"]
 
 static var _glow: GradientTexture2D
+static var _puff: ImageTexture
 
 var _world: WorldView
 var _rings: Array[Dictionary] = []
@@ -62,6 +64,31 @@ static func glow() -> GradientTexture2D:
 		_glow.gradient.set_color(1, Palette.color(&"text", 0.0))
 		_glow.gradient.add_point(0.35, Palette.color(&"text", 0.35))
 	return _glow
+
+
+## Bocanada de gas: una mancha con volutas. Girada y de varios tamaños, no se repite a la vista.
+static func puff(on: CanvasItem, at: Vector2, radius: float, turn: float, color: Color) -> void:
+	if _puff == null:
+		var churn := FastNoiseLite.new()
+		churn.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+		churn.frequency = 0.014
+		var image := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+		for y: int in 64:
+			for x: int in 64:
+				var far: float = Vector2(x - 31.5, y - 31.5).length() / 31.5
+				var curl: float = churn.get_noise_2d(x, y) * 0.5 + 0.5
+				image.set_pixel(x, y, Palette.color(&"text", smoothstep(1.0, 0.2, far + 0.55 * (1.0 - curl)) * (0.3 + 0.7 * curl)))
+		_puff = ImageTexture.create_from_image(image)
+	on.draw_set_transform(at, turn)
+	on.draw_texture_rect(_puff, Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false, color)
+	on.draw_set_transform(Vector2.ZERO)
+
+
+## Halo estirado a lo largo de `ahead`, para rayos.
+static func beam(on: CanvasItem, at: Vector2, ahead: Vector2, length: float, radius: float, color: Color) -> void:
+	on.draw_set_transform(at, ahead.angle())
+	on.draw_texture_rect(glow(), Rect2(-length / 2.0, -radius, length, radius * 2.0), false, color)
+	on.draw_set_transform(Vector2.ZERO)
 
 
 static func halo(on: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
@@ -193,8 +220,9 @@ func nuke(pos: Vector2, p: PlanetState) -> void:
 	var arm: Vector2 = Rules.delta(p.pos, pos) / WorldView.UNITS / WorldView.disc_radius(p)
 	arm = arm.limit_length(0.75)
 	var spot: Vector2 = Rules.wrap_pos(p.pos + arm * WorldView.disc_radius(p) * WorldView.UNITS)
-	_world.burn(p.id, arm, 1.5)
+	_world.burn(p.id, arm, 2.4)
 	_shock(spot, WorldView.disc_radius(p) * 3.6, 2.2)
+	_rings.append({"pos": spot, "size": WorldView.disc_radius(p), "color": Palette.color(&"rival_e"), "age": 0.0, "weapon": BREAK, "turn": arm.angle() if arm != Vector2.ZERO else randf() * TAU, "rate": 0.42})
 	for i: int in 3:
 		_sparks(spot, 90.0 + 60.0 * i, Palette.color(&"mineral" if i else &"text"))
 	_nukes.append({"planet": p.id, "age": 0.0, "before": p.population, "fallen": p.ruin_t > 0.0 or p.empire == 0})
@@ -282,7 +310,7 @@ func _raze(p: PlanetState) -> void:
 	_shock(p.pos, WorldView.disc_radius(p) * 7.0, 2.8)
 	for i: int in 4:
 		_sparks(p.pos, 130.0 + 40.0 * i, Palette.color([&"text", &"mineral", &"rival_e", &"alert"][i]))
-	pop(p.pos, "ARRASADO", Palette.color(&"alert"), true)
+	pop(p.pos, tr("ARRASADO"), Palette.color(&"alert"), true)
 	razed.emit(p.pos)
 
 
@@ -361,6 +389,41 @@ func _draw_ring(ring: Dictionary, at: Vector2) -> void:
 			shards(self, at, full, turn, turn + TAU, full * 0.22, 18, full * 0.9, ring["age"], color)
 			shards(self, at, full * 0.72, turn, turn + TAU, full * 0.12, 11, full * 0.7, ring["age"], color)
 			return
+		BREAK:
+			# La luz revienta la corteza por las grietas, un anillo de fuego barre el espacio y salen trozos al rojo.
+			var out: float = 1.0 - left * left * left
+			var glare: float = left * left * Settings.shake
+			halo(self, at, full * (5.0 + 2.0 * out), Color(color, 0.6 * glare))
+			for i: int in 9:
+				var way: Vector2 = Vector2.from_angle(turn + TAU * i / 9.0 + 0.35 * sin(i * 5.1))
+				var reach: float = full * (2.2 + 2.6 * absf(sin(i * 3.7))) * (0.5 + 0.5 * out)
+				var wide: float = full * 0.16 * left * (0.8 + 0.2 * sin(float(ring["age"]) * 160.0 + i * 2.0))
+				var root := Color(Palette.color(&"mineral").lightened(0.5), 0.9 * left)
+				draw_primitive(PackedVector2Array([at + way.orthogonal() * wide, at + way.rotated(0.05) * reach, at + way.rotated(-0.05) * reach, at - way.orthogonal() * wide]), PackedColorArray([root, Color(color, 0.0), Color(color, 0.0), root]), PackedVector2Array())
+			draw_set_transform(at, -0.3, Vector2(1.0, 0.3))
+			# Frente blanco y fino, con el fuego deshilachado hacia adentro.
+			for i: int in 72:
+				var ways: Array[Vector2] = [Vector2.from_angle(TAU * i / 72.0), Vector2.from_angle(TAU * (i + 1) / 72.0)]
+				var depth: Array[float] = []
+				for k: int in 2:
+					depth.append(0.68 + 0.14 * sin((i + k) % 72 * TAU / 72.0 * 9.0 + turn) + 0.08 * sin((i + k) % 72 * TAU / 72.0 * 23.0 + 4.0 * out))
+				var rim: float = full * 6.5 * out
+				var lit := Color(color.lerp(Palette.color(&"mineral"), left), minf(1.5 * left * left, 0.8))
+				draw_primitive(PackedVector2Array([ways[0] * rim, ways[1] * rim, ways[1] * rim * depth[1], ways[0] * rim * depth[0]]), PackedColorArray([lit, lit, Color(color, 0.0), Color(color, 0.0)]), PackedVector2Array())
+				draw_primitive(PackedVector2Array([ways[0] * rim * 1.012, ways[1] * rim * 1.012, ways[1] * rim * 0.965, ways[0] * rim * 0.965]), PackedColorArray([Color(Palette.color(&"text"), left * left), Color(Palette.color(&"text"), left * left), Color(lit, 0.0), Color(lit, 0.0)]), PackedVector2Array())
+			draw_set_transform(Vector2.ZERO)
+			for i: int in 26:
+				var luck: float = absf(sin(i * 12.9))
+				var way: Vector2 = Vector2.from_angle(turn + TAU * i / 26.0 + 0.3 * sin(i * 7.7))
+				var spot: Vector2 = at + way * full * (0.8 + 2.6 * luck) * out
+				var big: float = full * (0.03 + 0.06 * absf(sin(i * 4.7))) * (0.4 + 0.6 * left)
+				var tail: Vector2 = way.orthogonal() * big * 0.4
+				draw_primitive(PackedVector2Array([spot + tail, spot - way * full * 0.5 * left, spot - tail]), PackedColorArray([Color(color, 0.7 * left), Color(color, 0.0), Color(color, 0.7 * left)]), PackedVector2Array())
+				var rock: PackedVector2Array = []
+				for k: int in 5:
+					rock.append(spot + Vector2.from_angle(TAU * k / 5.0 + i + 5.0 * out * luck) * big * (0.65 + 0.35 * sin(k * 2.3 + i)))
+				draw_colored_polygon(rock, Color(color.lerp(Palette.color(&"mineral"), left), minf(2.0 * left, 1.0)))
+			return
 		STAR:
 			halo(self, at, full * (0.5 + left), Color(pale, left * left))
 			for i: int in 12:
@@ -389,8 +452,13 @@ func _draw_ring(ring: Dictionary, at: Vector2) -> void:
 				halo(self, at + far, full * (0.5 + 0.06 * (i % 4)), Color(color if i % 2 else Palette.color(&"nebula_hot"), veil))
 			return
 		Rules.Weapon.LASER:
-			halo(self, at, full * 1.6, Color(color, left))
-			_draw_streaks(at, turn, 6, size * 1.6, pale, left)
+			# Destello en cruz y astillas de metal fundido.
+			halo(self, at, full * 2.4, Color(color, left))
+			halo(self, at, full * 1.1, Color(Palette.color(&"text"), left * left))
+			for i: int in 2:
+				beam(self, at, Vector2.from_angle(turn + PI / 2.0 * i), full * (7.0 if i else 4.5) * left, full * 0.22, pale)
+			_draw_streaks(at, turn, 9, size * 2.4, pale, left)
+			draw_arc(at, size * 1.3, 0.0, TAU, 28, Color(color, 0.6 * left * left), 1.5, true)
 			return
 		Rules.Weapon.TORPEDO:
 			# Los misiles pegan uno tras otro alrededor del blanco.
@@ -406,17 +474,41 @@ func _draw_ring(ring: Dictionary, at: Vector2) -> void:
 		Rules.Weapon.MINE:
 			_draw_streaks(at, turn, 16, size * 1.7, pale, left)
 		Rules.Weapon.PLASMA:
-			draw_arc(at, size * 0.6, 0.0, TAU, 48, Color(pale, left), 3.0 * left + 0.5, true)
-			_draw_bolts(at, turn, size * 1.25, pale, left)
+			_draw_flare(at, full, size, turn, left)
+			return
 		Rules.Weapon.PLAGUE:
-			# Nube de esporas que deriva, sin onda.
-			for i: int in 9:
-				var drift: Vector2 = Vector2.from_angle(turn + i * 2.4) * size * (0.35 + 0.08 * i)
-				halo(self, at + drift, full * (0.35 + 0.3 * float(ring["age"])), Color(color, 0.45 * left))
+			# La cápsula revienta: el gas se abre en volutas y las esporas salen más lejos.
+			var gas: Color = Palette.color(&"gas")
+			halo(self, at, full * (0.6 + left), Color(color, 0.7 * left * left * left))
+			for i: int in 14:
+				var drift: Vector2 = Vector2.from_angle(turn + i * 2.4) * size * (0.1 + 0.075 * i)
+				puff(self, at + drift, full * (0.35 + 0.45 * float(ring["age"])), turn + i + float(ring["age"]) * (1.0 if i % 2 else -1.0), Color(gas.darkened(0.15 * (i % 4)), 0.75 * left))
+			for i: int in 22:
+				var spore: Vector2 = Vector2.from_angle(turn + i * 2.4 + 0.5 * sin(i + 6.0 * left)) * size * (0.7 + 0.05 * (i * 7 % 22))
+				draw_circle(at + spore, 0.8 + 1.4 * left, Color(color.lightened(0.4), left))
 			return
 	halo(self, at, size * 1.3 + 6.0, Color(pale, left * left))
 	draw_circle(at, size, Color(color, 0.10 * left))
 	draw_arc(at, size, 0.0, TAU, 48, Color(color.lightened(0.3), 0.9 * left), 1.0 + 4.0 * left, true)
+
+
+## Llamarada solar: corona de lenguas, fuego que se deshilacha y una onda.
+func _draw_flare(at: Vector2, full: float, size: float, turn: float, left: float) -> void:
+	var gold: Color = Palette.color(&"mineral")
+	var fire: Color = Palette.color(&"rival_e")
+	halo(self, at, full * (0.9 + 0.9 * left), Color(fire, left))
+	halo(self, at, full * 0.8 * left, Color(gold.lightened(0.6), left))
+	for i: int in 18:
+		var way: Vector2 = Vector2.from_angle(turn + TAU * i / 18.0 + 0.25 * sin(i * 7.0))
+		var reach: float = size * (0.8 + 0.8 * absf(sin(i * 5.3 + turn)))
+		var bend: Vector2 = way.orthogonal() * reach * 0.18 * sin(i * 3.1 + 3.0 * left)
+		var base: Vector2 = way.orthogonal() * full * 0.09 * left
+		var root: Color = Color(gold, 0.85 * left)
+		draw_primitive(PackedVector2Array([at + base, at + way * reach + bend, at - base]), PackedColorArray([root, Color(fire, 0.0), root]), PackedVector2Array())
+	for i: int in 12:
+		var way: Vector2 = Vector2.from_angle(turn + i * 2.4) * size * (0.25 + 0.06 * i)
+		puff(self, at + way, full * (0.3 + 0.35 * (1.0 - left)), i + left * (1.5 if i % 2 else -1.5), Color(gold.lerp(fire, 1.0 - left), 0.8 * left))
+	draw_arc(at, size * 1.1, 0.0, TAU, 48, Color(gold.lightened(0.3), 0.8 * left * left), 1.0 + 3.0 * left, true)
 
 
 func _draw_streaks(at: Vector2, turn: float, count: int, reach: float, color: Color, left: float) -> void:
@@ -424,16 +516,6 @@ func _draw_streaks(at: Vector2, turn: float, count: int, reach: float, color: Co
 		var way: Vector2 = Vector2.from_angle(turn + TAU * i / count + 0.3 * sin(i * 7.0))
 		var far: float = reach * (0.6 + 0.4 * absf(sin(i * 5.3 + turn)))
 		draw_line(at + way * far * (1.0 - 0.5 * left), at + way * far, Color(color, left), 0.5 + 2.0 * left, true)
-
-
-## Descargas quebradas; cambian de forma pocas veces por segundo.
-func _draw_bolts(at: Vector2, turn: float, reach: float, color: Color, left: float) -> void:
-	for i: int in 6:
-		var way: Vector2 = Vector2.from_angle(turn + TAU * i / 6.0)
-		var bolt: PackedVector2Array = [at]
-		for k: int in range(1, 5):
-			bolt.append(at + way * reach * k / 4.0 + way.orthogonal() * reach * 0.16 * sin(turn * 9.0 + i * 4.1 + k * 2.7))
-		draw_polyline(bolt, Color(color, left), 0.5 + 1.8 * left, true)
 
 
 func _draw_pops() -> void:

@@ -39,7 +39,10 @@ func test_lost_match_is_offered_for_a_while() -> void:
 
 func test_sounds_are_audible_and_not_clipped() -> void:
 	var rate: float = AudioServer.get_mix_rate()
-	for name_: StringName in Sfx.GAIN:
+	var gains: Dictionary = Sfx.GAIN.duplicate()
+	for cue: Array in MenuIntro.CUES:
+		gains[cue[0]] = cue[2]
+	for name_: StringName in gains:
 		var stream: AudioStreamMP3 = Sfx.stream(name_)
 		ok(stream != null and stream.get_length() > 0.3, "%s existe" % name_)
 		var playback: AudioStreamPlayback = stream.instantiate_playback()
@@ -47,7 +50,7 @@ func test_sounds_are_audible_and_not_clipped() -> void:
 		var peak: float = 0.0
 		for frame: Vector2 in playback.mix_audio(1.0, int(minf(stream.get_length(), 5.0) * rate)):
 			peak = maxf(peak, absf(frame.x))
-		ok(peak * Sfx.GAIN[name_] > 0.05 and peak * Sfx.GAIN[name_] <= 1.0, "%s con pico %.2f" % [name_, peak * Sfx.GAIN[name_]])
+		ok(peak * gains[name_] > 0.05 and peak * gains[name_] <= 1.0, "%s con pico %.2f" % [name_, peak * gains[name_]])
 
 
 func test_every_sound_used_exists() -> void:

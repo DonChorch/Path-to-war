@@ -25,6 +25,7 @@ const FILES: Dictionary[int, String] = {
 }
 ## En el orden de `Catalog.RACES`.
 const RACES: Array[String] = ["terran", "krath", "veyl", "dromar", "syndar", "oolu"]
+const KEY_LIGHT: float = 1.7
 const SHADER: Shader = preload("res://shaders/ship_hull.gdshader")
 
 ## Malla, pintura y relieve de cada diseño ya cargado.
@@ -39,6 +40,7 @@ static func build(design: int, accent: Color) -> MeshInstance3D:
 	paint.set_shader_parameter(&"skin", kit[1])
 	paint.set_shader_parameter(&"relief", kit[2])
 	paint.set_shader_parameter(&"accent", accent)
+	paint.set_shader_parameter(&"gas", Palette.color(&"gas"))
 	var node := MeshInstance3D.new()
 	node.mesh = kit[0]
 	node.material_override = paint
@@ -77,12 +79,12 @@ static func _kit(design: int) -> Array:
 	return _made[design]
 
 
-## Luces y ambiente comunes al vuelo y a la vista previa. El sol coincide con el de los planetas.
-static func light(stage: SubViewport) -> void:
+## Luces y ambiente comunes al vuelo y a la vista previa; devuelve la principal. El sol coincide con el de los planetas.
+static func light(stage: SubViewport) -> DirectionalLight3D:
 	var sun := DirectionalLight3D.new()
 	stage.add_child(sun)
 	sun.basis = Basis.looking_at(Vector3(0.55, -0.75, 0.6))
-	sun.light_energy = 1.7
+	sun.light_energy = KEY_LIGHT
 	var rim := DirectionalLight3D.new()
 	stage.add_child(rim)
 	rim.basis = Basis.looking_at(Vector3(-0.8, -0.25, -0.5))
@@ -94,3 +96,4 @@ static func light(stage: SubViewport) -> void:
 	air.environment.ambient_light_color = Palette.color(&"text")
 	air.environment.ambient_light_energy = 0.32
 	stage.add_child(air)
+	return sun

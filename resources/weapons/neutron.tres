@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Rompemundos"
+title = "Planetbreaker"
 power = 32000
 speed = 4608.0
 cooldown = 2.0
