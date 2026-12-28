@@ -30,9 +30,10 @@ func _process(_dt: float) -> bool:
 		3:
 			var menu := current_scene as MainMenu
 			_check(menu._intro != null and not menu._main.visible, "la introducción sale antes que la portada")
+			_check(menu._intro._film.stream == null, "sin empezar, el video no bloquea la actualización")
 			_tap(&"ui_accept")
 		4:
-			_check((current_scene as MainMenu)._intro._started, "la barra espaciadora arranca la introducción")
+			_check((current_scene as MainMenu)._intro._started and MenuIntro.rolling, "la barra espaciadora arranca la introducción")
 			_tap(&"ui_accept")
 		5:
 			_check((current_scene as MainMenu)._intro == null, "otra pulsación salta la introducción")
@@ -73,6 +74,7 @@ func _process(_dt: float) -> bool:
 				# Lo ya dicho queda como se dijo: se apaga solo en unos segundos.
 				game.hud._feed.get_child(0).free()
 			_check(game != null, "se abre la partida")
+			_check(not MenuIntro.rolling, "terminada, deja actualizar")
 			if game == null:
 				return _finish()
 			_check(game.sim.config.seed_value == 7, "respeta la semilla")

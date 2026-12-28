@@ -19,6 +19,9 @@ const CUES: Array[Array] = [
 	[&"intro_fly", 5.7, 0.36], [&"intro_impact", 7.3, 0.42], [&"intro_burn", 7.4, 0.38], [&"intro_burn", 8.3, 0.45], [&"intro_burst", 9.25, 0.95],
 ]
 
+## Con el video cargado, el .exe queda abierto para leerlo y no se puede reemplazar: `Updater` espera.
+static var rolling: bool = false
+
 var _skin: MenuSkin
 var _film: VideoStreamPlayer
 var _title: Control
@@ -40,7 +43,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	clip_contents = true
 	_film = VideoStreamPlayer.new()
-	_film.stream = FILM
 	_film.expand = true
 	_film.mouse_filter = MOUSE_FILTER_IGNORE
 	_film.modulate.a = 0.0
@@ -95,11 +97,18 @@ func _input(event: InputEvent) -> void:
 		return
 	Sfx.tick()
 	_started = true
+	rolling = true
+	_film.stream = FILM
 	_film.play()
 	var tween: Tween = create_tween().set_parallel()
 	tween.tween_property(_film, ^"modulate:a", 1.0, FADE_IN)
 	tween.tween_property(_title, ^"modulate:a", 0.0, FADE_IN)
 	tween.tween_property(_title, ^"position:y", -size.y * 0.25, FADE_IN * 2.0).set_ease(Tween.EASE_IN)
+
+
+func _exit_tree() -> void:
+	_film.stream = null
+	rolling = false
 
 
 ## Deja la portada como queda siempre y se retira.

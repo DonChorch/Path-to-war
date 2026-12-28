@@ -67,7 +67,7 @@ func _ready() -> void:
 func _process(_dt: float) -> void:
 	if updating and _http != null and _http.get_body_size() > 4096:
 		_say(tr("Actualizando a la versión %s: %d %%") % [_version, _http.get_downloaded_bytes() * 100.0 / _http.get_body_size()])
-	if Net.link != null or not get_tree().current_scene is MainMenu:
+	if Net.link != null or MenuIntro.rolling or not get_tree().current_scene is MainMenu:
 		return
 	if _ready_pack == "":
 		if not updating and not searching and Time.get_ticks_msec() - _searched_at > EVERY:

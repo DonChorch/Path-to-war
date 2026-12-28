@@ -1,6 +1,9 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.18.2
+- **Actualización automática:** con la introducción en pantalla, el juego bajaba la versión nueva pero no podía instalarla. Ya puede. Si tienes la 1.18.0 o la 1.18.1, salta la introducción y pulsa el botón de actualizar del menú.
+
 ## 1.18.1
 - **Salas por internet:** si no habías escrito tu nombre de piloto, no se podía crear una sala, entrar ni ver la lista, y el juego culpaba a tu conexión. Ahora entras como «Piloto».
 
