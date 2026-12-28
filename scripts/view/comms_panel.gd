@@ -190,10 +190,22 @@ func _bright(box: Container) -> Label:
 	return node
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and sim != null:
+		for line: Label in _log.get_children():
+			_write(line)
+
+
+func _write(line: Label) -> void:
+	var told: Array = line.get_meta(&"notice")
+	line.text = "%s  %s" % [told[0], Hud.say(sim, Notices.TEXT[told[1]], told[2])]
+
+
 ## Guarda un aviso con su hora. Los de alerta encienden el punto si el panel está cerrado.
-func receive(text: String, kind: StringName) -> void:
+func receive(key: StringName, args: Dictionary, kind: StringName) -> void:
 	var line: Label = _words(_log)
-	line.text = "%s  %s" % [Ui.clock(floorf(sim.time)), text]
+	line.set_meta(&"notice", [Ui.clock(floorf(sim.time)), key, args])
+	_write(line)
 	line.modulate = Palette.color(kind)
 	if _log.get_child_count() > MESSAGES:
 		_log.get_child(0).free()
@@ -210,13 +222,13 @@ func _process(dt: float) -> void:
 func brief() -> String:
 	var quest: int = sim.quests[ship.side]
 	if quest == Rules.NONE:
-		return "Elige tu misión" if choosing() else "Mensajes"
+		return tr("Elige tu misión") if choosing() else tr("Mensajes")
 	var goal: float = Secrets.goal(sim, ship.side, quest)
 	var hold: float = Secrets.hold_time(quest)
 	var state: String = progress_text(sim.quest_now[ship.side], goal)
 	if hold > 0.0 and sim.quest_now[ship.side] >= goal:
-		state = "aguanta %s" % Ui.clock(maxf(hold - sim.quest_hold[ship.side], 0.0))
-	return "%s  %s" % [Secrets.LIST[quest]["title"], state]
+		state = tr("aguanta %s") % Ui.clock(maxf(hold - sim.quest_hold[ship.side], 0.0))
+	return "%s  %s" % [tr(Secrets.LIST[quest]["title"]), state]
 
 
 ## Avance de la misión, de 0 a 1. Reteniendo, el tiempo que ya aguantaste.
@@ -231,7 +243,7 @@ func part() -> float:
 
 ## «5/8» si son pocos; si no, en porcentaje.
 static func progress_text(value: float, goal: float) -> String:
-	return "%d/%d" % [value, goal] if goal < 100.0 else "%d %%" % mini(int(value * 100.0 / goal), 100)
+	return "%d/%d" % [value, goal] if goal < 100.0 else TranslationServer.translate("%d %%") % mini(int(value * 100.0 / goal), 100)
 
 
 ## ¿Falta elegir la misión?
@@ -275,7 +287,7 @@ func _show_choice() -> void:
 	var leads: bool = ship.id == sim.head_of(ship.side)
 	var left: float = maxf(Rules.QUEST_PICK_TIME - sim.time, 0.0)
 	_countdown.value = left
-	_late.text = ("Si no eliges en %s, te toca la primera." if leads else "Elige " + sim.side_title(ship.side) + ". Si no lo hace en %s, les toca la primera.") % Ui.clock(left)
+	_late.text = (tr("Si no eliges en {time}, te toca la primera.") if leads else tr("Elige {who}. Si no lo hace en {time}, les toca la primera.")).format({"who": Hud.faction_name(sim, ship.side), "time": Ui.clock(left)})
 	for i: int in 2:
 		var quest: int = sim.deals[ship.side * 2 + i]
 		var card: Dictionary = _cards[i]
@@ -289,23 +301,23 @@ func _show_choice() -> void:
 func _describe(quest: int) -> String:
 	var goal: int = int(Secrets.goal(sim, ship.side, quest))
 	if quest == Rules.Quest.NEMESIS:
-		return "Destruye %d naves entre %s y %s." % [goal, _marked(0), _marked(1)]
+		return tr("Destruye {0} naves entre {1} y {2}.").format([goal, _marked(0), _marked(1)])
 	if goal == 1 and Secrets.LIST[quest].has("one"):
-		return Secrets.LIST[quest]["one"]
-	return (Secrets.LIST[quest]["text"] as String) % Ui.number(goal)
+		return tr(Secrets.LIST[quest]["one"])
+	return tr(Secrets.LIST[quest]["text"]) % Ui.number(goal)
 
 
 func _advice(quest: int) -> String:
 	if quest == Rules.Quest.NEMESIS:
-		return "Al menos %d de cada uno." % Secrets.mark_minimum(sim)
+		return tr("Al menos %d de cada uno.") % Secrets.mark_minimum(sim)
 	if quest == Rules.Quest.MAGNATE and _teamed():
-		return "Debe tenerlos un solo capitán. Si destruyen su nave, pierde un cuarto."
-	return Secrets.LIST[quest]["tip"]
+		return tr("Debe tenerlos un solo capitán. Si destruyen su nave, pierde un cuarto.")
+	return tr(Secrets.LIST[quest]["tip"])
 
 
 func _marked(i: int) -> String:
 	var id: int = sim.marks[ship.side * 2 + i]
-	return sim.captain_title(id) if id != Rules.NONE else "nadie"
+	return Hud.captain_name(sim, id) if id != Rules.NONE else tr("nadie")
 
 
 func _show_quest(quest: int, value: float, goal: float) -> void:
@@ -316,7 +328,7 @@ func _show_quest(quest: int, value: float, goal: float) -> void:
 	# Reteniendo, el anillo cuenta el tiempo que ya aguantaste.
 	_medal.show_quest(quest, held / hold if holding else value / goal, tint)
 	_title.text = Secrets.LIST[quest]["title"]
-	_progress.text = "Aguanta %s" % Ui.clock(maxf(hold - held, 0.0)) if holding else "%s / %s" % [Ui.number(value), Ui.number(goal)]
+	_progress.text = tr("Aguanta %s") % Ui.clock(maxf(hold - held, 0.0)) if holding else "%s / %s" % [Ui.number(value), Ui.number(goal)]
 	_progress.modulate = Palette.color(&"energy" if holding else &"text")
 	_text.text = _describe(quest)
 	_tip.text = _advice(quest)
@@ -327,7 +339,7 @@ func _show_quest(quest: int, value: float, goal: float) -> void:
 		_show_mark(i, quest == Rules.Quest.NEMESIS)
 	if quest == Rules.Quest.NEMESIS:
 		# Las caras de abajo ya dicen quiénes son.
-		_text.text = "Destruye %d naves entre estos dos rivales." % int(goal)
+		_text.text = tr("Destruye %d naves entre estos dos rivales.") % int(goal)
 
 
 func _show_pips(done: int, goal: int) -> void:
@@ -351,10 +363,10 @@ func _show_mark(i: int, hunted: bool) -> void:
 	var gone: bool = sim.ships[id].eliminated
 	var missing: int = Secrets.mark_minimum(sim) - sim.mark_kills[ship.side * 2 + i]
 	(row["face"] as TextureRect).texture = sim.ships[id].race.portrait
-	(row["name"] as Label).text = sim.captain_title(id)
+	(row["name"] as Label).text = Hud.captain_name(sim, id)
 	(row["name"] as Label).modulate = Palette.captain(id)
 	var count: Label = row["count"]
-	count.text = "fuera" if gone else ("listo" if missing <= 0 else ("falta 1" if missing == 1 else "faltan %d" % missing))
+	count.text = tr("fuera") if gone else (tr("listo", &"mark") if missing <= 0 else tr_n("falta %d", "faltan %d", missing) % missing)
 	count.modulate = Palette.color(&"energy" if gone or missing <= 0 else &"text")
 
 
@@ -362,11 +374,11 @@ func _show_spheres(picking: bool) -> void:
 	var lines: Array[Array] = []
 	for sun: int in sim.suns.size():
 		if sim.spheres[sun] != Rules.NONE:
-			var stage: String = "gana en" if Dyson.built(sim, sun) >= 1.0 else "en obra, gana en"
-			lines.append([sim.spheres[sun], "%s en %s: %s %s · %d %%" % [_builder(sim.spheres[sun]), Dyson.NAMES[sun], stage, Ui.clock(maxf(Dyson.left(sim, sun), 0.0)), ceili(sim.sphere_hp[sun] * 100.0 / Dyson.toughness(sim))]])
+			var stage: String = tr("{0} en {1}: gana en {2} · {3} %") if Dyson.built(sim, sun) >= 1.0 else tr("{0} en {1}: en obra, gana en {2} · {3} %")
+			lines.append([sim.spheres[sun], stage.format([_builder(sim.spheres[sun]), Dyson.NAMES[sun], Ui.clock(maxf(Dyson.left(sim, sun), 0.0)), ceili(sim.sphere_hp[sun] * 100.0 / Dyson.toughness(sim))])])
 	for boat: ShipState in Dyson.voyages(sim):
 		if lines.size() < _spheres.size():
-			lines.append([boat.side, "%s viaja a %s: llega en %s" % [_builder(boat.side), Dyson.NAMES[boat.goal], Ui.clock(Dyson.arrival(sim, boat))]])
+			lines.append([boat.side, tr("{0} viaja a {1}: llega en {2}").format([_builder(boat.side), Dyson.NAMES[boat.goal], Ui.clock(Dyson.arrival(sim, boat))])])
 	_sphere_head.visible = not picking and not lines.is_empty()
 	for i: int in _spheres.size():
 		_spheres[i].visible = not picking and i < lines.size()
@@ -376,7 +388,7 @@ func _show_spheres(picking: bool) -> void:
 
 
 func _builder(side: int) -> String:
-	return "Tu esfera" if side == ship.side else sim.side_title(side)
+	return tr("Tu esfera") if side == ship.side else Hud.faction_name(sim, side)
 
 
 ## Abre con el foco en el primer botón, o cierra.

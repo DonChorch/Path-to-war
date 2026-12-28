@@ -2,14 +2,16 @@ config_version=5
 
 [application]
 
-config/name="Path to War"
-config/version="1.16.0"
+config/name="Planetbreakers"
+config/version="1.17.0"
 config/icon="res://resources/brand/icon.svg"
 config/windows_native_icon="res://resources/brand/icon.ico"
 config/description="Conquista la galaxia o arruínala."
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/show_image=false
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/Path to War"
 
 [debug]
 
@@ -26,6 +28,11 @@ window/stretch/aspect="expand"
 [gui]
 
 theme/custom="res://resources/theme/main_theme.tres"
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://resources/i18n/en.po")
+locale/fallback="es"
 
 [rendering]
 

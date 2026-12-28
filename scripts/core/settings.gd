@@ -2,8 +2,10 @@ class_name Settings
 extends RefCounted
 ## Preferencias del jugador, guardadas en `user://settings.cfg`.
 
-const PATH: String = "user://settings.cfg"
+const LANGUAGES: PackedStringArray = ["es", "en"]
 
+## Las pruebas lo cambian para no tocar los ajustes de quien juega.
+static var place: String = "user://settings.cfg"
 static var classic_controls: bool = false
 static var volume: float = 0.7
 static var music: float = 0.6
@@ -12,7 +14,9 @@ static var fullscreen: bool = false
 static var pause_in_orbit: bool = false
 ## Vida, escudo e impulso junto a la nave.
 static var ship_gauge: bool = true
-static var player_name: String = "Piloto"
+static var player_name: String = ""
+## «es» o «en»; vacío, el del sistema.
+static var language: String = ""
 static var last_invite: String = ""
 static var race: int = 0
 ## Ajuste del combate (`Balance`), solo para desarrollo.
@@ -30,9 +34,9 @@ const REJOIN_TIME: float = 10800.0
 static var _loaded: bool = false
 
 
-static func load_file(path: String = PATH) -> void:
+static func load_file(path: String = place) -> void:
 	var file := ConfigFile.new()
-	_loaded = _loaded or path == PATH
+	_loaded = _loaded or path == place
 	if file.load(path) != OK:
 		return
 	classic_controls = _read(file, "classic_controls", classic_controls)
@@ -42,7 +46,12 @@ static func load_file(path: String = PATH) -> void:
 	fullscreen = _read(file, "fullscreen", fullscreen)
 	pause_in_orbit = _read(file, "pause_in_orbit", pause_in_orbit)
 	player_name = _read(file, "player_name", player_name)
+	# El nombre de fábrica de las versiones anteriores: ahora sale en el idioma de cada uno.
+	if player_name == "Piloto":
+		player_name = ""
 	last_invite = _read(file, "last_invite", last_invite)
+	var chosen: String = _read(file, "language", language)
+	language = chosen if chosen in LANGUAGES else ""
 	race = clampi(_read(file, "race", race), 0, Catalog.RACES.size() - 1)
 	token = _read(file, "token", token)
 	rejoin = _read(file, "rejoin", rejoin)
@@ -53,7 +62,7 @@ static func load_file(path: String = PATH) -> void:
 	tips_seen = _read(file, "tips_seen", tips_seen)
 
 
-static func save_file(path: String = PATH) -> void:
+static func save_file(path: String = place) -> void:
 	var file := ConfigFile.new()
 	file.set_value("game", "classic_controls", classic_controls)
 	file.set_value("game", "volume", volume)
@@ -63,6 +72,7 @@ static func save_file(path: String = PATH) -> void:
 	file.set_value("game", "pause_in_orbit", pause_in_orbit)
 	file.set_value("game", "player_name", player_name)
 	file.set_value("game", "last_invite", last_invite)
+	file.set_value("game", "language", language)
 	file.set_value("game", "race", race)
 	file.set_value("game", "token", token)
 	file.set_value("game", "rejoin", rejoin)
@@ -94,8 +104,17 @@ static func ensure_token() -> void:
 		save_file()
 
 
-## Aplica pantalla y volúmenes. La música tiene su propio canal, dentro del general.
+## El idioma elegido o, sin elegir, español en un sistema en español e inglés en los demás.
+static func tongue() -> String:
+	if language != "":
+		return language
+	return "es" if OS.get_locale_language() == "es" else "en"
+
+
+## Aplica idioma, pantalla y volúmenes. La música tiene su propio canal, dentro del general.
 static func apply() -> void:
+	if TranslationServer.get_locale() != tongue():
+		TranslationServer.set_locale(tongue())
 	AudioServer.set_bus_volume_linear(0, volume)
 	if AudioServer.get_bus_index(&"Music") < 0:
 		AudioServer.add_bus()

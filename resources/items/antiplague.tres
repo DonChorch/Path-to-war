@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Rayo antiplaga"
+title = "Luz de clemencia"
 help = "Tecla V. Durante 8 segundos cura la plaga de los planetas
 de tu sector y la de tu nave. Curar te gana afinidad.
 Se gasta uno por uso."

@@ -16,7 +16,7 @@ const TRAITS: Array[Dictionary] = [
 	{"title": "Mercader", "fight": 2000, "hunt": 0.0, "bomb": 0.0, "invest": 0.4, "colony": 900, "rest": 2.5, "routes": 5, "fleet": 0.1, "mood": 25.0},
 	{"title": "Colono", "fight": 500, "hunt": 0.05, "bomb": 0.12, "invest": 0.2, "colony": 200, "rest": 2.0, "routes": 3, "fleet": 0.25, "mood": 0.0},
 ]
-## Prioridad de inversión del original.
+## Prioridad de inversión de la base.
 const INVEST_ORDER: PackedInt32Array = [Rules.Cat.PORT, Rules.Cat.DEFENSE, Rules.Cat.EDUCATION, Rules.Cat.MANUFACTURING, Rules.Cat.MINING, Rules.Cat.FARMING]
 ## Equipo que compra, por orden, y hasta cuánto.
 const SHOPPING: Array[Vector2i] = [
@@ -450,7 +450,7 @@ func _fight(sim: GameSim, dt: float) -> void:
 	ship.boost = ship.boost_t > ship.max_boost() * (BOOST_KEEP if ship.burning else BOOST_START) and Rules.delta(ship.pos, prey.pos).length() > Rules.SECTOR
 	if Rules.sector(prey.pos) != Rules.sector(ship.pos) or Rules.delta(ship.pos, prey.pos).length() > Rules.AIM_RANGE:
 		return
-	# Ritmos del original por segundo: láser 6, torpedo 3 y mina 1 de cada 64 pasos.
+	# Ritmos de la base por segundo: láser 6, torpedo 3 y mina 1 de cada 64 pasos.
 	var roll: float = sim.rng.randf() / dt
 	if roll < 1.1:
 		_shoot_at(sim, prey, Rules.Weapon.LASER)

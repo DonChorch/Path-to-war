@@ -1,4 +1,4 @@
-# Colaborar en Path to War
+# Colaborar en Planetbreakers
 
 ## Preparar el equipo
 1. Windows, Git y [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) (versión estándar, sin .NET).
@@ -21,7 +21,7 @@ No hacen falta claves. Sin `eos_claves.cfg` solo deja de funcionar «Crear parti
 - Pídele que lea `docs/PROJECT_STATE.md` y la sección de `docs/RULEBOOK.md` que toque.
 - Quien abre el pedido de cambios responde por el código, lo haya escrito una persona o una IA. Léelo antes de pedir revisión.
 - La IA no gasta dinero ni créditos (sonidos, imágenes, API de pago) sin permiso del dueño del proyecto.
-- Nada de material del juego de 1994: ni archivos, ni sonidos, ni textos, ni código desensamblado.
+- Nada de material de otros juegos: ni archivos, ni sonidos, ni textos, ni código desensamblado.
 
 ## Ramas
 | Rama | Para qué | Quién escribe |

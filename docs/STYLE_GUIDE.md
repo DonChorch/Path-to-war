@@ -30,7 +30,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Margen exterior 16 px, separación 8 px, radio 6 px en paneles y 4 px en controles.
 - HUD: arriba al centro, la hora, las caras de los capitanes y Diplomacia (Q); arriba a la derecha, la misión secreta (T) con nombre, avance y barra. El dinero va al pie de los cuartos de círculo, y cada cobro o gasto al lado durante 3,5 s. Abajo a la izquierda, cuartos de círculo: la vida (`energy`) envuelta por el escudo (`shield` transparente, un tramo por capa, cinco) y, por dentro, la carga (`charge`), sin números; cada uno se vacía hacia su ícono. El dorado queda solo para el dinero y el mineral. El cartel del dinero lista los ingresos por minuto, cada uno con su ícono. En el hueco, velocidad, reservas, colonos y mineral. Abajo al centro, armas 1–6 y aparatos. Radar abajo a la derecha, con los avisos encima.
 - En peligro (enemigo cerca, golpe o vida bajo 35 %): arco de vida y escudo junto a la nave, flecha con emblema hacia cada enemigo fuera de la vista y, con poca vida, bordes en `alert`. Los avisos urgentes van arriba al centro.
-- Un ícono, un sentido: corazón en contorno, vida de la nave; batería, carga; virus tachado, cura de la plaga; antena, guía planetaria. El que tiene recompensa va enmarcado en `mineral` con la cifra debajo.
+- Un ícono, un sentido: corazón en contorno, vida de la nave; batería, carga; virus tachado, cura de la plaga; antena, Carta de lealtades. El que tiene recompensa va enmarcado en `mineral` con la cifra debajo.
 - El panel orbital va a la izquierda, mide 324 px de ancho y lo que pida la pestaña abierta, hasta 380 px, para no tapar los recursos. La tienda tiene tres filas de íconos (`OrbitPanel.SHELVES`: armamento, mejoras de nave y utilitarios); la compra del elegido se abre bajo su fila, con una punta que lo señala. Cada mejora muestra una casilla por nivel, dorada al máximo; el nivel, lo que da y el siguiente cambio van en la ayuda. Cada una tiene su color (`Fx.TINTS`), el mismo en el destello y en su marca sobre el planeta.
 - Íconos: `resources/icons/*.svg`, trazo blanco de 1,9 en cuadrícula de 24, con el color puesto por `Palette`. Un ítem, arma o categoría usa el ícono de su mismo nombre. Se importan con mipmaps.
 - Primero ícono y número; la explicación va al pasar el ratón. Las órdenes conservan una o dos palabras.
@@ -40,11 +40,11 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 ## Movimiento y efectos
 - Entrada de paneles ≤ 180 ms. Nada parpadea a más de 3 Hz.
 - Sacudida de cámara y destellos de pantalla regulables juntos de 0 a 100 %. Un destello no se repite hasta apagarse: como mucho dos por segundo.
-- Bomba nuclear en un planeta, en dos actos: impacto (`shock.gdshader` + quemadura en `planet.gdshader`) y, a los 0,45 s, la onda que lo consume si quedó arrasado. Pérdida: «−N» con el ícono de colonos en `mineral`. Fuego en `rival_e`, `mineral` y `text`.
+- Rompemundos en un planeta, en dos actos: impacto (`shock.gdshader` + quemadura en `planet.gdshader`) y, a los 0,45 s, la onda que lo consume si quedó arrasado. Pérdida: «−N» con el ícono de colonos en `mineral`. Fuego en `rival_e`, `mineral` y `text`.
 - Explosión de nodriza o crucero: supernova del color de su capitán (`Fx.nova`). El resto, estallido de metralla.
 - Escombros: el mismo casco cortado en 4 por `ship_hull.gdshader`, quemado y con bordes al rojo. Duran 45 s, hasta 48 pedazos; solo se ven, no chocan.
 - Escudo de nave: burbuja casi redonda (`shield.gdshader`), un contorno por capa; el de afuera se apaga al gastarse. Ondas desde el lado del impacto. Al perder una capa, su contorno salta en pedazos (`Fx.shatter`), igual que su tramo en los recursos (`Fx.shards`).
-- Cada arma se reconoce por su forma, no solo por el color: láser, raya; misiles, enjambre de doce que serpentea con humo (`WorldView._draw_swarm`); mina, púas; plasma, orbe con descargas; neutrones, núcleo con anillos; plaga, nube.
+- Cada arma se reconoce por su forma, no solo por el color: láser, raya; misiles, enjambre de doce que serpentea con humo (`WorldView._draw_swarm`); mina, púas; Lanza solar, orbe con descargas; Rompemundos, núcleo con anillos; plaga, nube.
 - Cursor: una mira por arma (`resources/cursors/*.svg`, trazo blanco con borde negro, cuadrícula de 48, centro libre) teñida por `Reticle` con el color de sus explosiones. Se cierra 0,18 s al disparar, va en `alert` sin munición y en `text_dim` si no se puede disparar. Sobre paneles y con el control clásico, flecha del sistema.
 - Resplandor por halos aditivos suaves, no por posproceso.
 - Fondo: un `ColorRect` con `shaders/space_parallax.gdshader`, cuatro capas de estrellas y una nebulosa en cuatro profundidades (gas lejano, filamentos, polvo que tapa, jirones cercanos). El gas sale de `resources/nebula.png`, que crea `scripts/make_nebula.py` sin costo. Siempre más oscuro que naves y planetas.
@@ -59,7 +59,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Flotas: `ShipForge.CRUISER + raza` (vez y media la eslora de la nodriza) y `ShipForge.ESCORT + raza` (la mitad); los dos repiten dos o tres rasgos de ella.
 - Estaciones orbitales: `ShipForge.STATION`, tres niveles por raza; cada nivel conserva el anterior y suma estructura. Radio 18, 28 y 42 px. Giran, y los cargueros atracados con ellas. Van abajo a un costado del planeta, bajo las naves, con el color de su facción.
 - Nave frenada por una mina: tres arcos `alert` con púas que se cierran sobre ella, llama corta y aviso en pantalla.
-- Minas ajenas armadas: solo se ve `cloak.gdshader`, que curva el espacio de detrás. Dentro del detector (círculo punteado `energy`) se dibujan como las propias.
+- Minas ajenas armadas: solo se ve `cloak.gdshader`, que curva el espacio de detrás. Dentro del alcance del Rompevelos (círculo punteado `energy`) se dibujan como las propias.
 - Radar: `influence.gdshader` pinta la zona de cada facción según los planetas **explorados**; crece al ganarlos y con su desarrollo. Con el cursor o el foco en un ataque o una ruta del panel, el radar se oscurece y marca lo señalado: línea de puntos y mira en el destino, `alert` para atacar y `energy` para comerciar. Cada ruta propia es una línea fija entre sus dos planetas, y el carguero un cuadrado que la recorre; si lo atacan, la línea parpadea en `alert` 4 s, dos veces por segundo.
 - Tipos de mundo: mar, hielo, lava, tono y saturación salen de cada `resources/worlds/*.tres`.
 - Flotas, imagen de cada una en `resources/fleets/*.webp` (`RaceDef.fleet_art`; hoy ninguna pantalla la usa), con marcas marfil para no confundirse con un color de facción.
@@ -76,8 +76,62 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Emblemas: rombo, triángulo, cuadrado, hexágono, pentágono y triángulo invertido.
 - Colores nuevos: `rival_d`, `rival_e`, `city`, `hull`, `hull_dark`.
 
+## Voz e idiomas
+El español es el origen y vive en el código; el inglés, en `resources/i18n/en.po`. El inglés se **escribe**, no se traduce: misma información y mismos números, otra frase.
+
+**Agregar un texto:** escribirlo en español. Si es fijo en un botón, etiqueta o ayuda, Godot lo traduce solo. Si lleva datos o se dibuja, `tr("Sol %s") % nombre`; con más de un dato, `tr("{0} de {1}").format([a, b])`, porque el orden cambia. Cantidades con `tr_n`. Nunca pegar pedazos de frase. En `scripts/sim/`, un aviso nuevo es una clave en `Notices`. Después, sumar la entrada en `en.po`: `test_language.gd` falla si falta, si sobra o si cambian los datos.
+
+**Dónde va la épica:** relato, tutoriales, razas, avisos grandes y finales. Botones, costos, teclas, peligros y errores van cortos y exactos.
+
+**Cómo suena:** frases cortas, verbos fuertes, una imagen concreta. Amenaza, orgullo y pérdida; humor seco. Evitar listas de tres por ritmo, «not just X, but Y», rayas largas, signos de exclamación salvo peligro o triunfo, y muletillas («embark», «delve», «unleash», «tapestry»).
+
+| Quién habla | Cómo |
+|---|---|
+| Vega, Flight Control | Guía al jugador («captain»). Voz calma en el oído: seca, cercana, le pesan las muertes. Usa contracciones. |
+| Avisos de la partida | Parte de guerra: presente, sin adornos. |
+| Interfaz | Neutra y breve, sin contracciones. |
+| Terrans | Nostalgia y oficio: buscan un hogar. |
+| Krath | Enjambre: uno muere, el resto sigue. |
+| Veyl | Luz y silencio. |
+| Dromar | Peso y orgullo: cavan, no se arrodillan. |
+| Oolu | Paciencia: esperaron a que pasaran todas las guerras. |
+| Syndar | Fría constancia de máquina. |
+
+**Glosario** (un término por concepto)
+
+| Español | Inglés | Español | Inglés |
+|---|---|---|---|
+| capitán | captain | planeta indeciso | unaligned planet |
+| facción | faction | potencia neutral | neutral power |
+| nave nodriza | flagship | afinidad, afín | loyalty, loyal to you |
+| crucero, escolta | cruiser, escort | confianza | trust |
+| carguero | freighter | misión secreta | Secret Order |
+| nave constructora | construction ship | niebla de batalla | Fog of War |
+| mineral, bodega | ore, hold | Esfera de Dyson | Dyson Sphere |
+| colonos | colonists | plaga | the Blight |
+| vida, carga | hull, charge | arrasado | razed |
+| impulso | afterburner | tienda | Market |
+
+**Ítems.** Nombres propios: no volver a los genéricos ni usar los de otros juegos.
+
+| Español | Inglés | Español | Inglés |
+|---|---|---|---|
+| Láser | Laser | Velo espectral | Ghost Veil |
+| Misiles | Hornet Salvo | Rompevelos | Veilpiercer |
+| Mina acechante | Lurker Mine | Carta de lealtades | Allegiance Chart |
+| Lanza solar | Sunlance | Luz de clemencia | Mercylight |
+| Rompemundos | Worldbreaker | Nave de reserva | Reserve Ship |
+| Semilla de plaga | Blight Canister | Motor de grieta | Rift Drive |
+| Campo Banshee | Banshee Field | Bodega extra | Cargo Bay |
+| Capa de escudo | Shield Layer | Motor Helión | Helion Engine |
+| Blindaje | Hull Plating | Tanque de impulso | Afterburner Tank |
+| Condensadores | Capacitor Bank | | |
+
+**Mejoras:** Mines, Academies, Drydocks, Foundries, Farmlands, Ramparts.
+**Misiones secretas:** Dominion, Headhunter, Tycoon, Nemesis, Empire, Admiral, Ore Baron, Lord of the Lanes, Scourge.
+
 ## Marca
 - Emblema: una nave terrana parte un planeta de placas hexagonales, como las del escudo; una mitad queda entera y la otra se deshace («conquista o arruina»). Vectores propios en `resources/brand/`.
-- Isologotipo: el emblema va centrado arriba y el nombre completo lo pisa apenas; nunca reemplaza a la «O». Letras macizas de esquinas cortadas, en dos tonos de acero. Para usar el emblema solo está el icono, una placa de esquinas cortadas.
+- Isologotipo: el emblema va centrado arriba, el nombre, en un solo renglón, lo pisa apenas. Un corte paralelo a la nave parte la «T» y «BREAKERS» queda un escalón más abajo. Letras macizas de esquinas cortadas, en dos tonos de acero. Para usar el emblema solo está el icono, una placa de esquinas cortadas.
 - `logo.svg` para el menú, `icon.svg` para la ventana, `icon.ico` (16 a 256 px; hasta 32, un dibujo simplificado) para el `.exe`, `docs/logo.png` para compartir.
 - Lema: «Conquista la galaxia o arruínala».

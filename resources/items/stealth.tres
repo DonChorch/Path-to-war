@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Sigilo"
+title = "Velo espectral"
 help = "Tecla C. Te vuelve invisible para naves y planetas.
 Mientras dura gasta carga y no tienes escudos ni armas."
 price = 53000

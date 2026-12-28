@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Módulo de vida"
+title = "Blindaje"
 help = "Suma 1.000 de vida, la recupera más rápido
 y sube un punto la velocidad de crucero."
 price = 37500

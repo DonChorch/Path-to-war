@@ -29,7 +29,7 @@ func test_settings_survive_and_reject_garbage() -> void:
 
 
 func test_lost_match_is_offered_for_a_while() -> void:
-	Settings.remember_match("PATHTOWAR:algo")
+	Settings.remember_match("PLANETBREAKERS:algo")
 	ok(Settings.can_rejoin(), "recién cortada")
 	Settings.rejoin_at -= Settings.REJOIN_TIME + 1.0
 	ok(not Settings.can_rejoin(), "vieja: ya no")

@@ -67,7 +67,7 @@ Sin límite de tiempo usa los valores de 40 min. En una de 40, la flota tiene qu
 | Precio, mapa mediano | 800.000 | 1.200.000 |
 | Precio, mapa grande | 800.000 | 2.000.000 |
 
-Ningún golpe le quita más de 8.000. Con 240.000, una nave sola con plasma tarda 54 s o más, y hacen falta 30 bombas de neutrones.
+Ningún golpe le quita más de 8.000. Con 240.000, una nave sola con la Lanza solar tarda 54 s o más, y hacen falta 30 Rompemundos.
 
 ## 3. Panel de la misión secreta
 - Botón en el HUD junto a Diplomacia, tecla **T**, con el ícono de la misión, el progreso («5/8») y un punto `alert` si hay mensajes nuevos.

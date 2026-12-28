@@ -13,7 +13,7 @@ func _run(ship: ShipState, seconds: float) -> void:
 		ship.fly(1.0 / 60.0)
 
 
-func test_cruise_speed_matches_original() -> void:
+func test_cruise_speed_matches_base() -> void:
 	var ship: ShipState = _ship()
 	ship.thrust = Vector2.RIGHT * 5.0
 	_run(ship, 2.0)

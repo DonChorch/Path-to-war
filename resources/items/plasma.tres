@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Misil de plasma"
+title = "Lanza solar"
 help = "Tecla 4. Cuatro veces la potencia de una salva de misiles.
 Para naves con escudos y para bombardear planetas."
 price = 1000

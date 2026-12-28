@@ -34,6 +34,9 @@ func _begin() -> void:
 	# Sin tocar los ajustes guardados de quien prueba.
 	Settings.token = "ficha-de-prueba-" + _role.left(4)
 	Settings.player_name = _role
+	# Uno lee en inglés: con el mismo anfitrión, cada persona en su idioma.
+	Settings.language = "en" if _role == "lag" else "es"
+	Settings.apply()
 	Settings.volume = 0.0
 	if _role == "fake":
 		Net.join_time = 5.0
@@ -59,7 +62,7 @@ func _invite_for(role: String) -> String:
 		parts[1] = "0".repeat(32)
 	elif role == "fake":
 		var crypto := Crypto.new()
-		parts[2] = crypto.generate_self_signed_certificate(crypto.generate_rsa(2048), "CN=pathtowar,O=Path to War,C=AR").save_to_string().get_slice("-----END", 0) + "-----END CERTIFICATE-----\n"
+		parts[2] = crypto.generate_self_signed_certificate(crypto.generate_rsa(2048), "CN=%s,O=Sala,C=AR" % Net.HOST_NAME).save_to_string().get_slice("-----END", 0) + "-----END CERTIFICATE-----\n"
 	return Net.INVITE + Marshalls.utf8_to_base64(JSON.stringify(parts))
 
 

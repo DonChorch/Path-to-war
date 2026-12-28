@@ -56,13 +56,13 @@ static func any() -> bool:
 func _refresh() -> void:
 	for i: int in SaveGame.SLOTS:
 		var path: String = SaveGame.path_of(i)
-		var text: String = "vacío"
+		var text: String = tr("vacío")
 		var saved: GameSim = SaveGame.read(path)
 		if saved != null:
 			var ship: ShipState = saved.ships[saved.me]
-			text = "%s, %s, minuto %s  ·  %s" % [ship.race.title, Hud.planets_text(saved.count_planets(ship.side)), Ui.clock(saved.time), _date(path)]
+			text = tr("{0}, {1}, minuto {2}  ·  {3}").format([tr(ship.race.title), Hud.planets_text(saved.count_planets(ship.side)), Ui.clock(saved.time), _date(path)])
 		elif FileAccess.file_exists(path):
-			text = "dañada o de otra versión del juego"
+			text = tr("dañada o de otra versión del juego")
 		_slots[i].text = "%d.  %s" % [i + 1, text]
 		_slots[i].disabled = sim == null and saved == null
 
@@ -70,7 +70,7 @@ func _refresh() -> void:
 static func _date(path: String) -> String:
 	var zone: int = Time.get_time_zone_from_system()["bias"] * 60
 	var at: Dictionary = Time.get_datetime_dict_from_unix_time(FileAccess.get_modified_time(path) + zone)
-	return "%02d/%02d %02d:%02d" % [at["day"], at["month"], at["hour"], at["minute"]]
+	return TranslationServer.translate("{day}/{month} {hour}:{minute}").format({"day": "%02d" % at["day"], "month": "%02d" % at["month"], "hour": "%02d" % at["hour"], "minute": "%02d" % at["minute"]})
 
 
 func _on_pressed(slot: int) -> void:
@@ -81,4 +81,4 @@ func _on_pressed(slot: int) -> void:
 		return
 	var error: Error = SaveGame.save(sim, SaveGame.path_of(slot))
 	_refresh()
-	_note.text = "Partida guardada en el lugar %d." % (slot + 1) if error == OK else "No se pudo guardar: %s" % error_string(error)
+	_note.text = tr("Partida guardada en el lugar %d.") % (slot + 1) if error == OK else tr("No se pudo guardar: %s") % error_string(error)

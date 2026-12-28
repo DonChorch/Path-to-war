@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Módulo de bodega"
+title = "Bodega extra"
 help = "Suma 1.000 t de bodega: más mineral para vender en cada viaje."
 price = 22350
 max_carry = 5

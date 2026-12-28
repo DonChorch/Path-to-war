@@ -33,7 +33,7 @@ func _ready() -> void:
 		var more: Button = Ui.button("+", _move.bind(quest, 1))
 		for button: Button in [less, more]:
 			button.custom_minimum_size.x = 40.0
-			button.tooltip_text = "%s: %s" % [Secrets.LIST[quest]["title"], "pedir menos" if button == less else "pedir más"]
+			button.tooltip_text = (tr("%s: pedir menos") if button == less else tr("%s: pedir más")) % tr(Secrets.LIST[quest]["title"])
 		row.add_child(less)
 		row.add_child(value)
 		row.add_child(more)
@@ -51,7 +51,7 @@ func _ready() -> void:
 
 ## Texto del botón que abre el panel.
 static func title(goals: PackedInt32Array) -> String:
-	return "Metas de las misiones: %s" % ("recomendadas" if goals.count(0) == goals.size() else "ajustadas")
+	return TranslationServer.translate("Metas de las misiones: recomendadas" if goals.count(0) == goals.size() else "Metas de las misiones: ajustadas")
 
 
 ## `from`: quien recupera el foco al cerrar.
@@ -72,17 +72,17 @@ func show_config(config: MatchConfig) -> void:
 	_config = config
 	if not visible:
 		return
-	_note.text = "Dependen de los jugadores, el mapa y la duración. Cada bando recibe dos misiones y elige una."
+	_note.text = tr("Dependen de los jugadores, el mapa y la duración. Cada bando recibe dos misiones y elige una.")
 	if config.alliance:
-		_note.text += " En equipo se multiplican por sus capitanes, salvo Dominio y Magnate."
+		_note.text += " " + tr("En equipo se multiplican por sus capitanes, salvo Dominio y Magnate.")
 	for quest: int in _rows.size():
 		var row: Dictionary = _rows[quest]
 		var limit: Vector3i = Secrets.bounds(config, quest)
-		var unit: String = " %" if quest == Rules.Quest.DOMINION else ""
-		(row["row"] as Control).tooltip_text = (Secrets.LIST[quest]["text"] as String) % (Ui.number(Secrets.amount(config, quest)) + (" % de los" if unit != "" else ""))
+		var unit: String = tr(" %") if quest == Rules.Quest.DOMINION else ""
+		(row["row"] as Control).tooltip_text = (tr("Ten el %s %% de los planetas habitados durante 3 minutos seguidos.") if unit != "" else tr(Secrets.LIST[quest]["text"])) % Ui.number(Secrets.amount(config, quest))
 		(row["value"] as Label).text = Ui.number(Secrets.amount(config, quest)) + unit
 		(row["value"] as Label).modulate = Palette.color(&"mineral" if config.goals[quest] != 0 else &"text")
-		(row["limits"] as Label).text = "de %s a %s%s" % [Ui.number(limit.x), Ui.number(limit.z), unit]
+		(row["limits"] as Label).text = tr("de {0} a {1}").format([Ui.number(limit.x), Ui.number(limit.z)]) + unit
 		if quest == Rules.Quest.NEMESIS and config.rivals < 2:
 			(row["limits"] as Label).text = "con 2 rivales o más"
 		(row["less"] as Button).disabled = not _change.is_valid() or _next(quest, -1) == config.goals[quest]

@@ -1,14 +1,14 @@
-# Path to War
-Remake en Godot 4.7 (GDScript tipado) de un clásico de 1994: conquista espacial en tiempo real contra hasta cinco facciones rivales, solo o en red.
-Toma las **reglas** del original y tiene código, arte y sonido propios.
-La referencia de solo lectura es `../` y solo existe en el equipo del autor.
+# Planetbreakers
+Juego en Godot 4.7 (GDScript tipado): conquista espacial en tiempo real contra hasta cinco facciones rivales, solo o en red.
+Código, arte y sonido propios.
+La carpeta `../` es de solo lectura y solo existe en el equipo del autor.
 Flujo de ramas, pedidos de cambios y publicación: `CONTRIBUTING.md`.
 
 ## Reglas duras
 - `../` es de solo lectura: no modificar, mover, renombrar ni crear archivos ahí.
 - No ejecutar los binarios antiguos sin confirmación explícita de un entorno aislado.
 - No analizar ni tocar registro, activación, licencias ni límites shareware.
-- No copiar sprites, sonidos, música, textos ni código desensamblado del original.
+- No copiar sprites, sonidos, música, textos ni código desensamblado de otros juegos.
 - El repositorio es público: ni claves, ni datos personales, ni direcciones de red en archivos o mensajes de commit.
 - Subir `Net.VERSION` si cambia un mensaje, `MatchConfig` o una regla de la partida en red.
 - Todo cambio que note el jugador sube `config/version` en `project.godot` y se anota en `docs/NOVEDADES.md`, antes de repartir un zip o subir a `desarrollo`: función nueva, segundo número; arreglo, tercero.
@@ -22,7 +22,7 @@ Godot no está en el PATH. Por defecto se usa `C:\Tools\godot\Godot_v4.7.2-stabl
 $g = 'C:\Tools\godot\Godot_v4.7.2-stable_win64_console.exe'
 & $g --headless --path . --import               # importar (tras crear un class_name)
 & $g --path .                                   # jugar
-powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1          # suite + humo + red (7 procesos)
+powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1          # suite + humo en los dos idiomas + red (7 procesos)
 powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1 -Stress  # suma el estrés
 & $g --headless --path . --fixed-fps 60 --quit-after 600                # humo de la escena principal
 ```
@@ -30,7 +30,7 @@ powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1 -Stress  # suma e
 La suite sale con 0 solo si no hay fallos, `SCRIPT ERROR`, `Parse Error` ni `ERROR:`.
 
 ## Arquitectura
-- `scripts/sim/`: simulación pura (`RefCounted`), sin nodos, en **unidades del original**. Corre igual en pantalla y headless.
+- `scripts/sim/`: simulación pura (`RefCounted`), sin nodos, en **unidades del mundo**. Corre igual en pantalla y headless.
 - `scripts/sim/fleet_ai.gd`: vuelo y combate de las flotas; se lanzan con `attack_planet` y `raid_routes`. `miner_ai.gd`: naves mineras de los planetas.
 - `scripts/sim/diplomacy.gd`: pactos, confianza y decisiones de la IA. Para saber si alguien es enemigo, `sim.at_war` o `sim.stance`, nunca comparar bandos.
 - `scripts/view/`: nodos que leen la simulación y dibujan. Nunca deciden reglas.
@@ -46,6 +46,7 @@ La suite sale con 0 solo si no hay fallos, `SCRIPT ERROR`, `Parse Error` ni `ERR
 - `class_name` en lo reutilizable; `snake_case` en archivos y métodos; `PascalCase` en nodos y clases.
 - Tabuladores; dos líneas en blanco entre funciones.
 - Números de balance solo en `scripts/sim/rules.gd` y `resources/**/*.tres`.
+- Todo texto visible se escribe en español y lleva su inglés en `resources/i18n/en.po`; cómo, en `docs/STYLE_GUIDE.md` (Voz e idiomas). La simulación emite claves de `Notices`, nunca frases.
 - Colores solo por `Palette`; fuentes y tamaños solo por el tema.
 
 ## Ponytail
@@ -58,7 +59,7 @@ Primero no hacerlo; luego reutilizar; luego lo nativo de Godot; por último el m
 | Archivo | Para qué |
 |---|---|
 | `docs/PROJECT_STATE.md` | Fase actual y próximo paso. **Leer primero.** |
-| `docs/RULEBOOK.md` | Reglas y fórmulas del remake. Fuente única de verdad. |
+| `docs/RULEBOOK.md` | Reglas y fórmulas del juego. Fuente única de verdad. |
 | `docs/NOVEDADES.md` | Qué trae cada versión. |
 | `docs/MULTIPLAYER.md` | Guía para jugar en red. |
 | `docs/STYLE_GUIDE.md` | Paleta, formas, interfaz y efectos. |

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Plasma"
+title = "Lanza solar"
 power = 4000
 speed = 4608.0
 cooldown = 0.9

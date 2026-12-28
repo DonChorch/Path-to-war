@@ -2,6 +2,7 @@ extends SceneTree
 ## Corredor mínimo: ejecuta cada método `test_*` de los scripts `tests/test_*.gd`.
 
 func _initialize() -> void:
+	TranslationServer.set_locale("es")
 	var total: int = 0
 	var failures: PackedStringArray = []
 	for file: String in DirAccess.get_files_at("res://tests"):

@@ -40,10 +40,10 @@ static func play(seed_value: int, rivals: int, difficulty: int, minutes: int, ma
 		stats["captures"] += int(who >= 0 and who != owned[id])
 		owned[id] = who
 	sim.planet_changed.connect(on_change)
-	sim.game_over.connect(func(winner: int, reason: String) -> void:
+	sim.game_over.connect(func(winner: int, reason: StringName, _args: Dictionary) -> void:
 		stats["ended"] = true
 		stats["winner"] = winner
-		stats["reason"] = reason)
+		stats["reason"] = String(reason))
 	var ticks: int = 0
 	while not sim.over and ticks < (minutes + 1) * 60 * 20:
 		sim.tick(STEP)

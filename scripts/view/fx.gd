@@ -213,7 +213,7 @@ func level_up(p: PlanetState, category: int, level: int) -> void:
 		_sparks(p.pos, 90.0 + 35.0 * i, color if i != 1 else Palette.color(&"text"))
 	if top:
 		_rings.append({"pos": p.pos, "size": size * 1.3, "color": Palette.color(&"mineral"), "age": 0.0, "weapon": STAR, "turn": randf() * TAU, "rate": 0.6})
-	pop(p.pos, "%s · nivel %d" % [Catalog.CATEGORIES[category], level], Palette.color(&"mineral") if top else color.lightened(0.25), true, StringName((Rules.Cat.keys()[category] as String).to_lower()))
+	pop(p.pos, tr("{0} · nivel {1}").format([tr(Catalog.CATEGORIES[category]), level]), Palette.color(&"mineral") if top else color.lightened(0.25), true, StringName((Rules.Cat.keys()[category] as String).to_lower()))
 	leveled.emit(level, top)
 
 
@@ -332,10 +332,10 @@ func _watch_levels() -> void:
 			if shown and level > _levels[spot]:
 				level_up(p, c, level)
 			elif shown and level < _levels[spot]:
-				lost.append("%s %d" % [Catalog.CATEGORIES[c], level])
+				lost.append("%s %d" % [tr(Catalog.CATEGORIES[c]), level])
 			_levels[spot] = level
 		if not lost.is_empty():
-			pop(p.pos + Vector2(0.0, p.reach()), "Baja: " + (lost[0] if lost.size() == 1 else "%d mejoras" % lost.size()), Palette.color(&"alert"), false, &"upgrades")
+			pop(p.pos + Vector2(0.0, p.reach()), tr("Baja: %s") % lost[0] if lost.size() == 1 else tr("Baja: %d mejoras") % lost.size(), Palette.color(&"alert"), false, &"upgrades")
 
 
 func _draw() -> void:

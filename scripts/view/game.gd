@@ -123,7 +123,7 @@ func _ready() -> void:
 	if not resumed and sim.mission < 0:
 		hud.comms.refresh()
 		hud.comms.show()
-	hud.notify("Partida cargada." if resumed else "Tu base es %s. Mina, comercia y gana planetas." % sim.planets[player.home].title, &"text")
+	hud.notify(tr("Partida cargada.") if resumed else tr("Tu base es %s. Mina, comercia y gana planetas.") % sim.planets[player.home].title, &"text")
 	if _net != null:
 		_net.answered.connect(_on_answered)
 		_net.closed.connect(_on_net_closed)
@@ -227,7 +227,7 @@ func _show_reticle(trigger: bool, dt: float) -> void:
 	var clicked: bool = trigger and not _trigger
 	_trigger = trigger
 	if player.alive and stock <= 0 and (clicked or (_stock.x == weapon and _stock.y > 0)):
-		hud.notify("Sin munición de %s: compra más en un planeta" % Catalog.WEAPONS[weapon].title.to_lower(), &"alert")
+		hud.notify(tr("Sin munición de %s: compra más en un planeta") % tr(Catalog.WEAPONS[weapon].title).to_lower(), &"alert")
 		sfx.play(&"deny")
 		Reticle.kick(true)
 	elif clicked:
@@ -445,11 +445,11 @@ func _on_ship_hit(id: int, damage: int, shield_lost: bool) -> void:
 	_shake = minf(_shake + damage / 2500.0, 1.0)
 	sfx.play(&"hit", clampf(damage / 600.0, 0.2, 1.0))
 	if shield_lost:
-		hud.notify("Perdiste una capa de escudo", &"alert")
+		hud.notify(tr("Perdiste una capa de escudo"), &"alert")
 		sfx.play(&"shield_down")
 
 
-func _on_notice(captain: int, _text: String, kind: StringName) -> void:
+func _on_notice(captain: int, _key: StringName, _args: Dictionary, kind: StringName) -> void:
 	if captain == sim.me and kind == &"alert":
 		sfx.alarm()
 
@@ -537,7 +537,7 @@ func _to_menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 
-func _on_game_over(winner: int, reason: String) -> void:
+func _on_game_over(winner: int, reason: StringName, args: Dictionary) -> void:
 	if Net.is_client():
 		Settings.remember_match("")
 	paused = true
@@ -550,18 +550,18 @@ func _on_game_over(winner: int, reason: String) -> void:
 	var title: Label = Ui.label("VICTORIA" if won else "DERROTA", &"LabelTitle")
 	title.modulate = Palette.color(&"text" if won else &"alert")
 	column.add_child(title)
-	column.add_child(Ui.label("Motivo: %s." % reason))
+	column.add_child(Ui.label(tr("Motivo: %s.") % Hud.say(sim, Notices.ENDINGS[reason], args)))
 	if won and winner != player.side:
 		column.add_child(Ui.label("Ganas junto a tu aliado."))
 	var table: Array = range(sim.sides)
 	table.sort_custom(func(a: int, b: int) -> bool: return sim.score(a) > sim.score(b))
 	for side: int in table:
-		var line: Label = Ui.label("%s: %s puntos, %s" % ["Tú" if side == player.side and sim.sides == sim.captains else ("Tu equipo" if side == player.side else Hud.captain_name(sim, sim.head_of(side))), Ui.number(sim.score(side)), Hud.planets_text(sim.count_planets(side))])
+		var line: Label = Ui.label(tr("{0}: {1} puntos, {2}").format([tr("Tú") if side == player.side and sim.sides == sim.captains else (tr("Tu equipo") if side == player.side else Hud.faction_name(sim, side)), Ui.number(sim.score(side)), Hud.planets_text(sim.count_planets(side))]))
 		line.modulate = Palette.captain(sim.head_of(side))
 		column.add_child(line)
 		var quest: int = sim.quests[side]
 		if quest != Rules.NONE:
-			column.add_child(Ui.label("      Misión: %s, %s" % [Secrets.LIST[quest]["title"], CommsPanel.progress_text(sim.quest_now[side], Secrets.goal(sim, side, quest))], &"LabelDim"))
+			column.add_child(Ui.label("      " + tr("Misión: {0}, {1}").format([tr(Secrets.LIST[quest]["title"]), CommsPanel.progress_text(sim.quest_now[side], Secrets.goal(sim, side, quest))]), &"LabelDim"))
 	var again: Button = Ui.button("Repetir mapa", restart) if _net == null else Ui.button("Volver a la sala", _to_menu)
 	column.add_child(again)
 	column.add_child(Ui.button("Menú principal" if _net == null else "Desconectarse", leave))

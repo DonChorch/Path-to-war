@@ -7,12 +7,12 @@ signal drained(level: int)
 
 const FEED_TIME: float = 6.0
 const DEVICES: Array[Array] = [[&"stealth", Rules.Item.STEALTH], [&"scream", Rules.Item.SCREAM], [&"antiplague", Rules.Item.ANTIPLAGUE], [&"warp", Rules.Item.WARP]]
-const GAUGE_HELP: String = "Vida (corazón): la resistencia de tu nave. En cero, la pierdes.\nSe recarga quieto o en órbita.\n\nCarga (batería): la gastan las armas, el sigilo y el disruptor.\nSe recarga sola.\n\nImpulso (Mayús): tiene su propio tanque, la línea fina de adentro.\nSe ve mientras no está lleno.\n\nEscudo: cada capa reduce el daño a la mitad.\nSe compran más en la tienda. Tecla F: subir o bajar."
+const GAUGE_HELP: String = "Vida (corazón): la resistencia de tu nave. En cero, la pierdes.\nSe recarga quieto o en órbita.\n\nCarga (batería): la gastan las armas, el velo y el Campo Banshee.\nSe recarga sola.\n\nImpulso (Mayús): tiene su propio tanque, la línea fina de adentro.\nSe ve mientras no está lleno.\n\nEscudo: cada capa reduce el daño a la mitad.\nSe compran más en la tienda. Tecla F: subir o bajar."
 const CREDITS_HELP: String = "Créditos: para comprar, mejorar planetas, abrir rutas y mandar flotas.\nSe ganan vendiendo mineral, con rutas, tributos y recompensas."
 const DEBT_HELP: String = "Deuda por préstamos. Mientras debas no puedes mejorar planetas.\nSe devuelve en cualquier planeta, en su primera pestaña."
 ## Un renglón por dato de la nave, en el orden en que se dibujan.
 const SHIP_HELP: PackedStringArray = [
-	"Mineral en la bodega.\nMínalo en planetas vacíos o asteroides (E) y véndelo en un planeta habitado.\nLos módulos de bodega la agrandan.",
+	"Mineral en la bodega.\nMínalo en planetas vacíos o asteroides (E) y véndelo en un planeta habitado.\nLas bodegas extra la agrandan.",
 	"Colonos a bordo. Suben solos al orbitar planetas que te prefieren.\nCon 200 fundas una colonia en un planeta vacío.",
 	"Naves de reserva. Si te destruyen, vuelves en una de ellas.\nSin reservas, la próxima derrota te deja fuera.",
 	"Velocidad de tu nave.",
@@ -65,6 +65,7 @@ var _alerts := VBoxContainer.new()
 var _credits_zone: Control
 var _debt_zone: Control
 var _face_zones: Array[Control] = []
+var _weapon_zones: Array[Control] = []
 var _card := StyleBoxFlat.new()
 var _frame := StyleBoxFlat.new()
 var _chip := StyleBoxFlat.new()
@@ -132,8 +133,8 @@ func setup(game: GameSim) -> void:
 	for i: int in SHIP_HELP.size():
 		_add_help(Rect2(CORNER, -CORNER - LIFT + ROWS[i], 112.0 - 10.0 * i, 21.0), Control.PRESET_BOTTOM_LEFT, SHIP_HELP[i])
 	for i: int in Catalog.WEAPONS.size():
-		var ammo: int = Catalog.WEAPONS[i].ammo
-		_add_help(Rect2(-HALF + 62.0 * i, -70.0, 58.0, 54.0), Control.PRESET_CENTER_BOTTOM, "Láser. Tecla 1. No gasta munición, solo carga." if ammo < 0 else "%s. %s" % [Catalog.ITEMS[ammo].title, Catalog.ITEMS[ammo].help])
+		_weapon_zones.append(_add_help(Rect2(-HALF + 62.0 * i, -70.0, 58.0, 54.0), Control.PRESET_CENTER_BOTTOM, ""))
+	_translate()
 	for i: int in sim.captains:
 		_face_zones.append(_add_help(Rect2(0.0, 0.0, FACE, 90.0), Control.PRESET_TOP_LEFT, ""))
 	coach.setup(sim)
@@ -191,10 +192,22 @@ func setup(game: GameSim) -> void:
 	sim.ship_hit.connect(func(id: int, _damage: int, _lost: bool) -> void:
 		if id == ship.id:
 			_hot_t = CALM_AFTER)
-	sim.notice.connect(func(captain: int, text: String, kind: StringName) -> void:
+	sim.notice.connect(func(captain: int, key: StringName, args: Dictionary, kind: StringName) -> void:
 		if captain == Rules.NONE or captain == sim.me:
-			comms.receive(text, kind)
-			notify(text, kind))
+			comms.receive(key, args, kind)
+			notify(say(sim, Notices.TEXT[key], args), kind))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and sim != null:
+		_translate()
+
+
+## Textos con datos que se arman una sola vez.
+func _translate() -> void:
+	for i: int in _weapon_zones.size():
+		var ammo: int = Catalog.WEAPONS[i].ammo
+		_weapon_zones[i].tooltip_text = tr("Láser. Tecla 1. No gasta munición, solo carga.") if ammo < 0 else "%s. %s" % [tr(Catalog.ITEMS[ammo].title), tr(Catalog.ITEMS[ammo].help)]
 
 
 func _build_boxes() -> void:
@@ -232,27 +245,61 @@ func _add_help(area: Rect2, corner: Control.LayoutPreset, text: String, zone: Co
 	return zone
 
 
+## Nombre de un capitán: el de la persona o su raza, con una letra si es un rival.
 static func captain_name(game: GameSim, id: int) -> String:
-	return game.captain_title(id)
+	return race_name(game, id) + ("" if id == 0 or game.ships[id].pilot != "" else " " + "ABCDE"[id - 1])
+
+
+static func race_name(game: GameSim, id: int) -> String:
+	return game.ships[id].pilot if game.ships[id].pilot != "" else str(TranslationServer.translate(game.ships[id].race.title, &"captain"))
+
+
+static func faction_name(game: GameSim, side: int) -> String:
+	return captain_name(game, game.head_of(side))
+
+
+## Aviso o motivo de `Notices` en el idioma de quien mira.
+static func say(game: GameSim, text: String, args: Dictionary) -> String:
+	var words: Dictionary = {}
+	for name_: String in args:
+		var id: int = args[name_]
+		match name_:
+			"who", "foe":
+				words[name_] = captain_name(game, id)
+			"race":
+				words[name_] = race_name(game, id)
+			"planet":
+				words[name_] = game.planets[id].title
+			"item":
+				words[name_] = TranslationServer.translate(Catalog.ITEMS[id].title)
+			"sun":
+				words[name_] = Dyson.NAMES[id]
+			"quest":
+				words[name_] = TranslationServer.translate(Secrets.LIST[id]["title"])
+			"time":
+				words[name_] = Ui.clock(id)
+			_:
+				words[name_] = id
+	return str(TranslationServer.translate(text)).format(words)
 
 
 static func side_name(game: GameSim, p: PlanetState) -> String:
 	if p.ruin_t > 0.0:
-		return "Arrasado, inhabitable %s" % Ui.clock(p.ruin_t)
+		return TranslationServer.translate("Arrasado, inhabitable %s") % Ui.clock(p.ruin_t)
 	if p.empire == 0:
-		return "Deshabitado"
+		return TranslationServer.translate("Deshabitado")
 	var mine: int = game.ships[game.me].side
-	var pact: String = "" if game.side_of(p) == mine else ", " + Diplomacy.NAMES[game.stance(p, mine)].to_lower()
+	var pact: String = "" if game.side_of(p) == mine else ", " + str(TranslationServer.translate(Diplomacy.NAMES[game.stance(p, mine)])).to_lower()
 	var who: int = game.owner_of(p)
 	if who >= 0:
-		return "Colonia tuya" if who == game.me else "Colonia de %s%s" % [captain_name(game, who), pact]
+		return TranslationServer.translate("Colonia tuya") if who == game.me else TranslationServer.translate("Colonia de %s") % captain_name(game, who) + pact
 	var side: int = game.side_of(p)
-	var mood: String = "indeciso" if side == Rules.NONE else ("afín a ti" if side == game.ships[game.me].side else "afín a %s" % captain_name(game, game.head_of(side)))
-	return "%s (%s), %s%s" % [Catalog.POWERS[p.empire], game.race_of(p).title, mood, pact]
+	var mood: String = TranslationServer.translate("indeciso") if side == Rules.NONE else (TranslationServer.translate("afín a ti") if side == game.ships[game.me].side else TranslationServer.translate("afín a %s") % faction_name(game, side))
+	return "%s (%s), %s%s" % [TranslationServer.translate(Catalog.POWERS[p.empire]), TranslationServer.translate(game.race_of(p).title), mood, pact]
 
 
 static func planets_text(count: int) -> String:
-	return "1 planeta" if count == 1 else "%d planetas" % count
+	return TranslationServer.translate_plural("%d planeta", "%d planetas", count) % count
 
 
 ## Lo urgente va al centro; lo demás, sobre el radar. Los repetidos se juntan en uno con «×N».
@@ -358,7 +405,7 @@ func income() -> Array[Array]:
 	var trade: int = 0
 	for trader: ShipState in routes:
 		trade += OrbitPanel.route_rate(sim, sim.planets[trader.route_from], sim.planets[trader.route_to], ship)
-	return [[&"planet", "Planetas (%d)" % worlds, taxes, &"text"], [&"routes", "Rutas (%d)" % routes.size(), trade, &"text"], [&"credits", "Total", taxes + trade, &"mineral"]]
+	return [[&"planet", tr("Planetas (%d)") % worlds, taxes, &"text"], [&"routes", tr("Rutas (%d)") % routes.size(), trade, &"text"], [&"credits", "Total", taxes + trade, &"mineral"]]
 
 
 ## Un aviso no se va hasta que la carga se repone un poco: así no parpadea al disparar.
@@ -383,7 +430,7 @@ func _watch_quest(dt: float) -> void:
 	var step: int = mini(int(sim.quest_now[ship.side] * (1.0 if goal < 100.0 else 4.0 / goal)), int(goal))
 	if _quest_step != Rules.NONE and step > _quest_step:
 		_quest_t = QUEST_FLASH
-		notify("Misión %s: %s" % [Secrets.LIST[quest]["title"], CommsPanel.progress_text(sim.quest_now[ship.side], goal)], &"energy")
+		notify(tr("Misión {0}: {1}").format([tr(Secrets.LIST[quest]["title"]), CommsPanel.progress_text(sim.quest_now[ship.side], goal)]), &"energy")
 	_quest_step = maxi(step, _quest_step)
 
 
@@ -441,15 +488,15 @@ func _place_panels() -> void:
 
 
 func _face_help(i: int) -> String:
-	var who: String = "Tú" if i == sim.me else sim.captain_title(i)
+	var who: String = tr("Tú") if i == sim.me else captain_name(sim, i)
 	if _bounty(i) == 0:
 		return who
-	var why: String = ": va primero.\nSi destruyes su nave, cobras %s créditos."
+	var why: String = "%s: va primero.\nSi destruyes su nave, cobras %s créditos."
 	if i == sim.me:
-		why = ": vas primero.\nQuien te destruya cobra %s créditos."
+		why = "%s: vas primero.\nQuien te destruya cobra %s créditos."
 	elif sim.ships[i].side == ship.side:
-		why = ": van primero.\nQuien destruya su nave cobra %s créditos."
-	return who + why % Ui.number(_bounty(i))
+		why = "%s: van primero.\nQuien destruya su nave cobra %s créditos."
+	return tr(why) % [who, Ui.number(_bounty(i))]
 
 
 func low() -> bool:
@@ -535,10 +582,10 @@ func _draw_ship(at: Vector2) -> void:
 	var white: Color = Palette.color(&"text")
 	_row(at + Vector2(0.0, ROWS[3]), &"engine", "%.1f" % ship.notch(), "", white)
 	var last: bool = ship.hulls == 0
-	_row(at + Vector2(0.0, ROWS[2]), &"hull", str(ship.hulls), "última" if last else "", Palette.color(&"alert") if last else white)
+	_row(at + Vector2(0.0, ROWS[2]), &"hull", str(ship.hulls), tr("última") if last else "", Palette.color(&"alert") if last else white)
 	var ready: bool = ship.colonists >= Rules.MIN_COLONY
-	_row(at + Vector2(0.0, ROWS[1]), &"colonists", Ui.number(ship.colonists), "colonos" if ready else "/ %d" % Rules.MIN_COLONY, Palette.color(&"energy") if ready else white)
-	_row(at + Vector2(0.0, ROWS[0]), &"ore", Ui.number(ship.cargo), "llena" if ship.cargo >= ship.max_cargo() else "/ %s t" % Ui.number(ship.max_cargo()), white)
+	_row(at + Vector2(0.0, ROWS[1]), &"colonists", Ui.number(ship.colonists), tr("colonos") if ready else "/ %d" % Rules.MIN_COLONY, Palette.color(&"energy") if ready else white)
+	_row(at + Vector2(0.0, ROWS[0]), &"ore", Ui.number(ship.cargo), tr("llena") if ship.cargo >= ship.max_cargo() else "/ %s t" % Ui.number(ship.max_cargo()), white)
 
 
 func _row(at: Vector2, icon: StringName, value: String, note: String, ink: Color) -> void:
@@ -572,7 +619,7 @@ func _draw_gauges() -> void:
 	_quarter(at, CHARGE_R, 3.0, ship.charge / ship.max_charge(), _charge_color(), &"charge_pod")
 	if ship.boost_t < ship.max_boost():
 		draw_arc(at, BOOST_R, _foot(BOOST_R), lerpf(_foot(BOOST_R), -PI / 2.0, ship.boost_t / ship.max_boost()), 32, Palette.color(&"player"), 2.0, true)
-	var state: String = "abajo" if not ship.shields_up else ("×%s" % str(sim.shelter(ship)).replace(".", ",") if sim.shelter(ship) > 1.0 else "")
+	var state: String = tr("abajo") if not ship.shields_up else ("×%s" % Ui.decimal(str(sim.shelter(ship))) if sim.shelter(ship) > 1.0 else "")
 	_draw_ship(at)
 	_text(at + Vector2(0.0, -114.0), state, Palette.color(&"shield"), HORIZONTAL_ALIGNMENT_LEFT, _small)
 	_draw_money(at)
@@ -682,7 +729,7 @@ func _draw_money(at: Vector2) -> void:
 	_text(at + Vector2(24.0, 34.0), Ui.number(ship.credits), gold, HORIZONTAL_ALIGNMENT_LEFT, _big)
 	var beside: Vector2 = at + Vector2(PLATE + 12.0, 33.0)
 	if ship.loan > 0:
-		_text(beside, "debes %s" % Ui.number(ship.loan), Palette.color(&"text", 0.85), HORIZONTAL_ALIGNMENT_LEFT, _small, 5)
+		_text(beside, tr("debes %s") % Ui.number(ship.loan), Palette.color(&"text", 0.85), HORIZONTAL_ALIGNMENT_LEFT, _small, 5)
 	if _pop_t > 0.0 and _pop != 0:
 		_text(beside - Vector2(0.0, 20.0 if ship.loan > 0 else 0.0), ("+" if _pop > 0 else "−") + Ui.number(absi(_pop)), Palette.color(&"energy" if _pop > 0 else &"text", minf(_pop_t, 1.0)), HORIZONTAL_ALIGNMENT_LEFT, _size, 5)
 
@@ -745,7 +792,7 @@ func _draw_captain(i: int, box: Rect2) -> void:
 	draw_circle(box.position + Vector2.ONE, 9.0, Palette.color(&"space"))
 	WorldView.draw_emblem(self, box.position + Vector2.ONE, 6.0, i, i)
 	if gone:
-		_text(box.position + Vector2(23.0, 62.0), "fuera", tint, HORIZONTAL_ALIGNMENT_CENTER, _small)
+		_text(box.position + Vector2(23.0, 62.0), tr("fuera"), tint, HORIZONTAL_ALIGNMENT_CENTER, _small)
 		return
 	if captain.side != ship.side:
 		var pact: int = sim.relation(ship.side, captain.side)
@@ -759,7 +806,7 @@ func _draw_captain(i: int, box: Rect2) -> void:
 	_text(box.position + Vector2(39.0, 63.0), str(captain.hulls + 1), tint, HORIZONTAL_ALIGNMENT_LEFT, _small)
 	if _heat > 0.0 and _foes.has(captain) and _near(captain):
 		draw_rect(Rect2(box.position + Vector2(0.0, 31.0), Vector2(FACE, 15.0)), Palette.color(&"space", 0.85 * _heat))
-		_text(box.position + Vector2(23.0, 43.0), "cerca", Palette.color(&"text", _heat), HORIZONTAL_ALIGNMENT_CENTER, _small)
+		_text(box.position + Vector2(23.0, 43.0), tr("cerca"), Palette.color(&"text", _heat), HORIZONTAL_ALIGNMENT_CENTER, _small)
 	if _bounty(i) == 0:
 		return
 	# La recompensa enmarca a su capitán: así se ve por quién se paga.
@@ -789,7 +836,7 @@ func _draw_sphere_alert() -> void:
 	if first == Rules.NONE:
 		return
 	var mine: bool = sim.spheres[first] == ship.side
-	var text: String = "%s en %s: gana en %s" % ["Tu esfera" if mine else "Esfera de %s" % sim.side_title(sim.spheres[first]), Dyson.NAMES[first], Ui.clock(maxf(Dyson.left(sim, first), 0.0))]
+	var text: String = tr("{0} en {1}: gana en {2}").format([tr("Tu esfera") if mine else tr("Esfera de %s") % faction_name(sim, sim.spheres[first]), Dyson.NAMES[first], Ui.clock(maxf(Dyson.left(sim, first), 0.0))])
 	var color: Color = Palette.color(&"energy" if mine else &"alert")
 	var half: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _size).x / 2.0 + 24.0
 	var box := Rect2(_middle() - half, 108.0, half * 2.0, 28.0)
@@ -803,7 +850,7 @@ func _draw_sphere_alert() -> void:
 func _draw_quest_alert() -> void:
 	if not Secrets.rival_near(sim, ship.side):
 		return
-	var text: String = "Un rival está por cumplir su misión"
+	var text: String = tr("Un rival está por cumplir su misión")
 	var color: Color = Palette.color(&"alert")
 	var half: float = _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _size).x / 2.0 + 24.0
 	var box := Rect2(_middle() - half, 108.0 if _first_sphere() == Rules.NONE else 142.0, half * 2.0, 28.0)
@@ -817,27 +864,27 @@ func _draw_prompt() -> void:
 	var text: String = ""
 	var color: Color = Palette.color(&"text")
 	if not ship.alive:
-		text = "Quedaste fuera: observas la partida" if ship.eliminated else "Nave destruida. Reapareces en tu base."
+		text = tr("Quedaste fuera: observas la partida") if ship.eliminated else tr("Nave destruida. Reapareces en tu base.")
 		color = Palette.color(&"alert")
 	elif warp_armed:
-		text = "Elige el destino del salto en el radar"
+		text = tr("Elige el destino del salto en el radar")
 	elif ship.orbit < 0 and sim.planet_at(ship.pos) != null:
-		text = "E: orbitar %s" % sim.planet_at(ship.pos).title
+		text = tr("E: orbitar %s") % sim.planet_at(ship.pos).title
 		if sim.planet_at(ship.pos).id == Missions.target(sim):
 			color = Palette.color(&"neon")
 			_light(Rect2(size.x / 2.0 - 130.0, size.y - 112.0, 260.0, 30.0))
 	elif ship.orbit < 0 and ship.mining:
-		text = "Minando, escudos abajo. Moverte lo interrumpe"
+		text = tr("Minando, escudos abajo. Moverte lo interrumpe")
 		color = Palette.color(&"mineral")
 	elif ship.orbit < 0 and sim.asteroid_at(ship.pos) != null:
-		text = "E: minar asteroide (%s t)" % Ui.number(sim.asteroid_at(ship.pos).ore) if ship.cargo < ship.max_cargo() else "Bodega llena: vende el mineral en un planeta"
+		text = tr("E: minar asteroide (%s t)") % Ui.number(sim.asteroid_at(ship.pos).ore) if ship.cargo < ship.max_cargo() else tr("Bodega llena: vende el mineral en un planeta")
 	elif ship.orbit < 0 and sim.barrier_kills(ship):
-		text = "No cruces la barrera: te destruiría"
+		text = tr("No cruces la barrera: te destruiría")
 		color = Palette.color(&"mineral")
 	elif ship.orbit < 0 and ship.slow_t > 0.0:
-		text = "Una mina frenó tus motores"
+		text = tr("Una mina frenó tus motores")
 		color = Palette.color(&"alert")
 	if text != "":
 		_text(Vector2(size.x / 2.0, size.y - 92.0), text, color, HORIZONTAL_ALIGNMENT_CENTER)
 	if _drain > 0:
-		_text(Vector2(size.x / 2.0, size.y - (92.0 if text == "" else 118.0)), "Queda poca carga" if _drain == 1 else "Sin carga: espera un momento para disparar", _charge_color(), HORIZONTAL_ALIGNMENT_CENTER, _size, 5)
+		_text(Vector2(size.x / 2.0, size.y - (92.0 if text == "" else 118.0)), tr("Queda poca carga") if _drain == 1 else tr("Sin carga: espera un momento para disparar"), _charge_color(), HORIZONTAL_ALIGNMENT_CENTER, _size, 5)

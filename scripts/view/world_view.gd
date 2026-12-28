@@ -321,7 +321,7 @@ func _draw_sun_label(sun: int, at: Vector2) -> void:
 	var font: Font = theme.get_font(&"font", &"LabelDim")
 	var px: int = theme.get_font_size(&"font_size", &"LabelDim")
 	if side == Rules.NONE:
-		_labels.draw_string(font, at + Vector2(-90.0, 100.0), "Sol %s" % Dyson.NAMES[sun], HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, Palette.color(&"mineral"))
+		_labels.draw_string(font, at + Vector2(-90.0, 100.0), tr("Sol %s") % Dyson.NAMES[sun], HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, Palette.color(&"mineral"))
 		return
 	var tint: Color = Palette.captain(sim.head_of(side))
 	var left: float = clampf(sim.sphere_hp[sun] / Dyson.toughness(sim), 0.0, 1.0)
@@ -329,7 +329,7 @@ func _draw_sun_label(sun: int, at: Vector2) -> void:
 	_labels.draw_rect(bar, Palette.color(&"space", 0.75))
 	_labels.draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), tint)
 	_labels.draw_rect(bar, Color(tint, 0.6), false, 1.0)
-	_labels.draw_string(font, at + Vector2(-140.0, 132.0), "Esfera de %s · %s" % [sim.side_title(side), Ui.clock(maxf(Dyson.left(sim, sun), 0.0))], HORIZONTAL_ALIGNMENT_CENTER, 280.0, px, tint)
+	_labels.draw_string(font, at + Vector2(-140.0, 132.0), tr("Esfera de {0} · {1}").format([Hud.faction_name(sim, side), Ui.clock(maxf(Dyson.left(sim, sun), 0.0))]), HORIZONTAL_ALIGNMENT_CENTER, 280.0, px, tint)
 
 
 ## Flecha junto a la nave que apunta al objetivo; cerca, un anillo que late.
@@ -406,7 +406,7 @@ func _draw_people(p: PlanetState, at: Vector2) -> void:
 	_labels.draw_rect(bar, Color(color, 0.6), false, 1.0)
 	var font: Font = ThemeDB.get_project_theme().get_font(&"font", &"LabelDim")
 	var px: int = ThemeDB.get_project_theme().get_font_size(&"font_size", &"LabelDim")
-	var text: String = "%s hab.%s" % [Ui.number(p.population), " · plaga" if p.plague >= 1.0 else ""]
+	var text: String = tr("%s hab.") % Ui.number(p.population) + (tr(" · plaga") if p.plague >= 1.0 else "")
 	_labels.draw_string(font, at + Vector2(-90.0, -9.0), text, HORIZONTAL_ALIGNMENT_CENTER, 180.0, px, color)
 
 
@@ -421,7 +421,7 @@ func _draw_crew(p: PlanetState, at: Vector2) -> void:
 	var theme: Theme = ThemeDB.get_project_theme()
 	var font: Font = theme.get_font(&"font", &"LabelDim")
 	var px: int = theme.get_font_size(&"font_size", &"LabelDim")
-	var text: String = "%s colonos%s" % [Ui.number(waiting), " listos" if enough else ""]
+	var text: String = (tr("%s colonos listos") if enough else tr("%s colonos")) % Ui.number(waiting)
 	var half: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x / 2.0
 	_labels.draw_string(font, at + Vector2(-half + 10.0, 5.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px, color)
 	_labels.draw_texture_rect(Ui.icon(&"colonists"), Rect2(at + Vector2(-half - 12.0, -9.0), Vector2(18.0, 18.0)), false, color)
@@ -683,12 +683,12 @@ func _draw_ship_label(ship: ShipState, at: Vector2) -> void:
 	var px: int = theme.get_font_size(&"font_size", &"LabelDim")
 	var color: Color = ship_color(ship)
 	if ship.mission == Rules.Mission.BUILD and ship.flagship == ship.id:
-		_labels.draw_string(font, at + Vector2(-70.0, 76.0), "Constructora", HORIZONTAL_ALIGNMENT_CENTER, 140.0, px, color)
+		_labels.draw_string(font, at + Vector2(-70.0, 76.0), tr("Constructora"), HORIZONTAL_ALIGNMENT_CENTER, 140.0, px, color)
 	if ship.is_drone or ship.id == sim.me:
 		return
 	_labels.draw_string(font, at + Vector2(-60.0, 60.0), ship.pilot, HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, color)
 	if ship.side == sim.leader() and sim.at_war(ship.side, sim.ships[sim.me].side):
-		_labels.draw_string(font, at + Vector2(-60.0, 76.0), "vale %s" % Ui.number(sim.captain_bounty(ship)), HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, Palette.color(&"mineral"))
+		_labels.draw_string(font, at + Vector2(-60.0, 76.0), tr("vale %s") % Ui.number(sim.captain_bounty(ship)), HORIZONTAL_ALIGNMENT_CENTER, 120.0, px, Palette.color(&"mineral"))
 
 
 ## Frenada por una mina: arcos con púas que se cierran sobre la nave.

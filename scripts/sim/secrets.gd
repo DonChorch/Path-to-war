@@ -201,12 +201,12 @@ static func tick(sim: GameSim) -> void:
 		sim.quest_hold[side] = sim.quest_hold[side] + 1.0 if value >= target else 0.0
 		if value >= target * Rules.QUEST_WARNING:
 			if sim.quest_warned[side] == 0:
-				sim.notice.emit(Rules.NONE, "Alguien está por cumplir su objetivo", &"alert")
+				sim.notice.emit(Rules.NONE, &"quest_near", {}, &"alert")
 			sim.quest_warned[side] = 1
 		elif sim.quest_warned[side] == 1:
 			sim.quest_warned[side] = 2
 		if value >= target and sim.quest_hold[side] >= hold_time(quest):
-			sim._finish(side, "misión secreta cumplida, %s" % LIST[quest]["title"])
+			sim._finish(side, &"quest", {"quest": quest})
 
 
 ## Si algún rival de ese bando está ahora cerca de cumplir su misión.
@@ -243,7 +243,7 @@ static func _remark(sim: GameSim, side: int) -> void:
 		return
 	sim.marks[side * 2] = foes[sim.rng.randi_range(0, foes.size() - 1)]
 	sim.mark_kills[side * 2] = 0
-	sim.tell_side(side, "Tu nuevo marcado es %s" % sim.captain_title(sim.marks[side * 2]), &"alert")
+	sim.tell_side(side, &"new_mark", {"who": sim.marks[side * 2]}, &"alert")
 
 
 # --- Red: solo viaja la misión propia --------------------------------------------

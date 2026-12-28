@@ -9,7 +9,7 @@ Plan del 2026-12-26 sobre la versión 1.7.2. **Alternativa B aprobada por el due
 | Tema | Cómo funciona | Dónde |
 |---|---|---|
 | Crear | Por internet (Epic P2P) o por dirección (ENet cifrado, UDP 24680). El anfitrión simula todo. | `Net.host_epic`, `Net.host` |
-| Entrar | Pegando una invitación `PATHTOWAR:…`. Por Epic lleva identificador del anfitrión, secreto y canal; por dirección, dirección, secreto y certificado. | `Net.invite`, `read_invite` |
+| Entrar | Pegando una invitación `PLANETBREAKERS:…`. Por Epic lleva identificador del anfitrión, secreto y canal; por dirección, dirección, secreto y certificado. | `Net.invite`, `read_invite` |
 | Control de entrada | El anfitrión revisa versión, secreto y lugar. Quien no se presenta en 6 s queda fuera. | `Net._hello`, `_on_peer_connected` |
 | Sala | Hasta 6 personas. Cada una elige raza y marca «listo»; si cambia la partida, se desmarcan todas. | `_pick`, `_mark`, `_share_lobby` |
 | Opciones | Modo, rivales de la IA, dificultad, duración y mapa. Solo las cambia el anfitrión. | `Net.options` |

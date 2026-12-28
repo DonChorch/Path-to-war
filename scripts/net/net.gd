@@ -13,10 +13,10 @@ signal asked
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 23
+const VERSION: int = 24
 ## Nombre del certificado; no es una dirección.
-const HOST_NAME: String = "pathtowar"
-const INVITE: String = "PATHTOWAR:"
+const HOST_NAME: String = "sala"
+const INVITE: String = "PLANETBREAKERS:"
 const INVITE_MAX: int = 4096
 ## Marca de una invitación por Epic: en vez de dirección lleva el identificador del anfitrión.
 const EPIC: String = "eos:"
@@ -33,6 +33,12 @@ const MINUTES: PackedInt32Array = [10, 20, 40, 0]
 const WAITING_MAX: int = 3
 const WAITING_TIME: float = 60.0
 const NOT_LET_IN: String = "El anfitrión no aceptó la entrada."
+const STARTED: String = "La partida ya empezó."
+const OLD_INVITE: String = "Esa invitación ya no sirve. Pide una nueva."
+const FULL: String = "La sala está llena."
+const KICKED: String = "El anfitrión te sacó de la sala."
+## Los únicos motivos que un cliente muestra: cada uno se lee en su idioma.
+const REFUSALS: PackedStringArray = [OTHER_VERSION, NOT_LET_IN, STARTED, OLD_INVITE, FULL, KICKED]
 const FAST: float = 0.05
 const SLOW: float = 0.25
 const LOAD_TIME: float = 12.0
@@ -102,7 +108,7 @@ static func host(tree: SceneTree, port: int = PORT, bind: String = "*") -> Error
 		return error
 	var crypto := Crypto.new()
 	var key: CryptoKey = crypto.generate_rsa(2048)
-	var certificate: X509Certificate = crypto.generate_self_signed_certificate(key, "CN=%s,O=Path to War,C=AR" % HOST_NAME)
+	var certificate: X509Certificate = crypto.generate_self_signed_certificate(key, "CN=%s,O=Sala,C=AR" % HOST_NAME)
 	error = peer.host.dtls_server_setup(TLSOptions.server(key, certificate))
 	if error != OK:
 		peer.close()
@@ -230,7 +236,7 @@ static func _renew_code(net: Net) -> void:
 
 static func room_name(number: int) -> String:
 	var safe: int = clampi(number, 0, NOUNS.size() * TRAITS.size() - 1)
-	return "%s %s" % [NOUNS[safe / TRAITS.size()], TRAITS[safe % TRAITS.size()]]
+	return TranslationServer.translate("{noun} {trait}").format({"noun": TranslationServer.translate(NOUNS[safe / TRAITS.size()]), "trait": TranslationServer.translate(TRAITS[safe % TRAITS.size()])})
 
 
 ## Lo que se ve en la lista. Vacía si la sala no debe aparecer. Nunca lleva nombres de piloto ni direcciones.
@@ -392,7 +398,7 @@ func kick(who: int) -> void:
 		_banned.append(_epic_id(peer))
 	_renew_secret()
 	_renew_code(self)
-	_reject(peer, "El anfitrión te sacó de la sala.")
+	_reject(peer, KICKED)
 	_share_lobby()
 
 
@@ -466,7 +472,7 @@ static func clean_name(text: String) -> String:
 	var out: String = ""
 	for letter: String in text.strip_edges().left(16):
 		out += letter if letter.unicode_at(0) >= 32 and letter.unicode_at(0) != 127 else ""
-	return out if out != "" else "Piloto"
+	return out if out != "" else String(TranslationServer.translate("Piloto"))
 
 
 func _seat_of(peer: int) -> int:
@@ -513,7 +519,7 @@ func _on_peer_disconnected(peer: int) -> void:
 func _hand_to_ai(who: int) -> void:
 	_sim.ships[who].thrust = Vector2.ZERO
 	_sim.brains.append(CaptainAI.new(_sim.ships[who], CaptainAI.Style.SETTLER))
-	_sim.notice.emit(Rules.NONE, "%s se desconectó: la IA toma su nave" % players[who]["name"], &"alert")
+	_sim.notice.emit(Rules.NONE, &"offline", {"who": who}, &"alert")
 
 
 func _drop(peer: int) -> void:
@@ -548,13 +554,13 @@ func _hello(version: int, secret: String, token: String, pilot: String, race: in
 				players[i]["online"] = true
 				_begin.rpc_id(peer, GameScreen.next_config.pack(), i)
 				return
-		_reject(peer, "La partida ya empezó.")
+		_reject(peer, STARTED)
 		return
 	if secret != _secret:
-		_reject(peer, "Esa invitación ya no sirve. Pide una nueva.")
+		_reject(peer, OLD_INVITE)
 		return
 	if players.size() >= Rules.CAPTAINS:
-		_reject(peer, "La sala está llena.")
+		_reject(peer, FULL)
 		return
 	if not is_public:
 		players.append(_person(peer, pilot, race, token))
@@ -582,7 +588,7 @@ func _wait() -> void:
 @rpc("authority", "reliable")
 func _refuse(reason: String) -> void:
 	Settings.remember_match("")
-	_end(reason)
+	_end(reason if reason in REFUSALS else NOT_LET_IN)
 
 
 # --- Sala ----------------------------------------------------------------------
@@ -746,10 +752,10 @@ static func open_port() -> void:
 	WorkerThreadPool.add_task(func() -> void:
 		var router := UPNP.new()
 		if router.discover() != UPNP.UPNP_RESULT_SUCCESS or router.get_gateway() == null or not router.get_gateway().is_valid_gateway():
-			_port_result.call_deferred(null, "", "El router no puede abrir el puerto. Pasa si UPnP está apagado o si hay dos routers en cadena. Usen una red virtual o abre el UDP %d a mano." % PORT)
+			_port_result.call_deferred(null, "", "El router no puede abrir el puerto. Pasa si UPnP está apagado o si hay dos routers en cadena. Usen una red virtual o abre el UDP {port} a mano.")
 			return
-		if router.add_port_mapping(PORT, PORT, "Path to War", "UDP") != UPNP.UPNP_RESULT_SUCCESS:
-			_port_result.call_deferred(null, "", "El router rechazó abrir el puerto UDP %d." % PORT)
+		if router.add_port_mapping(PORT, PORT, "Planetbreakers", "UDP") != UPNP.UPNP_RESULT_SUCCESS:
+			_port_result.call_deferred(null, "", "El router rechazó abrir el puerto UDP {port}.")
 			return
 		_port_result.call_deferred(router, router.query_external_address(), ""))
 
@@ -760,8 +766,10 @@ static func _port_result(router: UPNP, address: String, error: String) -> void:
 			router.delete_port_mapping(PORT, "UDP")
 		return
 	link._router = router
+	# Se traduce aquí, ya fuera del hilo que habla con el router.
+	error = TranslationServer.translate(error).replace("{port}", str(PORT)) if error != "" else ""
 	if error == "" and (address == "" or is_private(address)):
-		error = "El puerto quedó abierto, pero la dirección del router (%s) no es pública: hay otro router detrás o tu proveedor la comparte. Usen una red virtual." % address
+		error = TranslationServer.translate("El puerto quedó abierto, pero la dirección del router (%s) no es pública: hay otro router detrás o tu proveedor la comparte. Usen una red virtual.") % address
 	link.port_opened.emit(address, error)
 
 
@@ -843,7 +851,7 @@ func _loaded() -> void:
 	for i: int in range(_sim.brains.size() - 1, -1, -1):
 		if _sim.brains[i].ship.id == who:
 			_sim.brains.remove_at(i)
-			_sim.notice.emit(Rules.NONE, "%s volvió a su nave" % players[who]["name"], &"text")
+			_sim.notice.emit(Rules.NONE, &"online", {"who": who}, &"text")
 	var start_: Array[Array] = []
 	for p: PlanetState in _sim.planets:
 		start_.append([&"planet", NetSync.pack_planet(p)])

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Motor de impulso"
+title = "Motor Helión"
 help = "Cada nivel suma 1 punto a tu velocidad normal,
 también con escudos, y al tope del impulso."
 price = 30000

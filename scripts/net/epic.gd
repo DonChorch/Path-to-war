@@ -38,12 +38,12 @@ static func login(tree: SceneTree, title: String) -> String:
 	if not platform.is_ready():
 		platform.flags = EOS.Platform.PlatformFlags.DisableOverlay
 		if not await platform.setup_eos_async(creds):
-			return "Epic no aceptó los datos del juego (%s)." % EOS.result_str(platform.last_result)
+			return TranslationServer.translate("Epic no aceptó los datos del juego (%s).") % EOS.result_str(platform.last_result)
 	var auth: Node = tree.root.get_node(^"HAuth")
 	if not await auth.login_anonymous_async(title):
 		if auth.last_result == EOS.Result.InvalidCredentials:
 			return "Epic rechazó las claves de esta copia del juego."
-		return "No se pudo entrar a Epic (%s). Revisa tu conexión a internet." % EOS.result_str(auth.last_result)
+		return TranslationServer.translate("No se pudo entrar a Epic (%s). Revisa tu conexión a internet.") % EOS.result_str(auth.last_result)
 	return ""
 
 
@@ -109,7 +109,7 @@ static func find_rooms(tree: SceneTree) -> Array:
 	rooms.max_search_results = LIST_MAX
 	var found: Array[HLobby] = await rooms.search_by_bucket_id_async(_bucket())
 	if rooms.last_result != EOS.Result.Success:
-		return [[], "Epic no pudo dar la lista (%s)." % EOS.result_str(rooms.last_result)]
+		return [[], TranslationServer.translate("Epic no pudo dar la lista (%s).") % EOS.result_str(rooms.last_result)]
 	var cards: Array[Dictionary] = []
 	for room: HLobby in found:
 		var card: Dictionary = {"code": room.lobby_id}
@@ -131,7 +131,7 @@ static func read_room(tree: SceneTree, code: String) -> PackedStringArray:
 	if room == null:
 		if rooms.last_result == EOS.Result.NotFound:
 			return ["", "No hay ninguna sala con ese código."]
-		return ["", "Epic no pudo abrir esa sala (%s)." % EOS.result_str(rooms.last_result)]
+		return ["", TranslationServer.translate("Epic no pudo abrir esa sala (%s).") % EOS.result_str(rooms.last_result)]
 	hide_address(room.permission_level == EOS.Lobby.LobbyPermissionLevel.PublicAdvertised)
 	var owner: String = room.owner_product_user_id
 	var version: String = str(room.get_attribute_value("VERSION", ""))
@@ -156,7 +156,7 @@ static func _keys() -> HCredentials:
 	if file.load(KEYS) != OK:
 		return null
 	var creds := HCredentials.new()
-	creds.product_name = "Path to War"
+	creds.product_name = "Planetbreakers"
 	creds.product_version = str(Net.VERSION)
 	for field: String in FIELDS:
 		var value: String = str(file.get_value("eos", field, "")).strip_edges()

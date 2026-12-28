@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1")
-title = "Módulo de carga"
+title = "Condensadores"
 help = "Suma 1.150 de carga: más disparos seguidos y
-más tiempo de sigilo y disruptor."
+más tiempo de velo y de Campo Banshee."
 price = 12500
 max_carry = 5
 max_stock = 10

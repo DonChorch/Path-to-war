@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Casco de reserva"
+title = "Nave de reserva"
 help = "Una nave de reserva más. Si te destruyen, vuelves en ella.
 Sin reservas, quedas fuera de la partida."
 price = 3000000

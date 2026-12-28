@@ -127,7 +127,7 @@ static func launch(sim: GameSim, ship: ShipState, planet: int, sun: int) -> bool
 	if not yards(sim, ship).has(p) or not sim._launch_fleet(p, ship.side, Rules.Mission.BUILD, sun, ship.id):
 		return false
 	ship.credits -= price(sim)
-	sim.notice.emit(Rules.NONE, "%s envía una flota de construcción al sol %s" % [sim.captain_title(ship.id), NAMES[sun]], &"alert")
+	sim.notice.emit(Rules.NONE, &"builder_sent", {"who": ship.id, "sun": sun}, &"alert")
 	return true
 
 
@@ -138,14 +138,14 @@ static func arrive(sim: GameSim, ship: ShipState) -> void:
 		sim.spheres[sun] = ship.side
 		sim.sphere_hp[sun] = ship.energy
 		sim.sphere_t[sun] = 0.0
-		sim.notice.emit(Rules.NONE, "%s construye una Esfera de Dyson en %s" % [sim.side_title(ship.side), NAMES[sun]], &"alert")
+		sim.notice.emit(Rules.NONE, &"sphere_begun", {"who": sim.head_of(ship.side), "sun": sun}, &"alert")
 	elif sim.spheres[sun] == ship.side:
 		sim.sphere_hp[sun] = minf(sim.sphere_hp[sun] + ship.energy * Rules.SPHERE_REPAIR, toughness(sim))
 		var working: bool = built(sim, sun) < 1.0
 		if working:
 			# Un segundo antes del cierre, como mucho: así `tick` lo anuncia.
 			sim.sphere_t[sun] = minf(sim.sphere_t[sun] + build_time(sim) * Rules.SPHERE_RUSH, maxf(build_time(sim) - 1.0, sim.sphere_t[sun]))
-		sim.tell_side(ship.side, "Llegó otra flota a %s: la esfera %s" % [NAMES[sun], "avanza más rápido" if working else "quedó reparada en parte"], &"energy")
+		sim.tell_side(ship.side, &"sphere_rushed" if working else &"sphere_mended", {"sun": sun}, &"energy")
 	else:
 		return
 	sim.retire(ship)
@@ -160,11 +160,11 @@ static func tick(sim: GameSim) -> void:
 		var was: float = built(sim, sun)
 		sim.sphere_t[sun] += 1.0
 		if was < 1.0 and built(sim, sun) >= 1.0:
-			sim.notice.emit(Rules.NONE, "%s cerró su esfera en %s: gana en %s si nadie la destruye" % [sim.side_title(side), NAMES[sun], _clock(left(sim, sun))], &"alert")
+			sim.notice.emit(Rules.NONE, &"sphere_closed", {"who": sim.head_of(side), "sun": sun, "time": int(left(sim, sun))}, &"alert")
 		elif is_equal_approx(left(sim, sun), 60.0):
-			sim.notice.emit(Rules.NONE, "Falta 1 minuto para que gane la esfera de %s" % sim.side_title(side), &"alert")
+			sim.notice.emit(Rules.NONE, &"sphere_minute", {"who": sim.head_of(side)}, &"alert")
 		if left(sim, sun) <= 0.0:
-			sim._finish(side, "completó la Esfera de Dyson en %s" % NAMES[sun])
+			sim._finish(side, &"sphere", {"sun": sun})
 
 
 static func strike(sim: GameSim, sun: int, raw: int, shot: ShotState) -> void:
@@ -177,17 +177,13 @@ static func strike(sim: GameSim, sun: int, raw: int, shot: ShotState) -> void:
 	if sim.sphere_hp[sun] <= 0.0:
 		fall(sim, sun)
 		sim.exploded.emit(sim.suns[sun], Rules.Weapon.NEUTRON, 0)
-		sim.notice.emit(Rules.NONE, "¡Destruyeron la esfera de %s en %s!" % [sim.side_title(side), NAMES[sun]], &"mineral")
+		sim.notice.emit(Rules.NONE, &"sphere_down", {"who": sim.head_of(side), "sun": sun}, &"mineral")
 
 
 static func fall(sim: GameSim, sun: int) -> void:
 	sim.spheres[sun] = Rules.NONE
 	sim.sphere_hp[sun] = 0.0
 	sim.sphere_t[sun] = 0.0
-
-
-static func _clock(seconds: float) -> String:
-	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
 
 
 # --- Red ---------------------------------------------------------------------

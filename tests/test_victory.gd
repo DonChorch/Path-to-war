@@ -22,7 +22,9 @@ func _give(sim: GameSim, side: int, quest: int) -> void:
 
 func _ends(sim: GameSim) -> Array:
 	var seen: Array = []
-	sim.game_over.connect(func(winner: int, reason: String) -> void: seen.append_array([winner, reason]))
+	# Débil: la partida no puede guardarse a sí misma en su propia señal.
+	var game: WeakRef = weakref(sim)
+	sim.game_over.connect(func(winner: int, reason: StringName, args: Dictionary) -> void: seen.append_array([winner, Hud.say(game.get_ref(), Notices.ENDINGS[reason], args)]))
 	return seen
 
 
@@ -160,9 +162,9 @@ func test_magnate_holds_and_loses_a_quarter() -> void:
 func test_warning_is_anonymous_and_unique() -> void:
 	var sim: GameSim = _sim(40)
 	var seen: Array = []
-	sim.notice.connect(func(captain: int, text: String, _kind: StringName) -> void:
-		if text.contains("objetivo"):
-			seen.append([captain, text]))
+	sim.notice.connect(func(captain: int, key: StringName, args: Dictionary, _kind: StringName) -> void:
+		if key == &"quest_near":
+			seen.append([captain, args]))
 	_give(sim, 1, Rules.Quest.ROUTES)
 	sim.quest_sum[1] = Secrets.goal(sim, 1, Rules.Quest.ROUTES) * 0.76
 	_seconds(sim, 5)
@@ -173,7 +175,7 @@ func test_warning_is_anonymous_and_unique() -> void:
 	sim.quest_sum[1] *= 2.0
 	_seconds(sim, 2)
 	ok(Secrets.rival_near(sim, 0), "si vuelve a subir, vuelve")
-	eq(seen, [[Rules.NONE, "Alguien está por cumplir su objetivo"]], "una vez, para todos y sin nombre")
+	eq(seen, [[Rules.NONE, {}]], "una vez, para todos y sin nombre")
 
 
 func test_bombs_and_fleets_count_people() -> void:
@@ -408,7 +410,7 @@ func test_every_quest_is_explained_to_the_player() -> void:
 			for text: String in [panel._text.text, panel._tip.text]:
 				ok(text.length() > 15 and not text.contains("%") and not text.contains(" 1 "), "%s: «%s»" % [title, text])
 		sim.time = 5.0
-		panel.receive("Te atacan", &"alert")
+		panel.receive(&"distress", {"planet": 0}, &"alert")
 		panel.refresh()
 		ok(panel._log.visible, "guarda los mensajes")
 		panel.tall = 1.0

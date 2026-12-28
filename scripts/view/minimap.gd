@@ -132,15 +132,18 @@ func _get_tooltip(at: Vector2) -> String:
 		if sun < 0:
 			return ""
 		var side: int = sim.spheres[sun]
-		return "Sol %s: %s" % [Dyson.NAMES[sun], "sin esfera" if side == Rules.NONE else "esfera de %s, gana en %s" % [sim.side_title(side), Ui.clock(maxf(Dyson.left(sim, sun), 0.0))]]
+		if side == Rules.NONE:
+			return tr("Sol %s: sin esfera") % Dyson.NAMES[sun]
+		return tr("Sol {0}: esfera de {1}, gana en {2}").format([Dyson.NAMES[sun], Hud.faction_name(sim, side), Ui.clock(maxf(Dyson.left(sim, sun), 0.0))])
 	var p: PlanetState = sim.planets[id]
 	if not _known(p):
-		return "%s: sin explorar" % p.title
+		return tr("%s: sin explorar") % p.title
+	var kind: String = tr(p.world().title).to_lower()
 	if not Fog.sees(sim, _mine(), p):
-		return "%s: mundo %s. La última vez que lo viste: %s." % [p.title, p.world().title.to_lower(), _memory(p)]
+		return tr("{0}: mundo {1}. La última vez que lo viste: {2}.").format([p.title, kind, _memory(p)])
 	if p.empire == 0:
-		return "%s: %s, %s, %s t" % [p.title, p.world().title.to_lower(), Hud.side_name(sim, p).to_lower(), Ui.number(p.resources)]
-	return "%s: mundo %s. %s. Desarrollo %d %%" % [p.title, p.world().title.to_lower(), Hud.side_name(sim, p), p.development() * 100.0 / Rules.SCALE]
+		return "%s: %s, %s, %s t" % [p.title, kind, Hud.side_name(sim, p).to_lower(), Ui.number(p.resources)]
+	return tr("{0}: mundo {1}. {2}. Desarrollo {3} %").format([p.title, kind, Hud.side_name(sim, p), int(p.development() * 100.0 / Rules.SCALE)])
 
 
 ## Tramos rectos entre dos planetas. Si el camino corto cruza el borde, sigue por el lado opuesto.
@@ -195,14 +198,14 @@ func _mine() -> int:
 
 func _memory(p: PlanetState) -> String:
 	if Fog.ruined(sim, _mine(), p):
-		return "arrasado"
+		return tr("arrasado")
 	var empire: int = Fog.empire_of(sim, _mine(), p)
 	var side: int = Fog.side_of(sim, _mine(), p)
 	if empire == 0:
-		return "deshabitado"
+		return tr("deshabitado")
 	if empire <= sim.captains:
-		return "colonia de %s" % sim.captain_title(empire - 1)
-	return "%s, %s" % [Catalog.POWERS[empire], "indeciso" if side == Rules.NONE else "afín a %s" % sim.side_title(side)]
+		return tr("colonia de %s") % Hud.captain_name(sim, empire - 1)
+	return "%s, %s" % [tr(Catalog.POWERS[empire]), tr("indeciso") if side == Rules.NONE else tr("afín a %s") % Hud.faction_name(sim, side)]
 
 
 func _draw() -> void:

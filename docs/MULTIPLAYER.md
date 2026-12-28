@@ -1,6 +1,6 @@
 # Jugar en red
 Una persona es el anfitrión: la partida corre en su PC. Entran hasta seis personas; la IA puede ocupar los puestos libres.
-Todos necesitan la **misma versión** de `path_to_war.exe`.
+Todos necesitan la **misma versión** de Planetbreakers.
 
 ## Por internet (Epic)
 1. El anfitrión elige **Multijugador → Crear sala** y pulsa **Copiar código**.

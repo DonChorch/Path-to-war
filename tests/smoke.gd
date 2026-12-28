@@ -1,5 +1,6 @@
 extends SceneTree
 ## Humo determinista: recorre la aplicación real, del menú al final, con entrada simulada.
+## Con `-- en` la recorre en inglés y busca restos de español en cada control visible.
 
 var _frame: int = 0
 var _start: Vector2
@@ -10,6 +11,8 @@ var _errors: PackedStringArray = []
 
 func _initialize() -> void:
 	seed(1)
+	Settings.place = "user://settings_humo.cfg"
+	DirAccess.remove_absolute(Settings.place)
 	change_scene_to_file("res://scenes/main_menu.tscn")
 
 
@@ -19,7 +22,11 @@ func _process(_dt: float) -> bool:
 	if _frame > 580:
 		OS.delay_msec(20)
 	var game := current_scene as GameScreen
+	if _frame > 2 and _frame % 5 == 0 and not Ui.spanish():
+		_check_english()
 	match _frame:
+		1:
+			_switch("en" if "en" in OS.get_cmdline_user_args() else "es")
 		5:
 			_check((current_scene as MainMenu)._update.is_visible_in_tree() and (current_scene as MainMenu)._update.text == "Buscar actualizaciones", "el menú deja buscar actualizaciones")
 			_press("Buscar actualizaciones")
@@ -49,7 +56,14 @@ func _process(_dt: float) -> bool:
 			_check(root.gui_get_focus_owner() != null, "el menú se puede manejar con teclado")
 			(current_scene as MainMenu)._seed.text = "7"
 			_press("Despegar")
+			# La partida se arma en español y cambia sobre la marcha: lo escrito una sola vez también tiene que cambiar.
+			if not Ui.spanish():
+				_switch("es")
 		30:
+			if "en" in OS.get_cmdline_user_args():
+				_switch("en")
+				# Lo ya dicho queda como se dijo: se apaga solo en unos segundos.
+				game.hud._feed.get_child(0).free()
 			_check(game != null, "se abre la partida")
 			if game == null:
 				return _finish()
@@ -99,13 +113,13 @@ func _process(_dt: float) -> bool:
 			game.player.colonists = 400
 			game.hud.orbit._due = 0.0
 		335:
-			_press("Dejar 400 colonos")
+			_press(tr("Dejar %s colonos") % "400")
 			_check(game.sim.owner_of(game.sim.planets[40]) == 0, "coloniza desde la interfaz")
 			game.player.credits = 500000
 			game.hud.orbit._due = 0.0
 			game.hud.orbit._tabs.current_tab = 1
 		340:
-			_press("Subir 2.000")
+			_press(tr("Subir %s") % Ui.number(2000.0))
 			_check(game.sim.planets[40].level(0) == 1, "mejora desde la interfaz")
 			var foe: PlanetState = game.sim.planets[1]
 			game.sim._launch(0, 0, Rules.Weapon.NEUTRON, 32000, foe.pos, foe.pos)
@@ -128,7 +142,7 @@ func _process(_dt: float) -> bool:
 		370:
 			_check(game != null and game.sim.time < 1.0, "reinicia limpio")
 			_check(root.get_child_count() + game.get_child_count() == _nodes, "sin nodos sobrantes")
-			game.sim._finish(Rules.Side.GREEN, "prueba")
+			game.sim._finish(Rules.Side.GREEN, &"time")
 		380:
 			_press("Menú principal")
 		390:
@@ -147,6 +161,24 @@ func _finish() -> bool:
 	print("HUMO %s: %d fotogramas" % ["bien" if _errors.is_empty() else "mal", _frame])
 	quit(0 if _errors.is_empty() else 1)
 	return true
+
+
+func _switch(language: String) -> void:
+	Settings.language = language
+	Settings.apply()
+
+
+## Nada de lo que se ve, ni su ayuda, queda en español.
+func _check_english() -> void:
+	var spanish := RegEx.create_from_string("(?i)[áéíóúñ¿¡]|\\b(el|los|las|una|con|para|que|tus?|sin|por|del|en|y|de|planetas?|mundo)\\b")
+	for node: Node in root.find_children("*", "Control", true, false):
+		var control := node as Control
+		if not control.is_visible_in_tree():
+			continue
+		var text: String = str(control.get("text")) if "text" in control and control.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED else ""
+		for shown: String in [control.atr(text), control.atr(control.tooltip_text)]:
+			if spanish.search(shown) != null and not shown in ["Español", "Idioma / Language"] and not shown.contains("©"):
+				_errors.append("en español: «%s»" % shown)
 
 
 ## Pulsa el botón visible y activo con ese texto exacto.

@@ -13,7 +13,7 @@ func _duel() -> GameSim:
 	return sim
 
 
-func test_weapon_table_matches_original() -> void:
+func test_weapon_table_matches_base() -> void:
 	var powers: PackedInt32Array = []
 	var speeds: PackedFloat32Array = []
 	for def: WeaponDef in Catalog.WEAPONS:
@@ -118,13 +118,13 @@ func test_torpedo_hits_and_mine_arms() -> void:
 func test_last_hull_ends_game() -> void:
 	var sim: GameSim = _duel()
 	var result: Array = []
-	sim.game_over.connect(func(winner: int, reason: String) -> void: result.append_array([winner, reason]))
+	sim.game_over.connect(func(winner: int, reason: StringName, _args: Dictionary) -> void: result.append_array([winner, reason]))
 	sim.ships[1].hulls = 0
 	sim.damage_ship(sim.ships[1], 32000, 0)
 	ok(sim.ships[1].eliminated, "eliminado")
 	for i: int in 11:
 		sim.tick(1.0)
-	eq(result, [Rules.Side.GREEN, "sin naves"], "gana Verde")
+	eq(result, [Rules.Side.GREEN, &"no_ships"], "gana Verde")
 	var stamp: float = sim.time
 	sim.tick(1.0)
 	eq(sim.time, stamp, "la partida terminada no avanza")

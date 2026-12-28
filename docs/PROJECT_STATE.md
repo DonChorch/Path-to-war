@@ -1,7 +1,7 @@
 # Estado del proyecto
 
 - **Fase actual:** 9 cerrada: multijugador con anfitrión en su PC, 2 a 6 personas (2026-12-26).
-- **Hitos cerrados:** fases 0 a 9. Los 944 archivos originales conservan su hash.
+- **Hitos cerrados:** fases 0 a 9.
 - **Bugs abiertos:** ninguno conocido.
 - **Salas (1.8.0, 2026-12-26):** código corto, lista pública y permiso para entrar. Diseño en `LOBBYS.md`. Probado con Epic real entre dos procesos de este equipo.
 - **Metas ajustables (1.9.0, 2026-12-26):** el anfitrión cambia lo que pide cada misión, con márgenes (RULEBOOK §7b).
@@ -14,11 +14,15 @@
 - **HUD nuevo (1.14.0, 2026-12-27):** panel de abajo con la nave completa, dinero arriba a la derecha, peligro junto a la nave, menú de planeta angosto y misión secreta en cartas. Ver `STYLE_GUIDE.md`.
 - **Tutoriales, recursos y niebla (1.15.0, 2026-12-27):** cuatro cursos con libreto (`Missions`, `Drill`, `Conquest`, `Envoy`), recursos de la nave en cuartos de círculo, una mira por arma y niebla de batalla optativa (`Fog`, RULEBOOK §1b y ADR-49). El menú avisa de versiones nuevas con el juego abierto.
 - **Impulso, flotas y HUD (1.16.0, 2026-12-27):** tanque de impulso propio con su mejora (ADR-50), flota según la Defensa (ADR-51), dinero con ingresos por minuto abajo a la izquierda, misión siempre a la vista, avisos de carga y botón «Volver a la partida».
-- **Última prueba (2026-12-27):** 193 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 6 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
-- **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
+- **Español e inglés (1.17.0, 2026-12-28):** traducción de Godot con el español como origen y `resources/i18n/en.po`; los avisos de la simulación viajan como clave y datos (`Notices`). Los ítems tienen nombres propios en los dos idiomas. Voz y glosario en `STYLE_GUIDE.md`, decisión en ADR-52.
+- **Última prueba (2026-12-28):** 199 pruebas, humo de 600 fotogramas en español y en inglés, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 6 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Ejecutable:** `build/planetbreakers.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** con niebla, la IA trata como sin explorar lo que cambió sin que lo viera (`CaptainAi._knows`); revisarlo si se la ve adivinar. `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
 ## Sin comprobar
+- El inglés leído por una persona de habla inglesa.
+- Una sala por internet con un jugador en español y otro en inglés: solo se probó en red en este equipo.
+- Nombres nuevos de los ítems con una persona jugando: si se entiende qué hace cada uno. «Blindaje» suma vida y podría confundirse con el escudo.
 - 1.16.0 con una persona jugando: esquivar y disparar a la vez, lo débil que queda una colonia nueva, y el ritmo de los avisos de carga.
 - «Volver a la partida» entre dos casas: la vuelta se prueba en red en este equipo, el botón solo en captura.
 - Niebla de batalla con personas y por internet: solo pruebas automáticas, capturas y red en este equipo.
@@ -36,12 +40,12 @@
 - Volver a una partida pública tras cerrar el juego: usa la invitación guardada y el relé solo lo fuerza el anfitrión.
 - Red entre equipos distintos, por internet, y la apertura del puerto por UPnP: solo se probó en `127.0.0.1`.
 - Equilibrio de razas y rutas con una persona jugando. Entre bots, la facción del jugador ganó 3 de 30.
-- Rendimiento en equipos modestos, sobre todo con varias explosiones nucleares juntas.
+- Rendimiento en equipos modestos, sobre todo con varios Rompemundos juntos.
 - Efectos de la 1.5.0 vistos por una persona jugando: se miraron en capturas, sin escuchar los sonidos.
 - Ventaja del Mercader entre bots: gana 24 de 30 partidas (ADR-34).
 - Equilibrio de la diplomacia y de la recompensa del líder con una persona jugando: solo se miraron partidas entre bots.
 - «Primer vuelo» con alguien que nunca jugó: las misiones se completan en pruebas automáticas, no se midió si se entienden.
-- Dureza de las estaciones y precio del detector con una persona jugando.
+- Dureza de las estaciones y precio del Rompevelos con una persona jugando.
 - Ritmo de las naves mineras con una persona jugando.
 - Misiones y esfera con una persona jugando: ritmo, dureza de la constructora y si se entienden. Entre bots, Azote y Némesis salen rápido y Dominio casi nunca (`VICTORIA.md` §4).
 

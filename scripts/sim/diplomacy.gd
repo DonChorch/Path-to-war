@@ -43,7 +43,7 @@ static func propose(sim: GameSim, side: int, other: int) -> bool:
 		_sign(sim, side, other, pact)
 		return true
 	sim.offers[at(side, other)] = Rules.OFFER_TIME
-	sim.tell_side(other, "%s te propone %s. Diplomacia: tecla Q" % [sim.side_title(side), _word(pact)], &"energy")
+	sim.tell_side(other, &"offer_alliance" if pact == Rules.Pact.ALLY else &"offer_peace", {"who": sim.head_of(side)}, &"energy")
 	return true
 
 
@@ -56,7 +56,7 @@ static func step_down(sim: GameSim, side: int, other: int) -> bool:
 		return true
 	_agree(sim, side, other, Rules.Pact.NEUTRAL)
 	_trust(sim, other, side, -Rules.BREAK_TRUST)
-	sim.notice.emit(Rules.NONE, "%s rompe su alianza con %s" % [sim.side_title(side), sim.side_title(other)], &"alert")
+	sim.notice.emit(Rules.NONE, &"alliance_broken", {"who": sim.head_of(side), "foe": sim.head_of(other)}, &"alert")
 	return true
 
 
@@ -64,12 +64,12 @@ static func step_down(sim: GameSim, side: int, other: int) -> bool:
 static func declare_war(sim: GameSim, side: int, other: int) -> void:
 	_agree(sim, side, other, Rules.Pact.ENEMY)
 	_trust(sim, other, side, -Rules.WAR_TRUST)
-	sim.notice.emit(Rules.NONE, "%s declara la guerra a %s" % [sim.side_title(side), sim.side_title(other)], &"alert")
+	sim.notice.emit(Rules.NONE, &"war", {"who": sim.head_of(side), "foe": sim.head_of(other)}, &"alert")
 	var friend: int = ally_of(sim, other)
 	if friend != Rules.NONE and sim.relation(side, friend) != Rules.Pact.ENEMY:
 		_agree(sim, side, friend, Rules.Pact.ENEMY)
 		_trust(sim, friend, side, -Rules.BREAK_TRUST)
-		sim.notice.emit(Rules.NONE, "%s entra en guerra junto a %s" % [sim.side_title(friend), sim.side_title(other)], &"alert")
+		sim.notice.emit(Rules.NONE, &"war_joined", {"who": sim.head_of(friend), "foe": sim.head_of(other)}, &"alert")
 
 
 ## Todo golpe gasta la confianza de quien lo recibe. Si se agota habiendo pacto, es la guerra.
@@ -87,7 +87,7 @@ static func gift(sim: GameSim, ship: ShipState, other: int) -> bool:
 	ship.credits -= Rules.GIFT
 	sim.pay(sim.ships[sim.head_of(other)], Rules.GIFT)
 	_trust(sim, other, ship.side, Rules.GIFT_TRUST)
-	sim.tell_side(other, "%s te regala %d créditos" % [sim.side_title(ship.side), Rules.GIFT], &"mineral")
+	sim.tell_side(other, &"gift", {"who": sim.head_of(ship.side), "n": Rules.GIFT}, &"mineral")
 	return true
 
 
@@ -166,7 +166,7 @@ static func _think(sim: GameSim, brain: CaptainAI) -> void:
 				propose(sim, side, other)
 			else:
 				sim.offers[at(other, side)] = 0
-				sim.tell_side(other, "%s rechaza tu propuesta" % sim.side_title(side), &"alert")
+				sim.tell_side(other, &"offer_refused", {"who": sim.head_of(side)}, &"alert")
 		elif sim.relation(side, other) != Rules.Pact.ENEMY and wish <= Rules.WAR_WISH and sim.time >= CaptainAI.PEACE[sim.config.difficulty]:
 			step_down(sim, side, other)
 		elif wants and sim.offers[at(side, other)] == 0 and sim.rng.randf() < Rules.OFFER_CHANCE:
@@ -177,7 +177,7 @@ static func _sign(sim: GameSim, side: int, other: int, pact: int) -> void:
 	_agree(sim, side, other, pact)
 	for i: int in [at(side, other), at(other, side)]:
 		sim.trust[i] = maxf(sim.trust[i], 0.0)
-	sim.notice.emit(Rules.NONE, "%s y %s acuerdan %s" % [sim.side_title(side), sim.side_title(other), _word(pact)], &"energy")
+	sim.notice.emit(Rules.NONE, &"alliance" if pact == Rules.Pact.ALLY else &"peace", {"who": sim.head_of(side), "foe": sim.head_of(other)}, &"energy")
 
 
 static func _agree(sim: GameSim, a: int, b: int, pact: int) -> void:
@@ -188,7 +188,3 @@ static func _agree(sim: GameSim, a: int, b: int, pact: int) -> void:
 
 static func _trust(sim: GameSim, side: int, toward: int, amount: float) -> void:
 	sim.trust[at(side, toward)] = clampf(sim.trust[at(side, toward)] + amount, Rules.MIN_TRUST, Rules.MAX_TRUST)
-
-
-static func _word(pact: int) -> String:
-	return "una alianza" if pact == Rules.Pact.ALLY else "la paz"

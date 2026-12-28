@@ -7,6 +7,7 @@ signal changed
 
 const LATEST: String = "https://api.github.com/repos/DonChorch/Path-to-war/releases/latest"
 const DOWNLOADS: String = "https://github.com/DonChorch/Path-to-war/releases/download/"
+## Nombres de cuando el juego se llamaba Path to War, igual que el texto de `digest`: cambiarlos deja sin actualizaciones a las versiones ya repartidas.
 const PACK: String = "PathToWar.zip"
 const FOLDER: String = "PathToWar/"
 const EXE: String = "path_to_war.exe"
@@ -65,7 +66,7 @@ func _ready() -> void:
 ## Reinicia solo desde el menú y sin sala abierta: nunca corta una partida.
 func _process(_dt: float) -> void:
 	if updating and _http != null and _http.get_body_size() > 4096:
-		_say("Actualizando a la versión %s: %d %%" % [_version, _http.get_downloaded_bytes() * 100.0 / _http.get_body_size()])
+		_say(tr("Actualizando a la versión %s: %d %%") % [_version, _http.get_downloaded_bytes() * 100.0 / _http.get_body_size()])
 	if Net.link != null or not get_tree().current_scene is MainMenu:
 		return
 	if _ready_pack == "":
@@ -78,7 +79,7 @@ func _process(_dt: float) -> void:
 	DirAccess.remove_absolute(pack)
 	if not done:
 		available = _version
-		_say("Hay una versión nueva (%s), pero no se pudo instalar en la carpeta del juego." % _version)
+		_say(tr("Hay una versión nueva (%s), pero no se pudo instalar en la carpeta del juego.") % _version)
 		return
 	OS.set_restart_on_exit(true)
 	get_tree().quit()
@@ -97,7 +98,7 @@ func look() -> void:
 	_say("")
 	var answer: String = await _search()
 	if available == "" and not updating:
-		_say("No se pudo buscar. Revisa la conexión." if answer == "" else "Ya tienes la última versión (%s)" % current())
+		_say(tr("No se pudo buscar. Revisa la conexión.") if answer == "" else tr("Ya tienes la última versión (%s)") % current())
 
 
 ## Sin internet o sin publicaciones se juega igual, sin avisos. Devuelve la respuesta de GitHub, o vacío.
@@ -134,7 +135,7 @@ func update() -> void:
 	var version: String = available
 	available = ""
 	updating = true
-	_say("Actualizando a la versión %s" % version)
+	_say(tr("Actualizando a la versión %s") % version)
 	var signature: PackedByteArray = Marshalls.base64_to_raw((await _get_bytes(DOWNLOADS + "v%s/%s.firma" % [version, PACK], 4096)).get_string_from_ascii().strip_edges())
 	_version = version
 	var path: String = ProjectSettings.globalize_path("user://actualizacion.zip")
@@ -145,11 +146,11 @@ func update() -> void:
 		DirAccess.remove_absolute(path)
 		available = version
 		updating = false
-		_say("No se pudo comprobar la versión %s. Sigues con la %s." % [version, current()])
+		_say(tr("No se pudo comprobar la versión {0}. Sigues con la {1}.").format([version, current()]))
 		return
 	_ready_pack = path
 	updating = false
-	_say("Versión %s lista: se instala al volver al menú." % version)
+	_say(tr("Versión %s lista: se instala al volver al menú.") % version)
 
 
 ## Descarga a memoria, o a `path`. Vacío si algo falla.

@@ -11,9 +11,13 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	var column: VBoxContainer = Ui.dialog(self, "Ajustes")
+	_first = Ui.choice(["Español", "English"], Settings.LANGUAGES.find(Settings.tongue()), func(i: int) -> void:
+		Settings.language = Settings.LANGUAGES[i]
+		Settings.apply())
+	column.add_child(Ui.row("Idioma / Language", _first))
 	column.add_child(Ui.label("Jugabilidad", &"LabelDim"))
-	_first = Ui.choice(["Moderno", "Clásico"], int(Settings.classic_controls), func(i: int) -> void: Settings.classic_controls = i == 1)
-	column.add_child(Ui.row("Controles", _first))
+	var controls: OptionButton = Ui.choice(["Moderno", "Clásico"], int(Settings.classic_controls), func(i: int) -> void: Settings.classic_controls = i == 1)
+	column.add_child(Ui.row("Controles", controls))
 	var gauge: CheckButton = Ui.toggle("Indicador en la nave", Settings.ship_gauge, func(on: bool) -> void: Settings.ship_gauge = on)
 	gauge.tooltip_text = "Vida, escudo e impulso junto a tu nave.\nSin él, siguen abajo a la izquierda."
 	column.add_child(gauge)

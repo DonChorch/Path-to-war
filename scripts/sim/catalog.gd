@@ -26,7 +26,7 @@ const CATEGORY_HELP: PackedStringArray = [
 	"Recarga más vida a las naves de tu facción que orbitan.",
 	"La tienda repone sus artículos más rápido.",
 	"Admite más población y la hace crecer más rápido:\nmás tributo y más puntos.",
-	"El planeta levanta más escudos, si tiene capas en su tienda,\ny su flota lleva más escoltas, con más vida y más torpedos.",
+	"El planeta levanta más escudos, si tiene capas en su tienda,\ny su flota lleva más escoltas, con más vida y más misiles.",
 ]
 ## Orden estable: el índice es `PlanetState.kind`. El 0 es el de todas las bases.
 const WORLDS: Array[WorldDef] = [

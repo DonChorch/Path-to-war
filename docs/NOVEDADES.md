@@ -1,6 +1,15 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.17.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Nombre nuevo:** el juego pasa a llamarse **Planetbreakers**, con logo nuevo. Tus partidas y ajustes siguen donde estaban. Si ya lo tenías, el programa conserva su nombre de archivo y se actualiza igual que siempre.
+- **Español e inglés:** elige el idioma con el botón de arriba a la izquierda del menú o en Ajustes. Cambia al instante, también en medio de una partida. La primera vez sigue el idioma de tu equipo. En una sala, cada jugador lee en el suyo.
+- **Un inglés con voz propia:** no es una traducción literal. Vega, las razas, los avisos y las armas están escritos para sonar a ciencia ficción.
+- **Nombres nuevos en la tienda:** Lanza solar, Rompemundos, Semilla de plaga, Mina acechante, Campo Banshee, Velo espectral, Rompevelos, Luz de clemencia, Carta de lealtades, Motor de grieta, Motor Helión, Blindaje, Condensadores, Bodega extra y Nave de reserva. Hacen lo mismo que antes, con las mismas teclas y los mismos precios.
+- **Créditos del menú:** ahora muestran solo la autoría del juego.
+
 ## 1.16.0
 Todos los jugadores de una sala necesitan esta versión.
 

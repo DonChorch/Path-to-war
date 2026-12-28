@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Bomba de neutrones"
+title = "Rompemundos"
 power = 32000
 speed = 4608.0
 cooldown = 2.0

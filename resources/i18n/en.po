@@ -1,0 +1,2492 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Planetbreakers\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# ---- Ajustes, actualizador ----
+
+msgid "Actualizando a la versión %s: %d %%"
+msgstr "Updating to version %s: %d%%"
+
+msgid "Hay una versión nueva (%s), pero no se pudo instalar en la carpeta del juego."
+msgstr "Version %s is out, but it could not be installed in the game folder."
+
+msgid "No se pudo buscar. Revisa la conexión."
+msgstr "Search failed. Check your connection."
+
+msgid "Ya tienes la última versión (%s)"
+msgstr "You have the latest version (%s)"
+
+msgid "Actualizando a la versión %s"
+msgstr "Updating to version %s"
+
+msgid "No se pudo comprobar la versión {0}. Sigues con la {1}."
+msgstr "Version {0} failed verification. You are still on {1}."
+
+msgid "Versión %s lista: se instala al volver al menú."
+msgstr "Version %s is ready. It installs when you return to the menu."
+
+msgid "Solo se actualiza el juego instalado en Windows"
+msgstr "Only the installed Windows game can update itself"
+
+msgid "Versión %s"
+msgstr "Version %s"
+
+msgid "Buscar actualizaciones"
+msgstr "Check for updates"
+
+msgid "Pregunta si hay una versión nueva."
+msgstr "Asks whether a new version is out."
+
+msgid "Actualizando…"
+msgstr "Updating…"
+
+msgid "Buscando…"
+msgstr "Searching…"
+
+msgid "Actualizar a la %s"
+msgstr "Update to %s"
+
+msgid "Descarga la versión nueva. Al terminar, el juego se cierra y se abre solo."
+msgstr "Downloads the new version. When it is done, the game closes and reopens by itself."
+
+# ---- Epic y red ----
+
+msgid "Esta copia del juego no trae los datos de conexión con Epic."
+msgstr "This copy of the game has no Epic connection data."
+
+msgid "Epic no aceptó los datos del juego (%s)."
+msgstr "Epic did not accept the game's data (%s)."
+
+msgid "Epic rechazó las claves de esta copia del juego."
+msgstr "Epic rejected this copy's keys."
+
+msgid "No se pudo entrar a Epic (%s). Revisa tu conexión a internet."
+msgstr "Could not reach Epic (%s). Check your internet connection."
+
+msgid "Epic no pudo dar la lista (%s)."
+msgstr "Epic could not provide the list (%s)."
+
+msgid "No hay ninguna sala con ese código."
+msgstr "No room answers to that code."
+
+msgid "Epic no pudo abrir esa sala (%s)."
+msgstr "Epic could not open that room (%s)."
+
+msgid "La sala no respondió. Pide un código nuevo."
+msgstr "The room did not answer. Ask for a new code."
+
+msgid "No se pudo conectar. Pide una invitación nueva y revisa que la dirección del anfitrión se alcance desde tu red."
+msgstr "Connection failed. Ask for a new invite and check that your network can reach the host's address."
+
+msgid "Tu versión del juego no coincide con la del anfitrión."
+msgstr "Your game version does not match the host's."
+
+msgid "El anfitrión no aceptó la entrada."
+msgstr "The host did not let you in."
+
+msgid "La partida ya empezó."
+msgstr "The match has already started."
+
+msgid "Esa invitación ya no sirve. Pide una nueva."
+msgstr "That invite is no longer valid. Ask for a new one."
+
+msgid "La sala está llena."
+msgstr "The room is full."
+
+msgid "El anfitrión te sacó de la sala."
+msgstr "The host removed you from the room."
+
+msgid "Epic no pudo abrir la sala."
+msgstr "Epic could not open the room."
+
+msgid "Eso no es una invitación por internet."
+msgstr "That is not an internet invite."
+
+msgid "Epic no pudo iniciar la conexión."
+msgstr "Epic could not start the connection."
+
+msgid "Se cortó la conexión con el anfitrión."
+msgstr "Contact with the host was lost."
+
+msgid "Piloto"
+msgstr "Pilot"
+
+msgid "El anfitrión envió datos que no se entienden."
+msgstr "The host sent data this game cannot read."
+
+msgid "El router no puede abrir el puerto. Pasa si UPnP está apagado o si hay dos routers en cadena. Usen una red virtual o abre el UDP {port} a mano."
+msgstr "The router cannot open the port. This happens when UPnP is off or two routers are chained. Use a virtual network, or open UDP {port} by hand."
+
+msgid "El router rechazó abrir el puerto UDP {port}."
+msgstr "The router refused to open UDP port {port}."
+
+msgid "El puerto quedó abierto, pero la dirección del router (%s) no es pública: hay otro router detrás o tu proveedor la comparte. Usen una red virtual."
+msgstr "The port is open, but the router's address (%s) is not public: there is another router behind it, or your provider shares it. Use a virtual network."
+
+# ---- Nombres de sala: en inglés el rasgo va delante ----
+
+msgid "{noun} {trait}"
+msgstr "{trait} {noun}"
+
+msgid "Cometa"
+msgstr "Comet"
+
+msgid "Cúmulo"
+msgstr "Cluster"
+
+msgid "Eclipse"
+msgstr "Eclipse"
+
+msgid "Meteoro"
+msgstr "Meteor"
+
+msgid "Pulsar"
+msgstr "Pulsar"
+
+msgid "Cuásar"
+msgstr "Quasar"
+
+msgid "Satélite"
+msgstr "Satellite"
+
+msgid "Planeta"
+msgstr "Planet"
+
+msgid "Asteroide"
+msgstr "Asteroid"
+
+msgid "Horizonte"
+msgstr "Horizon"
+
+msgid "Faro"
+msgstr "Beacon"
+
+msgid "Portal"
+msgstr "Gate"
+
+msgid "Rayo"
+msgstr "Thunderbolt"
+
+msgid "Umbral"
+msgstr "Threshold"
+
+msgid "Vórtice"
+msgstr "Vortex"
+
+msgid "Núcleo"
+msgstr "Core"
+
+msgid "Rojo"
+msgstr "Red"
+
+msgid "Azul"
+msgstr "Blue"
+
+msgid "Dorado"
+msgstr "Golden"
+
+msgid "Negro"
+msgstr "Black"
+
+msgid "Blanco"
+msgstr "White"
+
+msgid "Perdido"
+msgstr "Lost"
+
+msgid "Errante"
+msgstr "Wandering"
+
+msgid "Eterno"
+msgstr "Eternal"
+
+msgid "Helado"
+msgstr "Frozen"
+
+msgid "Ardiente"
+msgstr "Burning"
+
+msgid "Lejano"
+msgstr "Distant"
+
+msgid "Oculto"
+msgstr "Hidden"
+
+msgid "Veloz"
+msgstr "Swift"
+
+msgid "Antiguo"
+msgstr "Ancient"
+
+msgid "Solitario"
+msgstr "Lonely"
+
+msgid "Salvaje"
+msgstr "Savage"
+
+# ---- Catálogo ----
+
+msgid "Corsario"
+msgstr "Corsair"
+
+msgid "Mercader"
+msgstr "Merchant"
+
+msgid "Colono"
+msgstr "Settler"
+
+msgid "Minería"
+msgstr "Mines"
+
+msgid "Educación"
+msgstr "Academies"
+
+msgid "Puerto"
+msgstr "Drydocks"
+
+msgid "Fabricación"
+msgstr "Foundries"
+
+msgid "Agricultura"
+msgstr "Farmlands"
+
+msgid "Defensa"
+msgstr "Ramparts"
+
+msgid "El planeta repone mineral por su cuenta y no se agota.\nCon minería, puerto y fabricación en nivel 2, manda una nave a traer mineral de los asteroides."
+msgstr "The planet replenishes its own ore and never runs dry.\nWith Mines, Drydocks and Foundries at level 2, it sends a ship to haul ore from the asteroids."
+
+msgid "El planeta paga más tributo, una vez por minuto."
+msgstr "The planet pays more tribute, once per minute."
+
+msgid "Recarga más vida a las naves de tu facción que orbitan."
+msgstr "Restores more hull to your faction's ships in orbit."
+
+msgid "La tienda repone sus artículos más rápido."
+msgstr "The market restocks faster."
+
+msgid "Admite más población y la hace crecer más rápido:\nmás tributo y más puntos."
+msgstr "Feeds more people and helps them multiply:\nmore tribute, more points."
+
+msgid "El planeta levanta más escudos, si tiene capas en su tienda,\ny su flota lleva más escoltas, con más vida y más misiles."
+msgstr "The planet raises more shields, if its market stocks layers,\nand its fleet flies with more escorts, thicker hulls and more Hornets."
+
+msgid "Liga Auriga"
+msgstr "Auriga League"
+
+msgid "Dominio de Sarn"
+msgstr "Dominion of Sarn"
+
+msgid "Coro de Ilhue"
+msgstr "Choir of Ilhue"
+
+msgid "Forja Karon"
+msgstr "Karon Forge"
+
+msgid "Red Omicron"
+msgstr "Omicron Network"
+
+msgid "Mareas de Nuum"
+msgstr "Tides of Nuum"
+
+msgid "Pacto Tessara"
+msgstr "Tessara Pact"
+
+msgid "Colmena Vhar"
+msgstr "Vhar Hive"
+
+msgid "Prisma Eterno"
+msgstr "Eternal Prism"
+
+msgid "Clanes Brundar"
+msgstr "Brundar Clans"
+
+msgid "Matriz Quor"
+msgstr "Quor Matrix"
+
+msgid "Consejo Lirio"
+msgstr "Council of the Lily"
+
+msgid "Enemigo"
+msgstr "Enemy"
+
+msgid "Neutral"
+msgstr "Neutral"
+
+msgid "Aliado"
+msgstr "Ally"
+
+# ---- Tutorial: habla Vega ----
+
+msgid "Orbita un planeta vacío"
+msgstr "Orbit an empty planet"
+
+msgid "Soy Vega, tu control de vuelo. Vamos despacio: primero, salir de casa."
+msgstr "This is Vega, Flight Control. I'll be the voice in your ear. First lesson: leave home."
+
+msgid "Sigue la flecha y pulsa E al llegar."
+msgstr "Follow the arrow and press E when you arrive."
+
+msgid "Buena maniobra."
+msgstr "Clean approach, captain."
+
+msgid "WASD para volar y Mayús para ir más rápido. El radar marca el destino."
+msgstr "WASD to fly, Shift to go faster. The radar marks your destination."
+
+msgid "Mina 300 t"
+msgstr "Mine 300 t"
+
+msgid "Bajo tus pies hay mineral. Es el dinero de los que recién empiezan."
+msgstr "There's ore under that crust. Every fortune out here started with dirt under the nails."
+
+msgid "Pulsa Minar. Tu mineral sube abajo a la izquierda."
+msgstr "Press Mine. Your ore count climbs at the bottom left."
+
+msgid "Bodega cargada. Ahora hay que venderlo."
+msgstr "Hold's heavy. Now find someone hungry for it."
+
+msgid "Mientras minas bajan tus escudos. Si te mueves lejos, vuelve a orbitar."
+msgstr "Your shields drop while you mine. If you drift away, orbit again."
+
+msgid "Vende el mineral"
+msgstr "Sell the ore"
+
+msgid "Los planetas con menos mineral pagan mejor."
+msgstr "Go where the mines ran dry. The planets with the least ore pay the most."
+
+msgid "Orbita el planeta marcado y pulsa Vender."
+msgstr "Orbit the marked planet and press Sell."
+
+msgid "Primeros créditos. Gástalos bien."
+msgstr "Your first credits. Make them count."
+
+msgid "Sigue la flecha hasta un planeta habitado y pulsa E."
+msgstr "Follow the arrow to an inhabited planet and press E."
+
+msgid "Mejora un planeta"
+msgstr "Upgrade a planet"
+
+msgid "Aquí no se conquista solo a tiros: un planeta indeciso se une a quien lo ayuda."
+msgstr "Guns aren't the only way to take a world. An unaligned planet remembers who built its walls."
+
+msgid "Orbita un planeta indeciso y paga una mejora."
+msgstr "Orbit an unaligned planet and pay for an upgrade."
+
+msgid "Ya te miran con otros ojos."
+msgstr "They're saying your name down there. Kindly, for once."
+
+msgid "Cualquier mejora sirve. Están en la segunda pestaña."
+msgstr "Any upgrade will do. They're on the second tab."
+
+msgid "Funda una colonia"
+msgstr "Found a colony"
+
+msgid "En tu base hay gente que quiere mudarse. Ya te subí 200 colonos."
+msgstr "There are people at your base who want a new sky. 200 of them are aboard, and they're counting on you."
+
+msgid "Déjalos en un planeta vacío. Los cuentas abajo a la izquierda."
+msgstr "Land them on an empty planet. Your colonist count is at the bottom left."
+
+msgid "Un mundo nuevo, y es tuyo."
+msgstr "Lights on a dead world. You put them there."
+
+msgid "Sigue la flecha y orbita. En una partida, los colonos suben solos al orbitar tus planetas."
+msgstr "Follow the arrow and orbit. In a match, colonists board on their own while you orbit your planets."
+
+msgid "Abre una ruta"
+msgstr "Open a trade route"
+
+msgid "Dos planetas tuyos: hora de que el dinero venga solo."
+msgstr "Two planets under your flag. Time the money came to you."
+
+msgid "Desde tu base, abre una ruta."
+msgstr "Open a route from your base."
+
+msgid "El carguero ya salió. Te paga en cada viaje."
+msgstr "Freighter's away. Every run it makes, you get paid."
+
+msgid "Está en la pestaña Rutas, orbitando tu base."
+msgstr "Orbit your base and open the Routes tab."
+
+msgid "Compra misiles"
+msgstr "Buy Hornet Salvos"
+
+msgid "Tanta riqueza llama la atención. Mejor ir armados."
+msgstr "Wealth shines a long way in the dark. Let's not be the only ones unarmed."
+
+msgid "En la tienda, compra misiles."
+msgstr "Buy Hornet Salvos at the Market."
+
+msgid "Se eligen con la tecla 2."
+msgstr "Loaded and restless. Key 2 selects them."
+
+msgid "En la tienda de tu base, primer ícono de Armamento."
+msgstr "At your base's Market, first icon under Weapons."
+
+msgid "Compra la carta de lealtades"
+msgstr "Buy the Allegiance Chart"
+
+msgid "Para pelear hay que saber contra quién."
+msgstr "Before a war, learn who's in it."
+
+msgid "En la tienda, compra la carta."
+msgstr "Buy the chart at the Market."
+
+msgid "Ahora el radar muestra de quién es cada planeta. Espera… veo algo."
+msgstr "Now the radar shows who holds every planet. Wait… I've got contacts."
+
+msgid "Está en Utilitarios. Cuesta 25.000 créditos."
+msgstr "It's under Utilities. It costs 25,000 credits."
+
+msgid "Defiende tu base"
+msgstr "Defend your base"
+
+msgid "¡Vienen por nosotros! Tu planeta lanzará su flota solo: así responde cuando lo atacan."
+msgstr "They're coming for home! Your planet will launch its own fleet: worlds fight back when they're hit."
+
+msgid "Derriba el crucero, la nave grande."
+msgstr "Bring down the cruiser, the big ship."
+
+msgid "¡Cayó! Sin crucero que las guíe, las escoltas se retiran."
+msgstr "Cruiser down! Without it to lead them, the escorts are running."
+
+msgid "Apunta un poco adelante del crucero y no te quedes quieto."
+msgstr "Aim a little ahead of the cruiser, and never sit still."
+
+msgid "Lanza una flota"
+msgstr "Launch a fleet"
+
+msgid "Ahora les toca a ellos. Pero ojo: mientras tu flota está afuera, nadie cuida la base."
+msgstr "Our turn. But hear me: while your fleet is out, nobody stands watch over home."
+
+msgid "Desde tu base, lanza una flota contra un planeta rival."
+msgstr "From your base, launch a fleet at a rival planet."
+
+msgid "Ahí van. Lo debilitan, pero no lo conquistan: eso viene después."
+msgstr "There they go. They'll bleed that world, but they won't take it. That part comes later."
+
+msgid "Si el hangar está vacío, espera a que descanse. La flota cuesta créditos."
+msgstr "If the hangar is empty, wait for it to recover. A fleet costs credits."
+
+msgid "Láser: blanco quieto"
+msgstr "Laser: still target"
+
+msgid "Bienvenido al campo de tiro, soy Vega. Empezamos fácil: ese dron no se mueve."
+msgstr "Vega here. Welcome to the range. We start easy: that drone isn't going anywhere."
+
+msgid "Apunta con el ratón y haz clic sobre el dron."
+msgstr "Aim with the mouse and click on the drone."
+
+msgid "Justo en el centro."
+msgstr "Dead center."
+
+msgid "Tecla 1 para el láser. Acércate siguiendo la flecha."
+msgstr "Key 1 for the laser. Follow the arrow to get close."
+
+msgid "Misiles: blanco en movimiento"
+msgstr "Hornet Salvo: moving target"
+
+msgid "Ahora se mueve. Los misiles pegan el doble que el láser, pero tardan en llegar."
+msgstr "This one runs. Hornets hit twice as hard as the laser, but they need time to arrive."
+
+msgid "Tecla 2. Dispara adelante del dron, no encima."
+msgstr "Key 2. Fire ahead of the drone, not at it."
+
+msgid "Eso es anticiparse."
+msgstr "You shot where it was going to die. Good."
+
+msgid "Mira hacia dónde va y apunta a unos dos cuerpos de distancia. De cerca es más fácil."
+msgstr "Watch its heading and lead it by about two ship lengths. It's easier up close."
+
+msgid "Lanza solar: romper escudos"
+msgstr "Sunlance: break shields"
+
+msgid "Le puse escudo. Cada capa reduce el daño a la mitad, y se rompe a fuerza de golpes."
+msgstr "I gave this one a shield. Every layer halves the damage, and every layer breaks if you hit it hard enough."
+
+msgid "Tecla 4. Rompe su escudo con la lanza solar."
+msgstr "Key 4. Break its shield with the Sunlance."
+
+msgid "¡Escudo roto! Ahora sí duele todo lo que le tires."
+msgstr "Shield's gone! Now it feels everything."
+
+msgid "Una capa aguanta dos impactos de la lanza solar y cae al tercero. Con misiles harían falta nueve."
+msgstr "A layer takes two Sunlance hits and falls on the third. Hornets would need nine."
+
+msgid "Mina: cortar el paso"
+msgstr "Mine: close the road"
+
+msgid "Siempre da la misma vuelta. A los que se repiten se los espera."
+msgstr "Same loop, every time. You don't chase a creature of habit. You wait for it."
+
+msgid "Tecla 3. Deja una mina en su camino."
+msgstr "Key 3. Leave a mine in its path."
+
+msgid "Cayó solo. Además, la mina lo deja a media velocidad."
+msgstr "Flew right into it. The mine also cuts its speed in half."
+
+msgid "Se arma donde haces clic. Aléjate de ella: también te daña a ti."
+msgstr "It arms where you click. Keep your distance: it will hurt you too."
+
+msgid "Rompevelos"
+msgstr "Veilpiercer"
+
+msgid "Otros también ponen minas, y camufladas. El rompevelos funciona solo."
+msgstr "You're not the only one who lays mines, and theirs are cloaked. The Veilpiercer works on its own."
+
+msgid "Acércate a la marca y destruye la mina de lejos."
+msgstr "Approach the marker and destroy the mine from a distance."
+
+msgid "Limpio. Sin rompevelos, la habrías encontrado con el casco."
+msgstr "Clear. Without that detector, you'd have found it with your hull."
+
+msgid "La descubres al entrar en el círculo punteado. Dispárale con el láser, tecla 1."
+msgstr "It shows up once it is inside the dotted circle. Shoot it with the laser, key 1."
+
+msgid "Velo espectral"
+msgstr "Ghost Veil"
+
+msgid "Ahora tú eres el que no se ve."
+msgstr "Your turn to be the thing nobody sees."
+
+msgid "Tecla C. Espera dos segundos."
+msgstr "Key C. Wait two seconds."
+
+msgid "Desapareciste. Bajo el velo, el primer disparo solo te delata."
+msgstr "I've lost you on every screen I have. Careful: under the Veil, your first shot does nothing but give you away."
+
+msgid "Gasta carga y baja tus escudos. Se apaga con la misma tecla."
+msgstr "It drains charge and drops your shields. The same key turns it off."
+
+msgid "Motor de grieta"
+msgstr "Rift Drive"
+
+msgid "Para llegar antes que nadie, o para irte."
+msgstr "For getting there first. Or for not being there at all."
+
+msgid "Tecla G y clic en el radar."
+msgstr "Key G, then click on the radar."
+
+msgid "¿Mareado? Se pasa."
+msgstr "Stomach still with you? It catches up."
+
+msgid "Necesita carga: si no salta, espera unos segundos."
+msgstr "It needs charge. If it won't jump, wait a few seconds."
+
+msgid "Banshee: bajar escudos"
+msgstr "Banshee Field: drop shields"
+
+msgid "Los planetas también llevan escudos. El Campo Banshee los corta a la mitad en todo el sector, los tuyos también."
+msgstr "Planets wear shields too. The Banshee screams and every shield in the sector is cut in half. Yours included."
+
+msgid "Tecla X, junto al planeta marcado."
+msgstr "Key X, next to the marked planet."
+
+msgid "Escudos a la mitad. Lo apago, que se come la carga."
+msgstr "Shields at half. I'm shutting it off before it eats your charge."
+
+msgid "Tienes que estar en el mismo sector que el planeta. Gasta mucha carga."
+msgstr "You must be in the same sector as the planet. It burns a lot of charge."
+
+msgid "Lanza solar: escudo de planeta"
+msgstr "Sunlance: planetary shield"
+
+msgid "Un planeta aguanta más que una nave. Sin parar, o su escudo se recupera."
+msgstr "A planet takes more killing than a ship. Don't let up, or its shield comes back."
+
+msgid "Tecla 4. Dispara al planeta hasta romper su escudo."
+msgstr "Key 4. Fire on the planet until its shield breaks."
+
+msgid "¡Escudo planetario abajo!"
+msgstr "Planetary shield down! The sky is open."
+
+msgid "Una capa cae al séptimo impacto seguido de la lanza solar. Con misiles serían más de veinte."
+msgstr "A layer falls on the seventh Sunlance hit in a row. Hornets would need more than twenty."
+
+msgid "Nave nodriza"
+msgstr "Flagship"
+
+msgid "Esta no es un dron: es el capitán rival, y dispara. Muévete siempre de costado."
+msgstr "That's no drone. That's a rival captain, and this one shoots back. Keep moving sideways."
+
+msgid "Tecla 4. Rompe sus dos escudos con la lanza solar y remátala."
+msgstr "Key 4. Break both shields with the Sunlance and finish it."
+
+msgid "¡Nodriza abajo! Cobras la recompensa. Volverá en otra nave, pero con menos equipo."
+msgstr "Flagship down! The bounty is yours. That captain will be back in another ship, and lighter for it."
+
+msgid "No la dejes respirar: sus escudos se recuperan. Si pierdes la nave, sales de nuevo con todo."
+msgstr "Give it no rest: its shields recover. If you lose your ship, you launch again fully equipped."
+
+msgid "Guerra biológica"
+msgstr "Biological warfare"
+
+msgid "Sin su capitán cerca, vamos por su colonia. La plaga mata de a poco y no la frenan los escudos."
+msgstr "Their captain is gone, so we go for the colony. The Blight kills slowly, and no shield keeps it out. I don't enjoy this lesson."
+
+msgid "Tecla 6. Infecta el planeta marcado."
+msgstr "Key 6. Infect the marked planet."
+
+msgid "Infectado. Cuanta más gente hay, más mueren."
+msgstr "It's in the air down there. The more people, the more it takes."
+
+msgid "La semilla es muy lenta: dispara cerca y espera a que llegue. El planeta se defiende."
+msgstr "The canister is very slow: fire up close and wait for it to land. The planet will defend itself."
+
+msgid "Vacía el planeta"
+msgstr "Empty the planet"
+
+msgid "Una flota lo debilita, pero no lo conquista. Para que sea tuyo tiene que quedar sin gente."
+msgstr "A fleet can wound a world, never claim it. To make it yours, no one can be left to say otherwise."
+
+msgid "Tecla 4. Dispara hasta dejarlo en cero habitantes."
+msgstr "Key 4. Fire until it has zero population."
+
+msgid "Vacío. Ahora no es de nadie."
+msgstr "Silence on every channel. It belongs to no one now."
+
+msgid "Primero cae el escudo, al séptimo impacto seguido de la lanza solar; después, la gente. Mira su cartel."
+msgstr "The shield falls first, on the seventh Sunlance in a row; then the people. Watch the planet's label."
+
+msgid "Conquístalo"
+msgstr "Claim it"
+
+msgid "Apúrate, antes de que llegue otro. Ya te subí 500 colonos."
+msgstr "Move, before someone else does. I've put 500 colonists aboard."
+
+msgid "Orbita el planeta y pulsa Dejar colonos."
+msgstr "Orbit the planet and press Land colonists."
+
+msgid "¡Es tuyo! Así se conquista: vaciar y poblar."
+msgstr "It's yours! That's conquest, captain: empty it, then fill it with your own."
+
+msgid "Hacen falta al menos 200 colonos. En una partida suben solos al orbitar tus planetas."
+msgstr "You need at least 200 colonists. In a match they board on their own while you orbit your planets."
+
+msgid "Cura tu planeta"
+msgstr "Heal your planet"
+
+msgid "Quedaron focos de tu propia plaga, y ahora la gente es tuya."
+msgstr "Your own Blight is still smoldering down there. And now those people are yours."
+
+msgid "Quédate en órbita y pulsa la tecla V."
+msgstr "Stay in orbit and press V."
+
+msgid "Curado. Curar también te gana el cariño de los indecisos."
+msgstr "Clean. Unaligned worlds remember a healer, too."
+
+msgid "La luz dura 8 segundos y alcanza a todo el sector. Si no alcanza, úsala otra vez."
+msgstr "Mercylight lasts 8 seconds and covers the whole sector. If that isn't enough, use it again."
+
+msgid "Rompemundos"
+msgstr "Worldbreaker"
+
+msgid "Queda otra colonia rival. Esta no la queremos: la vamos a arrasar de un solo golpe."
+msgstr "One rival colony left. We don't want this one. One shot, and there's nothing to want."
+
+msgid "Tecla 5. Dispara al planeta desde lejos."
+msgstr "Key 5. Fire on the planet from far away."
+
+msgid "En ruinas: nadie podrá habitarlo por un buen rato. La lanza solar conquista; esto solo arrasa."
+msgstr "Ash and glass. No one will live there for a long while. The Sunlance wins worlds. This only ends them."
+
+msgid "Los escudos lo frenan: bájalos antes. Y aléjate, la explosión también te alcanza."
+msgstr "Shields blunt it, so bring them down first. And back off: the blast reaches you too."
+
+msgid "Planeta indeciso"
+msgstr "Unaligned planet"
+
+msgid "Soy Vega. Ese planeta no es de ningún capitán: está indeciso. No hace falta conquistarlo, hay que convencerlo."
+msgstr "Vega here. That planet answers to no captain. You don't have to take it. Give it a reason."
+
+msgid "Orbítalo y paga mejoras hasta que se una a ti."
+msgstr "Orbit it and pay for upgrades until it joins you."
+
+msgid "Se unió a ti sin un solo tiro."
+msgstr "They raised your flag themselves. Not a shot fired."
+
+msgid "Se une con 5.000 de ventaja sobre el rival más querido: la ves en la pestaña Planeta. Curarle la plaga también suma."
+msgstr "It joins once your loyalty leads the best-loved rival by 5,000: see the Planet tab. Curing its Blight counts too."
+
+msgid "Potencia neutral"
+msgstr "Neutral power"
+
+msgid "Los indecisos responden a una potencia neutral. Si ella te quiere, todos sus planetas te reciben mejor."
+msgstr "Unaligned worlds answer to older powers. Win the power over and every one of its planets opens its doors a little wider."
+
+msgid "Abre Diplomacia (Q) y hazle el regalo marcado."
+msgstr "Open Diplomacy (Q) and send the marked gift."
+
+msgid "Ya es tu aliada: sus planetas te recargan y te refugian."
+msgstr "They stand with you now. Their planets will repair you and give you shelter."
+
+msgid "Si atacas sus planetas se vuelve enemiga: te disparan y no comercian contigo."
+msgstr "Attack its planets and it turns on you: they open fire and refuse to trade."
+
+msgid "Confianza"
+msgstr "Trust"
+
+msgid "Con los otros capitanes empiezas en guerra. Antes de pedir la paz, gánate su confianza."
+msgstr "You start at war with every other captain. Before you ask for peace, give them a reason to believe you."
+
+msgid "En Diplomacia (Q), hazle un regalo al rival marcado."
+msgstr "In Diplomacy (Q), send the marked rival a gift."
+
+msgid "Ahora confía más en ti. En paz sube sola; cada golpe la baja."
+msgstr "They trust you a little more. Peace builds it by itself. Every hit tears it down."
+
+msgid "La confianza es el número junto al corazón. Va de -60 a 100."
+msgstr "Trust is the number next to the heart. It runs from -60 to 100."
+
+msgid "La paz"
+msgstr "Peace"
+
+msgid "Enemigo, neutral, aliado: se sube un escalón por vez, y tienen que querer los dos."
+msgstr "Enemy, neutral, ally. You climb one step at a time, and you both have to want it."
+
+msgid "En Diplomacia (Q), pulsa Proponer paz y espera."
+msgstr "In Diplomacy (Q), press Offer peace and wait."
+
+msgid "En paz: no se atacan y puedes comerciar en sus planetas."
+msgstr "The guns are quiet. You hold fire, they hold fire, and you may trade at their planets."
+
+msgid "Contesta en unos 10 segundos. En una partida puede decir que no, si desconfía de ti."
+msgstr "The answer takes about 10 seconds. In a match they can refuse, if they don't trust you."
+
+msgid "La alianza"
+msgstr "The alliance"
+
+msgid "Un aliado te recarga y te refugia. Puedes tener uno solo, y mientras quede un tercero en pie."
+msgstr "An ally repairs you and shelters you. You may have only one, and only while a third side still stands."
+
+msgid "En Diplomacia (Q), pulsa Proponer alianza y espera."
+msgstr "In Diplomacy (Q), press Offer alliance and wait."
+
+msgid "¡Aliados! Quien le declare la guerra a uno, la tiene con los dos. Si quedan solo ustedes, ganan juntos."
+msgstr "Allies! War on one is war on both. If you two are the last ones standing, you win together."
+
+msgid "Contesta en unos 10 segundos. Romper un trato no pide permiso, pero cuesta mucha confianza."
+msgstr "The answer takes about 10 seconds. Breaking a pact needs no one's leave, but it costs a great deal of trust."
+
+msgid "Primer vuelo"
+msgstr "First flight"
+
+msgid "Práctica de armas"
+msgstr "Weapons range"
+
+msgid "Conquista"
+msgstr "Conquest"
+
+msgid "Diplomacia"
+msgstr "Diplomacy"
+
+msgid "Tu flota ya va en camino y vuelve sola. Con esto sabes ganar dinero y defenderte: ahora te enseño a disparar."
+msgstr "Your fleet knows the way there and the way home. You can earn a living and hold your ground. Now I'll teach you to shoot."
+
+msgid "Ya dominas tu arsenal. Toca usarlo de verdad: un capitán rival y sus planetas."
+msgstr "You know your weapons. Now use them on someone who minds: a rival captain, and everything they own."
+
+msgid "Ya sabes conquistar. Falta lo más barato: sumar planetas sin pelear."
+msgstr "You can take a world by force. There's a cheaper way, and it leaves no graves."
+
+msgid "Ya sabes negociar, y con eso terminas la academia. Elige bien a tus amigos."
+msgstr "You can fight and you can talk. The academy has nothing left to teach you. Choose your friends well, captain. Vega out."
+
+# ---- Avisos de la partida ----
+
+msgid "Misión cumplida: +{n} créditos"
+msgstr "Mission complete: +{n} credits"
+
+msgid "Una flota enemiga va hacia {planet}"
+msgstr "Enemy fleet closing on {planet}"
+
+msgid "Una flota enemiga busca tus cargueros"
+msgstr "An enemy fleet is hunting your freighters"
+
+msgid "Barrera de energía"
+msgstr "Energy barrier"
+
+msgid "Suben {n} colonos"
+msgstr "Colonists aboard: +{n}"
+
+msgid "Perdiste: {item}"
+msgstr "Lost: {item}"
+
+msgid "Recompensa: {n} créditos"
+msgstr "Bounty: {n} credits"
+
+msgid "Tu flota hundió un carguero: {n} créditos"
+msgstr "Your fleet gutted a freighter: {n} credits"
+
+msgid "Perdiste {n} créditos con tu nave"
+msgstr "{n} credits burned with your ship"
+
+msgid "Destruyeron la nave constructora de {who}"
+msgstr "{who}: construction ship destroyed"
+
+msgid "Destruyeron tu carguero a {planet}"
+msgstr "Your freighter to {planet} is gone"
+
+msgid "Destruyeron la nave minera de {planet}"
+msgstr "{planet} has lost its mining ship"
+
+msgid "{race}: capitán sin naves"
+msgstr "{race}: a captain with no ships left"
+
+msgid "{planet} lanza su flota de defensa"
+msgstr "{planet} scrambles its defense fleet"
+
+msgid "Ruta perdida: {planet} ya no es de tu facción ni afín"
+msgstr "Route lost: {planet} is no longer yours or loyal to you"
+
+msgid "{planet} arrasado: inhabitable por {n} s"
+msgstr "{planet} is razed: uninhabitable for {n} s"
+
+msgid "{planet} pide auxilio"
+msgstr "{planet} is calling for help"
+
+msgid "{planet} vuelve a ser habitable"
+msgstr "{planet} can hold life again"
+
+msgid "{who}: facción derrotada"
+msgstr "{who}: faction destroyed"
+
+msgid "{who} se desconectó: la IA toma su nave"
+msgstr "{who} disconnected: the AI takes the helm"
+
+msgid "{who} volvió a su nave"
+msgstr "{who} is back at the helm"
+
+msgid "Alguien está por cumplir su objetivo"
+msgstr "Someone is about to fulfill a Secret Order"
+
+msgid "Tu nuevo marcado es {who}"
+msgstr "Your new mark is {who}"
+
+msgid "{who} te propone la paz. Diplomacia: tecla Q"
+msgstr "{who} offers you peace. Diplomacy: Q key"
+
+msgid "{who} te propone una alianza. Diplomacia: tecla Q"
+msgstr "{who} offers you an alliance. Diplomacy: Q key"
+
+msgid "{who} rechaza tu propuesta"
+msgstr "{who} turns you down"
+
+msgid "{who} y {foe} acuerdan la paz"
+msgstr "{who} and {foe} lay down their guns"
+
+msgid "{who} y {foe} acuerdan una alianza"
+msgstr "{who} and {foe} are now allies"
+
+msgid "{who} rompe su alianza con {foe}"
+msgstr "{who} breaks its alliance with {foe}"
+
+msgid "{who} declara la guerra a {foe}"
+msgstr "{who} declares war on {foe}"
+
+msgid "{who} entra en guerra junto a {foe}"
+msgstr "{who} goes to war beside {foe}"
+
+msgid "{who} te regala {n} créditos"
+msgstr "{who} sends you {n} credits"
+
+msgid "{who} envía una flota de construcción al sol {sun}"
+msgstr "{who} sends a construction fleet to the sun {sun}"
+
+msgid "{who} construye una Esfera de Dyson en {sun}"
+msgstr "{who} is caging {sun}: a Dyson Sphere has begun"
+
+msgid "Llegó otra flota a {sun}: la esfera avanza más rápido"
+msgstr "Another fleet reached {sun}: the sphere rises faster"
+
+msgid "Llegó otra flota a {sun}: la esfera quedó reparada en parte"
+msgstr "Another fleet reached {sun}: the sphere is partly repaired"
+
+msgid "{who} cerró su esfera en {sun}: gana en {time} si nadie la destruye"
+msgstr "{who} sealed the sphere at {sun}: victory in {time} unless it falls"
+
+msgid "Falta 1 minuto para que gane la esfera de {who}"
+msgstr "1 minute until the sphere of {who} wins the war"
+
+msgid "¡Destruyeron la esfera de {who} en {sun}!"
+msgstr "The sphere of {who} at {sun} is shattered!"
+
+msgid "misión secreta cumplida, {quest}"
+msgstr "Secret Order fulfilled, {quest}"
+
+msgid "completó la Esfera de Dyson en {sun}"
+msgstr "the Dyson Sphere closed around {sun}"
+
+msgid "fin del tiempo"
+msgstr "the clock ran out"
+
+msgid "sin naves"
+msgstr "the last ship is gone"
+
+msgid "sin planetas afines"
+msgstr "no world left that will answer"
+
+# ---- Misiones secretas ----
+
+msgid "Dominio"
+msgstr "Dominion"
+
+msgid "Ten %s planetas habitados durante 3 minutos seguidos."
+msgstr "Hold %s inhabited planets for 3 minutes straight."
+
+msgid "Ten un planeta habitado durante 3 minutos seguidos."
+msgstr "Hold one inhabited planet for 3 minutes straight."
+
+msgid "Si bajas de esa cantidad, el tiempo vuelve a empezar."
+msgstr "Drop below that number and the clock starts over."
+
+msgid "Cazador"
+msgstr "Headhunter"
+
+msgid "Destruye %s naves de capitanes rivales."
+msgstr "Destroy %s flagships of rival captains."
+
+msgid "Destruye la nave de un capitán rival."
+msgstr "Destroy a rival captain's flagship."
+
+msgid "Sus flotas y cargueros no cuentan."
+msgstr "Their fleets and freighters do not count."
+
+msgid "Magnate"
+msgstr "Tycoon"
+
+msgid "Junta %s créditos y no bajes de ahí por 2 minutos."
+msgstr "Amass %s credits and stay above that for 2 minutes."
+
+msgid "Si destruyen tu nave, pierdes un cuarto de tu dinero."
+msgstr "Lose your ship and you lose a quarter of your money."
+
+msgid "Némesis"
+msgstr "Nemesis"
+
+msgid "Destruye %s naves entre tus dos rivales marcados."
+msgstr "Destroy %s flagships from your two marked rivals."
+
+msgid "Hay un mínimo de cada uno."
+msgstr "There is a minimum for each."
+
+msgid "Imperio"
+msgstr "Empire"
+
+msgid "Llega a %s habitantes entre todos tus planetas."
+msgstr "Reach a population of %s across all your planets."
+
+msgid "Suman tus colonias chicas y grandes."
+msgstr "Every colony counts, great or small."
+
+msgid "Almirante"
+msgstr "Admiral"
+
+msgid "Deja sin habitantes %s planetas rivales con tus flotas."
+msgstr "Leave %s rival planets lifeless with your fleets."
+
+msgid "Deja sin habitantes un planeta rival con tus flotas."
+msgstr "Leave a rival planet lifeless with your fleets."
+
+msgid "Si lo vacía tu propia nave, no cuenta."
+msgstr "If your own ship empties it, it does not count."
+
+msgid "Barón del mineral"
+msgstr "Ore Baron"
+
+msgid "Reúne %s toneladas de mineral."
+msgstr "Haul in %s tons of ore."
+
+msgid "Cuenta lo que vendes y lo que traen tus naves mineras."
+msgstr "Ore you sell and ore your mining ships bring both count."
+
+msgid "Rey de las rutas"
+msgstr "Lord of the Lanes"
+
+msgid "Gana %s créditos con tus rutas comerciales."
+msgstr "Earn %s credits from your trade routes."
+
+msgid "Cuenta lo que cobras por cada entrega."
+msgstr "Every delivery you are paid for counts."
+
+msgid "Azote"
+msgstr "Scourge"
+
+msgid "Mata a %s habitantes de planetas rivales."
+msgstr "Kill %s people on rival planets."
+
+msgid "Cuentan tus ataques y los de tus flotas. La plaga no."
+msgstr "Your attacks and your fleets' count. The Blight does not."
+
+# ---- Consejos de Vega ----
+
+msgid "Ese remolino es una mina camuflada: rodéala o dispárale de lejos."
+msgstr "See that swirl? Cloaked mine. Go around it, or shoot it from far away."
+
+msgid "Poca vida: orbita un planeta tuyo o quédate quieto."
+msgstr "Your hull is failing. Orbit one of your planets, or hold still."
+
+msgid "Las estaciones rivales disparan. Acércate con varios escudos."
+msgstr "Rival stations shoot. Don't go near one without several shields."
+
+msgid "Al perder la nave pierdes la carga y parte del equipo."
+msgstr "When the ship goes, your cargo goes with it, and some of your gear."
+
+msgid "Bodega llena: vende donde escasee el mineral, pagan más."
+msgstr "Hold's full. Sell where ore is scarce: they pay more."
+
+msgid "Los asteroides también se minan: acércate y pulsa E."
+msgstr "Asteroids can be mined too. Get close and press E."
+
+msgid "Un planeta tuyo pide auxilio: orbítalo y te querrá más."
+msgstr "One of your planets is calling for help. Orbit it: they never forget who came."
+
+msgid "Un planeta tuyo tiene plaga: compra una luz de clemencia y úsala allí."
+msgstr "The Blight is on one of your planets. Buy a Mercylight and use it there."
+
+msgid "Ya tienes 200 colonos: déjalos en un planeta vacío y será tuyo."
+msgstr "You have 200 colonists aboard. Land them on an empty planet and it's yours."
+
+msgid "¿Viaje largo? Mantén Mayús: vuelas mucho más rápido. El tanque dura unos segundos y se recarga solo."
+msgstr "Long haul? Hold Shift: you fly much faster. The tank lasts a few seconds and refills itself."
+
+msgid "Junto a tu estación, tus escudos aguantan mucho más."
+msgstr "Fight beside your own station: your shields hold much longer there."
+
+msgid "Un rival te propone un trato: pulsa Q para contestar."
+msgstr "A rival wants to talk. Press Q to answer."
+
+msgid "Vega, control de vuelo"
+msgstr "Vega, Flight Control"
+
+msgid "Quedarme aquí"
+msgstr "Stay here"
+
+msgid "La partida sigue, sin más lecciones."
+msgstr "The match goes on, with no more lessons."
+
+msgid "Saltar las misiones"
+msgstr "Skip the missions"
+
+msgid "+%s créditos"
+msgstr "+%s credits"
+
+msgid "Curso completo: %s"
+msgstr "Course complete: %s"
+
+msgid "Seguir: %s"
+msgstr "Next: %s"
+
+# ---- Comunicaciones ----
+
+msgid "Esferas de Dyson"
+msgstr "Dyson Spheres"
+
+msgid "Mensajes"
+msgstr "Messages"
+
+msgid "Cúmplanla y gana tu equipo. Los rivales no la ven."
+msgstr "Fulfill it and your team wins. No rival can see it."
+
+msgid "Cúmplela y ganas la partida. Tus rivales no la ven."
+msgstr "Fulfill it and the war is yours. No rival can see it."
+
+msgid "Elige tu misión"
+msgstr "Choose your order"
+
+msgid "aguanta %s"
+msgstr "hold for %s"
+
+msgid "Elige tu misión secreta"
+msgstr "Choose your Secret Order"
+
+msgid "Misión secreta (T)"
+msgstr "Secret Order (T)"
+
+msgid "Comunicaciones (T)"
+msgstr "Comms (T)"
+
+msgid "Si no eliges en {time}, te toca la primera."
+msgstr "If you have not chosen in {time}, the first one is yours."
+
+msgid "Elige {who}. Si no lo hace en {time}, les toca la primera."
+msgstr "{who} chooses. If there is no choice in {time}, you get the first one."
+
+msgid "Destruye {0} naves entre {1} y {2}."
+msgstr "Destroy {0} flagships from {1} and {2}."
+
+msgid "Al menos %d de cada uno."
+msgstr "At least %d of each."
+
+msgid "Debe tenerlos un solo capitán. Si destruyen su nave, pierde un cuarto."
+msgstr "One captain must hold it all. Lose that ship and a quarter is gone."
+
+msgid "nadie"
+msgstr "no one"
+
+msgid "Aguanta %s"
+msgstr "Hold for %s"
+
+msgid "Destruye %d naves entre estos dos rivales."
+msgstr "Destroy %d flagships from these two rivals."
+
+msgid "fuera"
+msgstr "out"
+
+msgctxt "mark"
+msgid "listo"
+msgstr "done"
+
+msgid "falta %d"
+msgid_plural "faltan %d"
+msgstr[0] "%d to go"
+msgstr[1] "%d to go"
+
+msgid "{0} en {1}: gana en {2} · {3} %"
+msgstr "{0} at {1}: wins in {2} · {3}%"
+
+msgid "{0} en {1}: en obra, gana en {2} · {3} %"
+msgstr "{0} at {1}: under construction, wins in {2} · {3}%"
+
+msgid "{0} viaja a {1}: llega en {2}"
+msgstr "{0} en route to {1}: arrives in {2}"
+
+msgid "Tu esfera"
+msgstr "Your sphere"
+
+# ---- Diplomacia ----
+
+msgid "Enemigo: sus naves, estaciones y planetas te atacan, y no comercia contigo."
+msgstr "Enemy: their ships, stations and planets attack you, and they will not trade with you."
+
+msgid "Neutral: no se atacan y puedes comerciar en sus planetas.\nSi lo golpeas, pierde la confianza y vuelve la guerra."
+msgstr "Neutral: you do not attack each other, and you may trade at their planets.\nStrike them and the trust is gone. So is the peace."
+
+msgid "Aliado: sus planetas te recargan y sus estaciones te refugian.\nQuien le declare la guerra a uno, la tiene con los dos. Si quedan solo ustedes, ganan juntos."
+msgstr "Ally: their planets repair you and their stations shelter you.\nWar on one is war on both. If you are the last two standing, you win together."
+
+msgid "Diplomacia (Q)"
+msgstr "Diplomacy (Q)"
+
+msgid "Potencias neutrales"
+msgstr "Neutral powers"
+
+msgid "Regalar %s créditos: te gana su confianza."
+msgstr "Gift %s credits: it buys their trust."
+
+msgid "Afinidad de la potencia contigo. Con {0} es aliada: sus planetas te recargan y te refugian.\nCon -{0} es enemiga: te disparan y no comercian. Sube si mejoras sus planetas y baja si los atacas."
+msgstr "How this power regards you. At {0} it is an ally: its planets repair you and shelter you.\nAt -{0} it is an enemy: they fire on you and will not trade. Upgrade its planets to raise it. Attack them and it falls."
+
+msgid "Confianza: de {0} a {1}. Sube con la paz y los regalos; baja con cada golpe.\nPor debajo de {2}, se rompe cualquier trato."
+msgstr "Trust: from {0} to {1}. Peace and gifts raise it. Every hit lowers it.\nBelow {2}, any pact is broken."
+
+msgid "Contesta cuando lo haya pensado: mira la confianza, quién es más fuerte y si comparten enemigos."
+msgstr "They will answer once they have weighed it: trust, who is stronger, and whether you share enemies."
+
+msgid "✓ Aceptar paz"
+msgstr "✓ Accept peace"
+
+msgid "✓ Aceptar alianza"
+msgstr "✓ Accept alliance"
+
+msgid "Esperando…"
+msgstr "Waiting…"
+
+msgid "Proponer paz"
+msgstr "Offer peace"
+
+msgid "Proponer alianza"
+msgstr "Offer alliance"
+
+msgid "Cada bando puede tener un solo aliado, y solo si queda un tercero en pie."
+msgstr "Each side may have only one ally, and only while a third side still stands."
+
+msgid "Romper alianza"
+msgstr "Break alliance"
+
+msgid "Declarar guerra"
+msgstr "Declare war"
+
+msgid "Vuelven a ser neutrales, y pierde confianza en ti."
+msgstr "You go back to neutral, and they trust you less."
+
+msgid "La guerra empieza ya, también con su aliado."
+msgstr "War begins now, with their ally too."
+
+# ---- Mundo y partida ----
+
+msgid "{0} · nivel {1}"
+msgstr "{0} · level {1}"
+
+msgid "ARRASADO"
+msgstr "RAZED"
+
+msgid "Baja: %s"
+msgstr "Down: %s"
+
+msgid "Baja: %d mejoras"
+msgstr "Upgrades lost: %d"
+
+msgid "Bodega llena: vende el mineral"
+msgstr "Hold full: sell the ore"
+
+msgid "Partida cargada."
+msgstr "Match loaded."
+
+msgid "Tu base es %s. Mina, comercia y gana planetas."
+msgstr "%s is home. Mine, trade, and win worlds to its flag."
+
+msgid "Sin munición de %s: compra más en un planeta"
+msgstr "Out of ammo (%s): restock at a planet"
+
+msgid "La barrera te destruiría: el piloto no cruza"
+msgstr "The barrier would destroy you: autopilot will not cross"
+
+msgid "Perdiste una capa de escudo"
+msgstr "You lost a shield layer"
+
+msgid "Pausa"
+msgstr "Paused"
+
+msgid "Continuar"
+msgstr "Resume"
+
+msgid "Ajustes"
+msgstr "Settings"
+
+msgid "Guardar partida"
+msgstr "Save match"
+
+msgid "Reiniciar mapa"
+msgstr "Restart map"
+
+msgid "Menú principal"
+msgstr "Main menu"
+
+msgid "Cerrar la partida para todos"
+msgstr "End the match for everyone"
+
+msgid "Salir de la partida"
+msgstr "Leave the match"
+
+msgid "VICTORIA"
+msgstr "VICTORY"
+
+msgid "DERROTA"
+msgstr "DEFEAT"
+
+msgid "Motivo: %s."
+msgstr "How it ended: %s."
+
+msgid "Ganas junto a tu aliado."
+msgstr "You and your ally win it together."
+
+msgid "{0}: {1} puntos, {2}"
+msgstr "{0}: {1} points, {2}"
+
+msgid "Tú"
+msgstr "You"
+
+msgid "Tu equipo"
+msgstr "Your team"
+
+msgid "Misión: {0}, {1}"
+msgstr "Secret Order: {0}, {1}"
+
+msgid "Repetir mapa"
+msgstr "Replay map"
+
+msgid "Volver a la sala"
+msgstr "Back to the room"
+
+msgid "Desconectarse"
+msgstr "Disconnect"
+
+# ---- Metas ----
+
+msgid "Metas de las misiones"
+msgstr "Secret Order goals"
+
+msgid "%s: pedir menos"
+msgstr "%s: ask for less"
+
+msgid "%s: pedir más"
+msgstr "%s: ask for more"
+
+msgid "Usar las recomendadas"
+msgstr "Use the recommended goals"
+
+msgid "Volver"
+msgstr "Back"
+
+msgid "Metas de las misiones: recomendadas"
+msgstr "Secret Order goals: recommended"
+
+msgid "Metas de las misiones: ajustadas"
+msgstr "Secret Order goals: custom"
+
+msgid "Dependen de los jugadores, el mapa y la duración. Cada bando recibe dos misiones y elige una."
+msgstr "They depend on players, map and match length. Each side is dealt two orders and keeps one."
+
+msgid "En equipo se multiplican por sus capitanes, salvo Dominio y Magnate."
+msgstr "For teams, they are multiplied by the number of captains, except Dominion and Tycoon."
+
+msgid "Ten el %s %% de los planetas habitados durante 3 minutos seguidos."
+msgstr "Hold %s%% of the inhabited planets for 3 minutes straight."
+
+msgid "de {0} a {1}"
+msgstr "{0} to {1}"
+
+msgid "con 2 rivales o más"
+msgstr "with 2 or more rivals"
+
+msgid " %"
+msgstr "%"
+
+# ---- Panel de la nave ----
+
+msgid "Vida (corazón): la resistencia de tu nave. En cero, la pierdes.\nSe recarga quieto o en órbita.\n\nCarga (batería): la gastan las armas, el velo y el Campo Banshee.\nSe recarga sola.\n\nImpulso (Mayús): tiene su propio tanque, la línea fina de adentro.\nSe ve mientras no está lleno.\n\nEscudo: cada capa reduce el daño a la mitad.\nSe compran más en la tienda. Tecla F: subir o bajar."
+msgstr "Hull (heart): what stands between you and the void. At zero, you lose the ship.\nRecovers while you hold still or orbit.\n\nCharge (battery): spent by weapons, the Ghost Veil and the Banshee Field.\nRecovers by itself.\n\nAfterburner (Shift): has its own tank, the thin inner line.\nShown while it is not full.\n\nShield: every layer halves the damage.\nBuy more at the Market. F key: raise or lower."
+
+msgid "Créditos: para comprar, mejorar planetas, abrir rutas y mandar flotas.\nSe ganan vendiendo mineral, con rutas, tributos y recompensas."
+msgstr "Credits: buy gear, upgrade planets, open routes, send fleets.\nEarned from ore, routes, tribute and bounties."
+
+msgid "Deuda por préstamos. Mientras debas no puedes mejorar planetas.\nSe devuelve en cualquier planeta, en su primera pestaña."
+msgstr "Loan debt. While you owe, you cannot upgrade planets.\nPay it back at any planet, on its first tab."
+
+msgid "Mineral en la bodega.\nMínalo en planetas vacíos o asteroides (E) y véndelo en un planeta habitado.\nLas bodegas extra la agrandan."
+msgstr "Ore in the hold.\nMine it from empty planets or asteroids (E) and sell it at an inhabited planet.\nCargo Bays make the hold bigger."
+
+msgid "Colonos a bordo. Suben solos al orbitar planetas que te prefieren.\nCon 200 fundas una colonia en un planeta vacío."
+msgstr "Colonists aboard. They board on their own while you orbit planets that favor you.\n200 of them can found a colony on an empty planet."
+
+msgid "Naves de reserva. Si te destruyen, vuelves en una de ellas.\nSin reservas, la próxima derrota te deja fuera."
+msgstr "Reserve ships. If you are destroyed, you return in one of them.\nWith none left, the next loss is the last."
+
+msgid "Velocidad de tu nave."
+msgstr "Your ship's speed."
+
+msgid "Ingresos por minuto"
+msgstr "Income per minute"
+
+msgid "Diplomacia: propón la paz, alíate, regala o declara la guerra."
+msgstr "Diplomacy: offer peace, form an alliance, send gifts or declare war."
+
+msgid "Misión secreta: tu avance, las esferas y los mensajes."
+msgstr "Secret Order: your progress, the spheres and your messages."
+
+msgid "Láser. Tecla 1. No gasta munición, solo carga."
+msgstr "Laser. Key 1. Uses no ammo, only charge."
+
+msgid "Arrasado, inhabitable %s"
+msgstr "Razed, uninhabitable for %s"
+
+msgid "Deshabitado"
+msgstr "Uninhabited"
+
+msgid "Colonia tuya"
+msgstr "Your colony"
+
+msgid "Colonia de %s"
+msgstr "Colony of %s"
+
+msgid "indeciso"
+msgstr "unaligned"
+
+msgid "afín a ti"
+msgstr "loyal to you"
+
+msgid "afín a %s"
+msgstr "loyal to %s"
+
+msgid "%d planeta"
+msgid_plural "%d planetas"
+msgstr[0] "%d planet"
+msgstr[1] "%d planets"
+
+msgid "Planetas (%d)"
+msgstr "Planets (%d)"
+
+msgid "Rutas (%d)"
+msgstr "Routes (%d)"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Misión {0}: {1}"
+msgstr "Secret Order, {0}: {1}"
+
+msgid "%s: va primero.\nSi destruyes su nave, cobras %s créditos."
+msgstr "%s leads the war.\nDestroy that ship and collect %s credits."
+
+msgid "%s: vas primero.\nQuien te destruya cobra %s créditos."
+msgstr "%s: in the lead.\nWhoever destroys you collects %s credits."
+
+msgid "%s: van primero.\nQuien destruya su nave cobra %s créditos."
+msgstr "%s: your team is in the lead.\nWhoever destroys that ship collects %s credits."
+
+msgid "última"
+msgstr "last"
+
+msgid "colonos"
+msgstr "colonists"
+
+msgid "llena"
+msgstr "full"
+
+msgid "abajo"
+msgstr "down"
+
+msgid "debes %s"
+msgstr "you owe %s"
+
+msgid "cerca"
+msgstr "near"
+
+msgid "{0} en {1}: gana en {2}"
+msgstr "{0} at {1}: wins in {2}"
+
+msgid "Esfera de %s"
+msgstr "Sphere of %s"
+
+msgid "Un rival está por cumplir su misión"
+msgstr "A rival is about to fulfill a Secret Order"
+
+msgid "Quedaste fuera: observas la partida"
+msgstr "Your war is over. You watch from the dark."
+
+msgid "Nave destruida. Reapareces en tu base."
+msgstr "Ship lost. You will return at your base."
+
+msgid "Elige el destino del salto en el radar"
+msgstr "Choose your jump destination on the radar"
+
+msgid "E: orbitar %s"
+msgstr "E: orbit %s"
+
+msgid "Minando, escudos abajo. Moverte lo interrumpe"
+msgstr "Mining, shields down. Moving will interrupt it"
+
+msgid "E: minar asteroide (%s t)"
+msgstr "E: mine asteroid (%s t)"
+
+msgid "Bodega llena: vende el mineral en un planeta"
+msgstr "Hold full: sell the ore at a planet"
+
+msgid "No cruces la barrera: te destruiría"
+msgstr "Do not cross the barrier: it would destroy you"
+
+msgid "Una mina frenó tus motores"
+msgstr "A mine has choked your engines"
+
+msgid "Queda poca carga"
+msgstr "Charge is running low"
+
+msgid "Sin carga: espera un momento para disparar"
+msgstr "No charge: wait a moment before firing"
+
+# ---- Sala ----
+
+msgid "Abrir el puerto en mi router (UPnP)"
+msgstr "Open the port on my router (UPnP)"
+
+msgid "Todos contra todos"
+msgstr "Free for all"
+
+msgid "Cooperativo"
+msgstr "Co-op"
+
+msgid "Pásalo solo a quienes quieras en la partida."
+msgstr "Share it only with the people you want in the match."
+
+msgid "Está en la lista. Nadie entra sin que lo aceptes."
+msgstr "It is on the list. No one gets in unless you accept them."
+
+msgid "Multijugador"
+msgstr "Multiplayer"
+
+msgid "Los demás lo ven en la sala y sobre tu nave. No uses tu nombre real."
+msgstr "Others see it in the room and above your ship. Do not use your real name."
+
+msgid "Tu piloto"
+msgstr "Your pilot"
+
+msgid "Crear sala"
+msgstr "Create room"
+
+msgid "Por internet, con los servicios de Epic: sin abrir puertos ni instalar nada.\nNace privada. Epic recibe tu nombre de piloto y un identificador anónimo de este equipo."
+msgstr "Over the internet, through Epic's services: no ports to open, nothing to install.\nIt starts private. Epic receives your pilot name and an anonymous identifier for this computer."
+
+msgid "Tengo un código"
+msgstr "I have a code"
+
+msgid "El código de 8 signos que te pasó el anfitrión.\nEn red local o virtual, la invitación completa."
+msgstr "The 8-character code the host gave you.\nOn a local or virtual network, the full invite."
+
+msgid "Pegar"
+msgstr "Paste"
+
+msgid "Unirse"
+msgstr "Join"
+
+msgid "Sala en red local o virtual"
+msgstr "Local or virtual network room"
+
+msgid "Sin Epic: para la misma casa o una red virtual como Radmin VPN."
+msgstr "Without Epic: for the same house, or a virtual network such as Radmin VPN."
+
+msgid "Salas abiertas"
+msgstr "Open rooms"
+
+msgid "Buscar de nuevo"
+msgstr "Search again"
+
+msgid "Buscando salas…"
+msgstr "Searching for rooms…"
+
+msgid "No hay salas abiertas.\nCrea una y hazla pública."
+msgstr "No open rooms.\nCreate one and make it public."
+
+msgid "%d min"
+msgstr "%d min"
+
+msgid "Sin límite"
+msgstr "No limit"
+
+msgid "{0} · {1} mundos · {2} · {3} de {4} personas"
+msgstr "{0} · {1} worlds · {2} · {3} of {4} people"
+
+msgid "Está llena."
+msgstr "It is full."
+
+msgid "El anfitrión tiene que aceptarte."
+msgstr "The host has to accept you."
+
+msgid "Llena"
+msgstr "Full"
+
+msgid "Pedir entrar"
+msgstr "Ask to join"
+
+msgid "Privada"
+msgstr "Private"
+
+msgid "Pública"
+msgstr "Public"
+
+msgid "Privada: solo entra quien tiene el código.\nPública: cualquiera la ve en la lista y tú aceptas a cada persona."
+msgstr "Private: only people with the code can join.\nPublic: anyone can see it on the list, and you accept each person."
+
+msgid "Tu raza"
+msgstr "Your race"
+
+msgid "Fácil"
+msgstr "Easy"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Difícil"
+msgstr "Hard"
+
+msgid "10 minutos"
+msgstr "10 minutes"
+
+msgid "20 minutos"
+msgstr "20 minutes"
+
+msgid "40 minutos"
+msgstr "40 minutes"
+
+msgid "Chico: 16 mundos"
+msgstr "Small: 16 worlds"
+
+msgid "Medio: 36 mundos"
+msgstr "Medium: 36 worlds"
+
+msgid "Grande: 64 mundos"
+msgstr "Large: 64 worlds"
+
+msgid "Modo"
+msgstr "Mode"
+
+msgid "Rivales de la IA"
+msgstr "AI rivals"
+
+msgid "Dificultad"
+msgstr "Difficulty"
+
+msgid "Duración"
+msgstr "Length"
+
+msgid "Mapa"
+msgstr "Map"
+
+msgid "Niebla de batalla"
+msgstr "Fog of War"
+
+msgid "dirección o dirección:puerto"
+msgstr "address or address:port"
+
+msgid "Dirección para tus amigos"
+msgstr "Address for your friends"
+
+msgid "Mostrar mi IP pública y usarla"
+msgstr "Show my public IP and use it"
+
+msgid "Código para entrar a esta sala. Cambia si expulsas a alguien."
+msgstr "Code to join this room. It changes if you remove someone."
+
+msgid "Salir de la sala"
+msgstr "Leave the room"
+
+msgid "Despegar"
+msgstr "Launch"
+
+msgid "IA"
+msgstr "AI"
+
+msgid "Libre"
+msgstr "Open"
+
+msgid " (tú)"
+msgstr " (you)"
+
+msgid " · anfitrión"
+msgstr " · host"
+
+msgid "listo"
+msgstr "ready"
+
+msgid "esperando"
+msgstr "waiting"
+
+msgid "Expulsar a %s"
+msgstr "Remove %s"
+
+msgid "quiere entrar"
+msgstr "wants to join"
+
+msgid "Aceptar"
+msgstr "Accept"
+
+msgid "Rechazar a %s"
+msgstr "Turn away %s"
+
+msgid "No se pudo crear: el puerto %d está ocupado."
+msgstr "Could not create it: port %d is in use."
+
+msgid "Conectando con Epic…"
+msgstr "Connecting to Epic…"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Revisa el código: son %d letras o números."
+msgstr "Check the code: it has %d letters or numbers."
+
+msgid "Conectando con el anfitrión por Epic…"
+msgstr "Connecting to the host through Epic…"
+
+msgid "Eso no es una invitación completa. Copia de nuevo todo el texto que te pasó el anfitrión."
+msgstr "That invite is incomplete. Copy the whole text the host sent you again."
+
+msgid "Conectando con el anfitrión…"
+msgstr "Connecting to the host…"
+
+msgid "Consultando al router…"
+msgstr "Asking the router…"
+
+msgid "Puerto abierto. Ya puedes copiar la invitación para internet."
+msgstr "Port open. You can now copy the internet invite."
+
+msgid "Consultando…"
+msgstr "Asking…"
+
+msgid "No se pudo averiguar tu IP pública. Prueba de nuevo o escríbela a mano."
+msgstr "Your public IP could not be found. Try again, or type it in."
+
+msgid "Tu IP pública es {0}. Para que entren, el UDP {1} debe llegar a este equipo."
+msgstr "Your public IP is {0}. For others to join, UDP {1} must reach this computer."
+
+msgid "Código copiado. Pásalo solo a quienes quieras en la partida."
+msgstr "Code copied. Share it only with the people you want in the match."
+
+msgid "Escribe una dirección válida para tus amigos."
+msgstr "Type a valid address for your friends."
+
+msgid "Invitación copiada. Envíala solo a quien quieras en la partida."
+msgstr "Invite copied. Send it only to the people you want in the match."
+
+msgid "Este equipo: %s"
+msgstr "This computer: %s"
+
+msgid "Esperando a que el anfitrión te acepte…"
+msgstr "Waiting for the host to accept you…"
+
+msgid "Esperando a que el anfitrión vuelva a la sala…"
+msgstr "Waiting for the host to return to the room…"
+
+msgid "Preparando la sala…"
+msgstr "Preparing the room…"
+
+msgid "Copiar código"
+msgstr "Copy code"
+
+msgid "Copiar invitación"
+msgstr "Copy invite"
+
+msgid "Epic no dio un código ni pudo publicar la sala: pasa la invitación completa."
+msgstr "Epic gave no code and could not list the room: share the full invite."
+
+msgid "Ya no estoy listo"
+msgstr "Not ready"
+
+msgid "Estoy listo"
+msgstr "Ready"
+
+msgid "Faltan marcar listo: {0} de {1}"
+msgstr "Not ready yet: {0} of {1}"
+
+msgid "Esperando a que el anfitrión empiece…"
+msgstr "Waiting for the host to start…"
+
+msgid "Expulsado. No puede volver con el código anterior."
+msgstr "Removed. The old code will not let them back in."
+
+msgid "Expulsado. La invitación anterior ya no sirve: copia una nueva si falta alguien."
+msgstr "Removed. The old invite no longer works: copy a new one if someone is still missing."
+
+# ---- Menú ----
+
+msgid "Objetivo"
+msgstr "Objective"
+
+msgid "Queda en pie, suma más puntos, cumple tu misión secreta o termina una Esfera de Dyson."
+msgstr "Be the last one standing, score highest, fulfill your Secret Order, or close a Dyson Sphere."
+
+msgid "Mina"
+msgstr "Mine"
+
+msgid "Planetas vacíos y asteroides. Vende donde escasee el mineral."
+msgstr "Empty planets and asteroids. Sell where ore is scarce."
+
+msgid "Gana planetas"
+msgstr "Win planets"
+
+msgid "Mejora uno indeciso hasta que se una a ti."
+msgstr "Upgrade an unaligned one until it joins you."
+
+msgid "Coloniza"
+msgstr "Colonize"
+
+msgid "Junta 200 colonos orbitando un planeta tuyo y déjalos en uno vacío."
+msgstr "Gather 200 colonists while orbiting your own planet. Land them on an empty one."
+
+msgid "Comercia"
+msgstr "Trade"
+
+msgid "Una ruta entre dos planetas tuyos paga sola. Pueden asaltarla."
+msgstr "A route between two of your planets pays by itself. Raiders know it too."
+
+msgid "Protégete"
+msgstr "Take shelter"
+
+msgid "Tu estación dispara y refuerza tus escudos en órbita."
+msgstr "Your station fires on attackers and strengthens your shields in orbit."
+
+msgid "Ataca"
+msgstr "Strike"
+
+msgid "Con sus mejoras en nivel 3 y 2.000 habitantes, un planeta lanza flotas."
+msgstr "With its upgrades at level 3 and 2,000 people, a planet can launch fleets."
+
+msgid "Cuidado"
+msgstr "Beware"
+
+msgid "Un remolino es una mina camuflada: te frena. Dispárale de lejos."
+msgstr "A swirl is a cloaked mine: it slows you down. Shoot it from far away."
+
+msgid "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC velo · X Banshee · V clemencia · G salto · Q diplomacia · T misión secreta · Esc pausa y guardar\nZ o rueda del ratón: alejar la vista · clic en el radar: piloto automático"
+msgstr "WASD move · mouse aim and fire · Shift afterburner · E orbit or mine · F shields · 1-6 weapons\nC Ghost Veil · X Banshee Field · V Mercylight · G jump · Q diplomacy · T Secret Order · Esc pause and save\nZ or mouse wheel: zoom out · click the radar: autopilot"
+
+msgid "Aprende jugando: misiones cortas, mapa chico y un rival tranquilo."
+msgstr "Learn by flying: short missions, a small map, one patient rival."
+
+msgid "Prueba cada arma y cada aparato con blancos de práctica."
+msgstr "Try every weapon and every device on practice targets."
+
+msgid "Derriba una nave nodriza, conquista un planeta y arrasa otro."
+msgstr "Bring down a flagship. Take one planet. Burn another."
+
+msgid "Suma un planeta sin pelear, y pacta la paz y una alianza."
+msgstr "Win a planet without a fight, then make peace and an ally."
+
+msgid "Inactiva"
+msgstr "Off"
+
+msgid "Activa"
+msgstr "On"
+
+msgid "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nLa carta de lealtades solo marca los habitados al empezar."
+msgstr "Beyond your sight, the radar shows each planet as you last saw it,\nand only the rival ships that come near what is yours.\nThe Allegiance Chart marks only the planets inhabited at the start."
+
+msgid "Conquista la galaxia o arruínala"
+msgstr "Conquer the galaxy. Or break it."
+
+msgid "Volver a la partida"
+msgstr "Return to the match"
+
+msgid "Tu nave sigue en juego con la IA al mando. Al volver, la recuperas."
+msgstr "Your ship is still in play with the AI at the helm. Come back and take it."
+
+msgid "¿Cómo jugar?"
+msgstr "How to play"
+
+msgid "Nueva partida"
+msgstr "New match"
+
+msgid "Cargar partida"
+msgstr "Load match"
+
+msgid "Salir"
+msgstr "Quit"
+
+msgid "Rivales"
+msgstr "Rivals"
+
+msgid "  Rival %s"
+msgstr "  Rival %s"
+
+msgid "Facciones"
+msgstr "Factions"
+
+msgid "Alianza rival"
+msgstr "Rivals allied"
+
+msgid "al azar"
+msgstr "random"
+
+msgid "Semilla del mapa"
+msgstr "Map seed"
+
+msgid "Tutoriales"
+msgstr "Tutorials"
+
+msgid "%+d %% %s"
+msgstr "%+d%% %s"
+
+msgid "velocidad"
+msgstr "speed"
+
+msgid "daño recibido"
+msgstr "damage taken"
+
+msgid "bodega"
+msgstr "hold"
+
+msgid "regeneración"
+msgstr "regeneration"
+
+msgid "crecimiento"
+msgstr "growth"
+
+msgid "influencia al invertir"
+msgstr "influence from investment"
+
+msgid "ingresos de rutas"
+msgstr "route income"
+
+# ---- Radar ----
+
+msgid "Sol %s: sin esfera"
+msgstr "Sun %s: no sphere"
+
+msgid "Sol {0}: esfera de {1}, gana en {2}"
+msgstr "Sun {0}: sphere of {1}, wins in {2}"
+
+msgid "%s: sin explorar"
+msgstr "%s: uncharted"
+
+msgid "{0}: mundo {1}. La última vez que lo viste: {2}."
+msgstr "{0}: {1} world. When you last saw it: {2}."
+
+msgid "{0}: mundo {1}. {2}. Desarrollo {3} %"
+msgstr "{0}: {1} world. {2}. Development {3}%"
+
+msgid "arrasado"
+msgstr "razed"
+
+msgid "deshabitado"
+msgstr "uninhabited"
+
+msgid "colonia de %s"
+msgstr "colony of %s"
+
+# ---- Ajustes ----
+
+msgid "Jugabilidad"
+msgstr "Gameplay"
+
+msgid "Moderno"
+msgstr "Modern"
+
+msgid "Clásico"
+msgstr "Classic"
+
+msgid "Controles"
+msgstr "Controls"
+
+msgid "Indicador en la nave"
+msgstr "Ship indicator"
+
+msgid "Vida, escudo e impulso junto a tu nave.\nSin él, siguen abajo a la izquierda."
+msgstr "Hull, shield and afterburner beside your ship.\nWithout it, they stay at the bottom left."
+
+msgid "Pausa táctica en órbita"
+msgstr "Tactical pause in orbit"
+
+msgid "Consejos en la partida"
+msgstr "In-match tips"
+
+msgid "Cada consejo sale una vez.\nApágalo y enciéndelo para volver a verlos."
+msgstr "Each tip appears once.\nTurn this off and on to see them again."
+
+msgid "Sonido y pantalla"
+msgstr "Sound and display"
+
+msgid "Volumen"
+msgstr "Volume"
+
+msgid "Música"
+msgstr "Music"
+
+msgid "Sacudida y destellos"
+msgstr "Shake and flashes"
+
+msgid "Pantalla completa"
+msgstr "Full screen"
+
+# ---- Panel del planeta ----
+
+msgid "Mejoras"
+msgstr "Upgrade"
+
+msgid "Rutas"
+msgstr "Routes"
+
+msgid "Tienda"
+msgstr "Market"
+
+msgid "Flotas"
+msgstr "Fleets"
+
+msgid "Armamento"
+msgstr "Weapons"
+
+msgid "Mejoras de nave"
+msgstr "Ship upgrades"
+
+msgid "Utilitarios"
+msgstr "Utilities"
+
+msgid "Partir (E)"
+msgstr "Depart (E)"
+
+msgid "Mineral del planeta, en toneladas.\nCuanto menos tiene, mejor paga."
+msgstr "The planet's ore, in tons.\nThe less it has, the better it pays."
+
+msgid "Habitantes. Pagan impuestos y dan puntos."
+msgstr "Population. They pay taxes and give you points."
+
+msgid "Lo que te paga este planeta por minuto.\nSube con los habitantes, el desarrollo y la Educación."
+msgstr "What this planet pays you per minute.\nGrows with population, development and Academies."
+
+msgid "Ventaja de tu afinidad sobre la del rival más querido.\nCon %s de ventaja, el planeta se une a ti."
+msgstr "How far your loyalty leads the best-loved rival's.\nAt a lead of %s, the planet joins you."
+
+msgid "Desarrollo: la media de sus mejoras.\nHabilita artículos y hace crecer la estación."
+msgstr "Development: the average of its upgrades.\nUnlocks goods and makes the station grow."
+
+msgid "Capas de escudo del planeta."
+msgstr "The planet's shield layers."
+
+msgid "Plaga: mata población hasta que la curas."
+msgstr "The Blight: it kills the population until you cure it."
+
+msgid "Nivel de la estación orbital, de 1 a 3. Dispara a los rivales\ny refuerza los escudos de tu bando y de sus aliados en órbita."
+msgstr "Orbital station level, 1 to 3. It fires on rivals\nand strengthens the shields of your side and its allies in orbit."
+
+msgid "Los colonos nacen en los planetas que te prefieren: cuanto más te quieren, más llegan.\nSuben solos mientras orbitas. Con %s fundas una colonia en un planeta vacío."
+msgstr "Colonists come from planets that favor you: the deeper the loyalty, the more of them.\nThey board on their own while you orbit. %s of them can found a colony on an empty planet."
+
+msgid "Llena la bodega con mineral. Mientras tanto, los escudos bajan."
+msgstr "Fills the hold with ore. Your shields stay down while you mine."
+
+msgid "Vende todo tu mineral. El precio es por cada 100 toneladas."
+msgstr "Sells all your ore. The price is per 100 tons."
+
+msgid "Funda una colonia o suma habitantes. Hacen falta %s colonos,\nque suben solos al orbitar planetas de tu bando."
+msgstr "Founds a colony or adds population. It takes %s colonists,\nwho board on their own while you orbit your side's planets."
+
+msgid "Préstamo +100.000"
+msgstr "Loan +100,000"
+
+msgid "Devolver 100.000"
+msgstr "Repay 100,000"
+
+msgid "Créditos al instante y sin interés, hasta cubrir lo que ya invertiste.\nMientras debas no puedes mejorar planetas."
+msgstr "Instant credits, no interest, up to what you have already invested.\nWhile you owe, you cannot upgrade planets."
+
+msgid "Al saldar la deuda puedes volver a mejorar planetas."
+msgstr "Clear the debt and you can upgrade planets again."
+
+msgid "Un carguero viaja solo entre los dos planetas y te paga en cada entrega.\nCuanto más lejos y desarrollados, más paga. Los rivales pueden destruirlo."
+msgstr "A freighter runs alone between the two planets and pays you on every delivery.\nThe farther and more developed they are, the more it pays. Rivals can destroy it."
+
+msgid "Puedes tener una ruta, más una por cada planeta de tu facción o afín. Hasta %s.\nCon un planeta que solo es afín, la ruta paga la mitad."
+msgstr "You may run one route, plus one for each planet that is yours or loyal to you. Up to %s.\nWith a planet that is only loyal, the route pays half."
+
+msgid "Pulsa para cerrar la ruta"
+msgstr "Click to close the route"
+
+msgid "Nadie vive aquí: funda una colonia para abrir rutas."
+msgstr "No one lives here: found a colony to open routes."
+
+msgid "Este planeta es de otra facción: solo se abren rutas entre planetas tuyos o afines."
+msgstr "This planet belongs to another faction: routes only run between planets that are yours or loyal to you."
+
+msgid "Este planeta aún no es afín a ti, aunque esté desarrollado. Su afinidad está en la pestaña Planeta: necesitas {0} de ventaja para abrir rutas a mitad de pago, y {1} para que sea de tu facción."
+msgstr "This planet is not loyal to you yet, however developed it is. See its loyalty on the Planet tab: you need a lead of {0} to open routes at half pay, and {1} for it to join your faction."
+
+msgid "Ya tienes todas las rutas que puedes. Suma otro planeta a tu facción, o cierra una de abajo."
+msgstr "You are running every route you can. Add another planet to your faction, or close one below."
+
+msgid "Ya tienes %d rutas, el máximo. Cierra una de abajo para abrir otra."
+msgstr "You are running %d routes, the maximum. Close one below to open another."
+
+msgid "No queda otro planeta tuyo o afín sin ruta desde aquí."
+msgstr "You have no other planet, yours or loyal to you, left to link from here."
+
+msgid "Nueva ruta: %s créditos"
+msgstr "New route: %s credits"
+
+msgid "Nueva ruta: %s créditos. No te alcanza."
+msgstr "New route: %s credits. You cannot afford it."
+
+msgid "Tus rutas · {0} de {1}"
+msgstr "Your routes · {0} of {1}"
+
+msgid "%s   +%s/min"
+msgstr "%s   +%s/min"
+
+msgid "%s   +%s/min · paga la mitad"
+msgstr "%s   +%s/min · half pay"
+
+msgid "%s - %s   ganó %s   ✕"
+msgstr "%s - %s   earned %s   ✕"
+
+msgid "La flota bombardea ese planeta y vuelve. No lo conquista:\nbaja su población, su desarrollo y sus escudos.\nEl planeta te lo va a reprochar."
+msgstr "The fleet bombards that planet and returns. It does not conquer it:\nit cuts its population, development and shields.\nThe survivors will remember your name."
+
+msgid "La flota persigue los cargueros de ese rival.\nCada uno hundido corta la ruta y te da %s créditos."
+msgstr "The fleet hunts that rival's freighters.\nEach kill cuts the route and pays you %s credits."
+
+msgid "Esfera de Dyson"
+msgstr "Dyson Sphere"
+
+msgid "Sol"
+msgstr "Sun"
+
+msgid "Constructora sin armas y %s escoltas. Va lento: protégela.\nSale de ese planeta aunque no lo orbites."
+msgstr "One unarmed construction ship and %s escorts. It is slow: protect it.\nIt launches from that planet even if you are not in orbit."
+
+msgid "Repone {0} t cada {1} s"
+msgstr "Replenishes {0} t every {1} s"
+
+msgid "+%d %% de tributo"
+msgstr "+%d%% tribute"
+
+msgid "Recarga %s de vida"
+msgstr "Restores %s hull"
+
+msgid "La tienda repone al %d %%"
+msgstr "Market restocks at %d%%"
+
+msgid "Hasta {0} habitantes, crecen +{1} %"
+msgstr "Up to {0} people, growing +{1}%"
+
+msgid "{0} escudo, flota al {1} %"
+msgid_plural "{0} escudos, flota al {1} %"
+msgstr[0] "{0} shield, fleet at {1}%"
+msgstr[1] "{0} shields, fleet at {1}%"
+
+msgid "Nivel {0} de {1}: {2}."
+msgstr "Level {0} of {1}: {2}."
+
+msgid "En nivel {0}: {1}."
+msgstr "At level {0}: {1}."
+
+msgid "Sube el desarrollo y gana afinidad con el planeta."
+msgstr "Raises development and wins the planet's loyalty."
+
+msgid "Al máximo"
+msgstr "Maxed"
+
+msgid "Subir %s"
+msgstr "Upgrade %s"
+
+msgid "Reparar %s"
+msgstr "Repair %s"
+
+msgid "{0} (nivel {1})"
+msgstr "{0} (level {1})"
+
+msgid "%s habitantes"
+msgstr "population %s"
+
+msgid "%d escolta"
+msgid_plural "%d escoltas"
+msgstr[0] "%d escort"
+msgstr[1] "%d escorts"
+
+msgid "Un planeta deshabitado no tiene flota."
+msgstr "An uninhabited planet has no fleet."
+
+msgid "Solo mandas las flotas de los planetas de tu facción."
+msgstr "You only command the fleets of your own faction's planets."
+
+msgid "Solo defiende (crucero y {0}). Un mundo {1} no llega al nivel {2} en {3}."
+msgstr "Defense only (cruiser and {0}). On a {1} world you cannot reach level {2} in {3}."
+
+msgid " ni "
+msgstr " or "
+
+msgid "Solo defiende (crucero y {0}). Para atacar, todas las mejoras en nivel {1} y {2} habitantes. Falta: {3}."
+msgstr "Defense only (cruiser and {0}). To attack, it needs every upgrade at level {1} and {2} people. Missing: {3}."
+
+msgid "Flota afuera. Cuando vuelva, otra en {0}. Cada nave perdida suma espera: crucero {1} s, escolta {2} s."
+msgstr "Fleet away. Once it returns, the next is ready in {0}. Every ship lost adds to the wait: cruiser {1} s, escort {2} s."
+
+msgid "Hangar vacío y sin defensa: otra flota en %s."
+msgstr "Hangar empty, planet undefended: next fleet in %s."
+
+msgid "Lista: crucero y {0} por {1} créditos. Al salir, el planeta queda sin defensa."
+msgstr "Ready: cruiser and {0} for {1} credits. Once they leave, the planet stands undefended."
+
+msgid "La flota cuesta {0} créditos y puedes tener {1} fuera a la vez."
+msgstr "The fleet costs {0} credits, and you can have {1} out at once."
+
+msgid "%s   %s hab. · %d esc."
+msgstr "%s   pop. %s · shields %d"
+
+msgid "%s   fuera de tu vista"
+msgstr "%s   out of sight"
+
+msgid "Cortar las rutas de %s"
+msgstr "Raid %s routes"
+
+msgid "Visita planetas rivales o compra la carta de lealtades para elegir blancos."
+msgstr "Visit rival planets or buy the Allegiance Chart to pick targets."
+
+msgid "Encierra un sol y retén la esfera %s para ganar."
+msgstr "Cage a sun and hold the sphere for %s to win."
+
+msgid "Tu esfera va en {0}. Otra flota la repara y, si llega durante la obra, la adelanta {1}."
+msgstr "Your sphere stands at {0}. Another fleet repairs it and, if it arrives during construction, speeds it up by {1}."
+
+msgid "Ningún planeta tuyo está listo: pide todas las mejoras en nivel 3 y %s habitantes."
+msgstr "None of your planets is ready: it takes every upgrade at level 3 and %s people."
+
+msgid "Ese sol ya tiene dueño."
+msgstr "That sun is already taken."
+
+msgid "La flota cuesta %s créditos."
+msgstr "The fleet costs %s credits."
+
+msgid "Enviar desde %s"
+msgstr "Send from %s"
+
+msgid "activa"
+msgstr "active"
+
+msgid "no"
+msgstr "none"
+
+msgid "en espera"
+msgstr "waiting"
+
+msgid "Mundo %s"
+msgstr "World: %s"
+
+msgid "+%s / min"
+msgstr "+%s / min"
+
+msgid "%d %%"
+msgstr "%d%%"
+
+msgid "Nave minera: trae mineral de los asteroides.\nPide minería, puerto y fabricación en nivel %d. Con todo al máximo,\ntambién mina planetas vacíos de tu zona."
+msgstr "Mining ship: hauls ore from the asteroids.\nNeeds Mines, Drydocks and Foundries at level %d. With everything maxed,\nit also mines empty planets nearby."
+
+msgid "Cada mejora llega hasta donde el mundo lo permite."
+msgstr "Each upgrade goes only as far as the world allows."
+
+msgid "A bordo {0} · +{1} cada {2} s"
+msgstr "Aboard {0} · +{1} every {2} s"
+
+msgid "Sin colonos: aún no te prefiere"
+msgstr "No colonists: it does not favor you yet"
+
+msgid "Detener"
+msgstr "Stop"
+
+msgid "Minar"
+msgstr "Mine"
+
+msgid "Vender a %s"
+msgstr "Sell at %s"
+
+msgid "Dejar %s colonos"
+msgstr "Land %s colonists"
+
+msgid "Colonos %d/%d"
+msgstr "Colonists %d/%d"
+
+msgid "Inhabitable: faltan %s"
+msgstr "Uninhabitable: %s left"
+
+msgid "%s cr · %d/%d"
+msgstr "%s cr · %d/%d"
+
+msgid " · agotado"
+msgstr " · sold out"
+
+# ---- Partidas guardadas ----
+
+msgid "Elegir un lugar ocupado reemplaza esa partida."
+msgstr "Choosing a used slot overwrites that match."
+
+msgid "vacío"
+msgstr "empty"
+
+msgid "{0}, {1}, minuto {2}  ·  {3}"
+msgstr "{0}, {1}, minute {2}  ·  {3}"
+
+msgid "dañada o de otra versión del juego"
+msgstr "damaged, or from another game version"
+
+msgid "{day}/{month} {hour}:{minute}"
+msgstr "{month}/{day} {hour}:{minute}"
+
+msgid "Partida guardada en el lugar %d."
+msgstr "Match saved in slot %d."
+
+msgid "No se pudo guardar: %s"
+msgstr "Could not save: %s"
+
+# ---- Mapa ----
+
+msgid "Sol %s"
+msgstr "Sun %s"
+
+msgid "Esfera de {0} · {1}"
+msgstr "Sphere of {0} · {1}"
+
+msgid "%s hab."
+msgstr "pop. %s"
+
+msgid " · plaga"
+msgstr " · Blight"
+
+msgid "%s colonos listos"
+msgstr "%s colonists ready"
+
+msgid "%s colonos"
+msgstr "%s colonists"
+
+msgid "Constructora"
+msgstr "Construction ship"
+
+msgid "vale %s"
+msgstr "worth %s"
+
+# ---- Ítems ----
+
+msgid "Luz de clemencia"
+msgstr "Mercylight"
+
+msgid "Tecla V. Durante 8 segundos cura la plaga de los planetas\nde tu sector y la de tu nave. Curar te gana afinidad.\nSe gasta uno por uso."
+msgstr "Key V. For 8 seconds it burns the Blight out of your ship\nand every planet in your sector. Healing wins loyalty.\nEach use spends one."
+
+msgid "Tanque de impulso"
+msgstr "Afterburner Tank"
+
+msgid "Cada nivel suma medio segundo de impulso.\nEl tanque se recarga solo cuando no lo usas."
+msgstr "Each level adds half a second of afterburner.\nThe tank refills itself while you are not using it."
+
+msgid "Bodega extra"
+msgstr "Cargo Bay"
+
+msgid "Suma 1.000 t de bodega: más mineral para vender en cada viaje."
+msgstr "Adds 1,000 t to the hold: more ore to sell on every run."
+
+msgid "Condensadores"
+msgstr "Capacitor Bank"
+
+msgid "Suma 1.150 de carga: más disparos seguidos y\nmás tiempo de velo y de Campo Banshee."
+msgstr "Adds 1,150 charge: more shots in a row, and\nmore time under the Ghost Veil and Banshee Field."
+
+msgid "Funciona solo. Descubre minas y naves bajo el velo dentro del\ncírculo punteado, y tus disparos las alcanzan. Cada nivel lo agranda."
+msgstr "Works on its own. Exposes mines and veiled ships inside the\ndotted circle, and lets your shots reach them. Each level widens it."
+
+msgid "Blindaje"
+msgstr "Hull Plating"
+
+msgid "Suma 1.000 de vida, la recupera más rápido\ny sube un punto la velocidad de crucero."
+msgstr "Adds 1,000 hull, restores it faster\nand raises cruising speed by one point."
+
+msgid "Motor Helión"
+msgstr "Helion Engine"
+
+msgid "Cada nivel suma 1 punto a tu velocidad normal,\ntambién con escudos, y al tope del impulso."
+msgstr "Each level adds 1 point to your normal speed,\nshields up or down, and to your afterburner's top speed."
+
+msgid "Carta de lealtades"
+msgstr "Allegiance Chart"
+
+msgid "Muestra en el radar de quién es cada planeta,\naunque no lo hayas visitado."
+msgstr "The radar shows who holds each planet,\neven the ones you have never visited."
+
+msgid "Nave de reserva"
+msgstr "Reserve Ship"
+
+msgid "Una nave de reserva más. Si te destruyen, vuelves en ella.\nSin reservas, quedas fuera de la partida."
+msgstr "One more ship waiting in the dark. If you are destroyed, you return in it.\nWith none left, you are out of the match."
+
+msgid "Mina acechante"
+msgstr "Lurker Mine"
+
+msgid "Tecla 3. Se arma al llegar al punto elegido y espera 2 minutos.\nEstalla si se acerca cualquier nave, ¡también la tuya!, y la deja\na media velocidad unos segundos. Un disparo la hace estallar antes."
+msgstr "Key 3. Arms where you send it and waits for 2 minutes.\nIt blows when any ship comes close, yours included, and leaves it\nat half speed for a few seconds. A shot sets it off early."
+
+msgid "Tecla 5. El arma más potente: vacía planetas, aun con escudos.\nSi mata a todos, el planeta queda arrasado y nadie\npuede habitarlo por 1 segundo cada 2 habitantes."
+msgstr "Key 5. The strongest weapon there is: it empties planets, even shielded ones.\nIf it kills everyone, the planet is razed and no one\ncan live there for 1 second per 2 people lost."
+
+msgid "Semilla de plaga"
+msgstr "Blight Canister"
+
+msgid "Tecla 6. Infecta un planeta: su gente muere de a poco y\nla plaga crece hasta que alguien la cure. No daña naves."
+msgstr "Key 6. Infects a planet: its people die slowly, and\nthe Blight grows until someone cures it. It does not harm ships."
+
+msgid "Lanza solar"
+msgstr "Sunlance"
+
+msgid "Tecla 4. Cuatro veces la potencia de una salva de misiles.\nPara naves con escudos y para bombardear planetas."
+msgstr "Key 4. Four times the punch of a Hornet Salvo.\nFor shielded ships and for burning planets from orbit."
+
+msgid "Campo Banshee"
+msgstr "Banshee Field"
+
+msgid "Tecla X. Reduce a la mitad las capas de escudo de todos\nen tu sector, planetas incluidos y tú también. Gasta mucha carga."
+msgstr "Key X. Halves the shield layers of everyone in your sector,\nplanets included. You too. Burns a lot of charge."
+
+msgid "Capa de escudo"
+msgstr "Shield Layer"
+
+msgid "Cada capa reduce a la mitad el daño que recibes.\nSe pierden al recibir mucho castigo. Tecla F: subir o bajar.\nCon escudos arriba el crucero no pasa de 5."
+msgstr "Each layer halves the damage you take.\nHeavy punishment strips them away. F key: raise or lower.\nWith shields up, cruising speed tops out at 5."
+
+msgid "Tecla C. Te vuelve invisible para naves y planetas.\nMientras dura gasta carga y no tienes escudos ni armas."
+msgstr "Key C. Ships and planets lose sight of you.\nWhile it lasts it drains charge, and you have no shields and no weapons."
+
+msgid "Misiles"
+msgstr "Hornet Salvo"
+
+msgid "Tecla 2. Cada unidad es una salva en enjambre, rápida y barata: el doble de potencia que el láser.\nEstalla al tocar una nave hostil. Sirve también contra planetas."
+msgstr "Key 2. Each unit is a fast, cheap swarm of missiles: twice the punch of the laser.\nIt bursts on contact with a hostile ship. Works against planets too."
+
+msgid "Tecla G y clic en el radar: saltas a ese punto al instante.\nNo se gasta; cada salto usa carga."
+msgstr "Key G, then click the radar: you tear a hole in the dark and come out there.\nIt never runs out. Each jump uses charge."
+
+msgid "Láser"
+msgstr "Laser"
+
+# ---- Razas y mundos ----
+
+msgid "Dromar"
+msgstr "Dromar"
+
+msgid "Gigantes mineros de mundos pesados."
+msgstr "Giants of the heavy worlds. They dig, and they do not kneel."
+
+msgid "Krath"
+msgstr "Krath"
+
+msgid "Enjambre guerrero de caparazón vivo."
+msgstr "A warrior swarm in living armor. One dies. The rest keep coming."
+
+msgid "Oolu"
+msgstr "Oolu"
+
+msgid "Diplomáticos de los océanos profundos."
+msgstr "Diplomats from the deep oceans. They have outwaited every war."
+
+msgid "Syndar"
+msgstr "Syndar"
+
+msgid "Máquinas que sobrevivieron a sus creadores."
+msgstr "Machines that buried their makers and kept working."
+
+msgid "Terranos"
+msgstr "Terrans"
+
+msgctxt "captain"
+msgid "Terranos"
+msgstr "Terran"
+
+msgid "Exploradores y comerciantes de la vieja Tierra."
+msgstr "Explorers and traders of old Earth, still looking for home."
+
+msgid "Veyl"
+msgstr "Veyl"
+
+msgid "Mentes de cristal que respiran luz."
+msgstr "Minds of crystal that breathe light and speak softly."
+
+msgid "Desértico"
+msgstr "Desert"
+
+msgid "Seco y rico en metales. Casi nada crece sin riego."
+msgstr "Dry, and rich in metal. Almost nothing grows without irrigation."
+
+msgid "Océanos bajo kilómetros de hielo. No es apto para el cultivo."
+msgstr "Oceans under kilometers of ice. Nothing can be farmed here."
+
+msgid "Supertierra"
+msgstr "High-gravity"
+
+msgid "Gravedad aplastante: industria y defensa fuertes, y un puerto difícil de operar."
+msgstr "Crushing gravity: strong Foundries and Ramparts, and Drydocks that fight you every day."
+
+msgid "Oceánico"
+msgstr "Ocean"
+
+msgid "Todo agua: cosechas enormes, pero sin suelo para minas ni industria pesada."
+msgstr "All water: vast harvests, but no ground for mines or heavy industry."
+
+msgid "Templado"
+msgstr "Temperate"
+
+msgid "Mares, tierra firme y aire respirable: puede desarrollarse por completo."
+msgstr "Seas, solid ground, air you can breathe: it can be developed to the full."
+
+msgid "Volcánico"
+msgstr "Volcanic"
+
+msgid "Ríos de lava: minas y fundiciones sin rival, y ni una planta."
+msgstr "Rivers of lava: mines and forges without equal, and not one green leaf."

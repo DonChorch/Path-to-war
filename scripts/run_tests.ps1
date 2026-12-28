@@ -16,7 +16,10 @@ $cache = Join-Path $root '.godot\global_script_class_cache.cfg'
 $newest = Get-ChildItem $root -Recurse -Include *.gd, *.tres, *.gdshader -File | Sort-Object LastWriteTime | Select-Object -Last 1
 if ($Import -or -not (Test-Path $cache) -or $newest.LastWriteTime -gt (Get-Item $cache).LastWriteTime) { Invoke-Step 'importacion' '--import' }
 Invoke-Step 'unitarias' '-s tests/run_tests.gd'
-if (Test-Path (Join-Path $root 'tests\smoke.gd')) { Invoke-Step 'humo' '--fixed-fps 60 -s tests/smoke.gd' }
+if (Test-Path (Join-Path $root 'tests\smoke.gd')) {
+    Invoke-Step 'humo' '--fixed-fps 60 -s tests/smoke.gd'
+    Invoke-Step 'humo en ingles' '--fixed-fps 60 -s tests/smoke.gd -- en'
+}
 Invoke-Step 'red' '-s tests/net_play.gd'
 # Necesita internet y eos_claves.cfg; renueva la identidad anónima de Epic de este equipo.
 if ($Epic) { Invoke-Step 'epic' '-s tests/epic_play.gd'; Invoke-Step 'salas epic' '-s tests/epic_lobby.gd' }

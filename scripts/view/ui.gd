@@ -141,16 +141,26 @@ static func dialog(parent: Control, title: String, width: float = 440.0) -> VBox
 	return column
 
 
-## 1234567 → "1.234.567"
 ## Minutos y segundos que faltan.
 static func clock(seconds: float) -> String:
 	return "%d:%02d" % [ceili(seconds) / 60, ceili(seconds) % 60]
 
 
+static func spanish() -> bool:
+	return TranslationServer.get_locale().begins_with("es")
+
+
+## Decimales con la coma o el punto del idioma.
+static func decimal(text: String) -> String:
+	return text.replace(".", ",") if spanish() else text
+
+
+## 1234567 → «1.234.567» en español y «1,234,567» en inglés.
 static func number(value: float) -> String:
 	var digits: String = str(absi(int(value)))
+	var comma: String = "." if spanish() else ","
 	var out: String = ""
 	while digits.length() > 3:
-		out = "." + digits.right(3) + out
+		out = comma + digits.right(3) + out
 		digits = digits.left(-3)
 	return ("-" if value <= -1.0 else "") + digits + out

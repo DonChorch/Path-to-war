@@ -37,7 +37,7 @@ func setup(game: GameSim) -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	for side: int in sim.sides:
-		_rows.append(_row(list, sim.ships[sim.head_of(side)].race, Hud.captain_name(sim, sim.head_of(side)), Palette.captain(sim.head_of(side)), &"gift", side))
+		_rows.append(_row(list, sim.ships[sim.head_of(side)].race, Palette.captain(sim.head_of(side)), &"gift", side))
 		var up: Button = Ui.button("", func() -> void: wanted.emit(&"propose", [side], &"click"))
 		var down: Button = Ui.button("", func() -> void: wanted.emit(&"break_pact", [side], &"click"))
 		for node: Button in [up, down]:
@@ -46,12 +46,29 @@ func setup(game: GameSim) -> void:
 		_rows[side].merge({"up": up, "down": down})
 	list.add_child(Ui.label("Potencias neutrales", &"LabelHeading"))
 	for empire: int in range(sim.captains + 1, Rules.EMPIRES + 1):
-		_factions.append(_row(list, Catalog.RACES[(empire - 1) % Catalog.RACES.size()], Catalog.POWERS[empire], Palette.color(&"text"), &"gift_faction", empire))
+		_factions.append(_row(list, Catalog.RACES[(empire - 1) % Catalog.RACES.size()], Palette.color(&"text"), &"gift_faction", empire))
 	for node: Button in list.find_children("*", "Button", true, false):
 		node.draw.connect(func() -> void:
 			if node == asked() and not node.disabled:
 				node.draw_style_box(Ui.neon(), Rect2(Vector2.ZERO, node.size)))
+	_translate()
 	hide()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and sim != null:
+		_translate()
+		_due = 0.0
+
+
+## Nombres y ayudas con datos, que se arman una sola vez.
+func _translate() -> void:
+	for row: Dictionary in _rows + _factions:
+		var power: bool = row["order"] == &"gift_faction"
+		(row["name"] as Label).text = tr(Catalog.POWERS[row["id"]]) if power else Hud.faction_name(sim, row["id"])
+		(row["gift"] as Button).text = Ui.number(Rules.GIFT)
+		(row["gift"] as Button).tooltip_text = tr("Regalar %s créditos: te gana su confianza.") % Ui.number(Rules.GIFT)
+		(row["liking"] as Control).tooltip_text = tr("Afinidad de la potencia contigo. Con {0} es aliada: sus planetas te recargan y te refugian.\nCon -{0} es enemiga: te disparan y no comercian. Sube si mejoras sus planetas y baja si los atacas.").format([Ui.number(Rules.FACTION_EDGE)]) if power else tr("Confianza: de {0} a {1}. Sube con la paz y los regalos; baja con cada golpe.\nPor debajo de {2}, se rompe cualquier trato.").format([int(Rules.MIN_TRUST), int(Rules.MAX_TRUST), int(Rules.TRUST_BREAK)])
 
 
 ## Botón que pide el tutorial, o `null`.
@@ -68,14 +85,15 @@ func asked() -> Button:
 
 
 ## Retrato, nombre, trato, confianza y regalo.
-func _row(list: Container, race: RaceDef, title: String, color: Color, order: StringName, id: int) -> Dictionary:
+func _row(list: Container, race: RaceDef, color: Color, order: StringName, id: int) -> Dictionary:
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
 	list.add_child(box)
 	var face: TextureRect = Ui.portrait(40.0)
 	face.texture = race.portrait
 	box.add_child(face)
-	var name_: Label = Ui.label(title)
+	var name_: Label = Ui.label("")
+	name_.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 	name_.modulate = color
 	name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -92,18 +110,15 @@ func _row(list: Container, race: RaceDef, title: String, color: Color, order: St
 	liking.add_child(Ui.picture(&"affinity", 18.0, &"alert"))
 	var value: Label = Ui.label("")
 	liking.add_child(value)
-	liking.tooltip_text = "Confianza: de %d a %d. Sube con la paz y los regalos; baja con cada golpe.\nPor debajo de %d, se rompe cualquier trato." % [Rules.MIN_TRUST, Rules.MAX_TRUST, Rules.TRUST_BREAK]
-	if order == &"gift_faction":
-		liking.tooltip_text = "Afinidad de la potencia contigo. Con %s es aliada: sus planetas te recargan y te refugian.\nCon -%s es enemiga: te disparan y no comercian. Sube si mejoras sus planetas y baja si los atacas." % [Ui.number(Rules.FACTION_EDGE), Ui.number(Rules.FACTION_EDGE)]
 	box.add_child(liking)
 	# Ancho fijo: las columnas no se mueven según haya uno o dos botones.
 	var actions := HBoxContainer.new()
 	actions.custom_minimum_size.x = 280.0
 	actions.alignment = BoxContainer.ALIGNMENT_END
 	box.add_child(actions)
-	var gift: Button = Ui.icon_button(&"gift", Ui.number(Rules.GIFT), "Regalar %s créditos: te gana su confianza." % Ui.number(Rules.GIFT), func() -> void: wanted.emit(order, [id], &"coin"))
+	var gift: Button = Ui.icon_button(&"gift", "", "", func() -> void: wanted.emit(order, [id], &"coin"))
 	box.add_child(gift)
-	return {"box": box, "actions": actions, "icon": icon, "word": word, "mood": mood, "value": value, "gift": gift, "id": id}
+	return {"order": order, "name": name_, "liking": liking, "box": box, "actions": actions, "icon": icon, "word": word, "mood": mood, "value": value, "gift": gift, "id": id}
 
 
 func _process(dt: float) -> void:
@@ -126,17 +141,17 @@ func refresh() -> void:
 		var pact: int = sim.relation(ship.side, side)
 		_show(row, pact, sim.trust[Diplomacy.at(side, ship.side)])
 		var next: int = Diplomacy.next_pact(sim, ship.side, side)
-		var goal: String = "paz" if pact == Rules.Pact.ENEMY else "alianza"
+		var truce: bool = pact == Rules.Pact.ENEMY
 		var up: Button = row["up"]
 		up.visible = pact != Rules.Pact.ALLY
 		up.disabled = next == Rules.NONE or sim.offers[Diplomacy.at(ship.side, side)] > 0
 		up.tooltip_text = "Contesta cuando lo haya pensado: mira la confianza, quién es más fuerte y si comparten enemigos."
 		if sim.offers[Diplomacy.at(side, ship.side)] > 0:
-			up.text = "✓ Aceptar %s" % goal
+			up.text = "✓ Aceptar paz" if truce else "✓ Aceptar alianza"
 		elif sim.offers[Diplomacy.at(ship.side, side)] > 0:
 			up.text = "Esperando…"
 		else:
-			up.text = "Proponer %s" % goal
+			up.text = "Proponer paz" if truce else "Proponer alianza"
 			if next == Rules.NONE:
 				up.tooltip_text = "Cada bando puede tener un solo aliado, y solo si queda un tercero en pie."
 		var down: Button = row["down"]

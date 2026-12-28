@@ -23,7 +23,7 @@ const TIPS: Array[Array] = [
 	[&"hold", &"ore", "Bodega llena: vende donde escasee el mineral, pagan más."],
 	[&"rock", &"mining", "Los asteroides también se minan: acércate y pulsa E."],
 	[&"help", &"affinity", "Un planeta tuyo pide auxilio: orbítalo y te querrá más."],
-	[&"sick", &"plague", "Un planeta tuyo tiene plaga: compra un antiplaga y úsalo allí."],
+	[&"sick", &"plague", "Un planeta tuyo tiene plaga: compra una luz de clemencia y úsala allí."],
 	[&"crew", &"colonists", "Ya tienes 200 colonos: déjalos en un planeta vacío y será tuyo."],
 	[&"slow", &"engine", "¿Viaje largo? Mantén Mayús: vuelas mucho más rápido. El tanque dura unos segundos y se recarga solo."],
 	[&"shelter", &"shield", "Junto a tu estación, tus escudos aguantan mucho más."],
@@ -171,8 +171,8 @@ func _play_script(dt: float) -> void:
 		if last >= 0 and (_shown == last + 1 or last + 1 in Missions.COURSES) and not _skipping:
 			if last + 1 in Missions.COURSES:
 				_ended = Missions.COURSES.find(last + 1)
-			_cheer_t = CHEER + (Missions.LIST[last]["done"] as String).length() / READING
-			_say(Missions.LIST[last]["done"], "+%s créditos" % Ui.number(Rules.MISSION_PAY[last]))
+			_cheer_t = CHEER + tr(Missions.LIST[last]["done"]).length() / READING
+			_say(Missions.LIST[last]["done"], tr("+%s créditos") % Ui.number(Rules.MISSION_PAY[last]))
 			return
 	if _cheer_t > 0.0:
 		return
@@ -181,17 +181,17 @@ func _play_script(dt: float) -> void:
 	_stay.visible = closing
 	_mission.visible = _shown >= 0 or closing
 	if closing:
-		_mission_title.text = "Curso completo: %s" % Missions.NAMES[_ended - 1]
+		_mission_title.text = tr("Curso completo: %s") % tr(Missions.NAMES[_ended - 1])
 		_say(Missions.FAREWELL[_ended], "")
 		if _next.visible:
-			_next.text = "Seguir: %s" % Missions.NAMES[_ended]
+			_next.text = tr("Seguir: %s") % tr(Missions.NAMES[_ended])
 			_next.queue_redraw()
 		return
 	if not _mission.visible:
 		return
 	var step: Dictionary = Missions.LIST[_shown]
 	_mission_icon.texture = Ui.icon(step["icon"])
-	_mission_title.text = "%d/%d  %s" % [Missions.progress(_sim).x, Missions.progress(_sim).y, step["title"]]
+	_mission_title.text = "%d/%d  %s" % [Missions.progress(_sim).x, Missions.progress(_sim).y, tr(step["title"])]
 	_say(step["say"] if _step_t < STUCK else step["help"], step["hint"])
 
 

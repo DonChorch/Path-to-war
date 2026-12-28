@@ -14,7 +14,7 @@ const HELP: Array[Array] = [
 	[&"fleets", "Ataca", "Con sus mejoras en nivel 3 y 2.000 habitantes, un planeta lanza flotas."],
 	[&"mine", "Cuidado", "Un remolino es una mina camuflada: te frena. Dispárale de lejos."],
 ]
-const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T misión secreta · Esc pausa y guardar\nZ o rueda del ratón: alejar la vista · clic en el radar: piloto automático"
+const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC velo · X Banshee · V clemencia · G salto · Q diplomacia · T misión secreta · Esc pausa y guardar\nZ o rueda del ratón: alejar la vista · clic en el radar: piloto automático"
 
 ## Ícono y explicación de cada tutorial, en el orden de `Missions.NAMES`.
 const COURSES: Array[Array] = [
@@ -25,7 +25,7 @@ const COURSES: Array[Array] = [
 ]
 
 const FOG: PackedStringArray = ["Inactiva", "Activa"]
-const FOG_HELP: String = "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nLa guía planetaria solo marca los habitados al empezar."
+const FOG_HELP: String = "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nLa carta de lealtades solo marca los habitados al empezar."
 
 static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "fog": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5], "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
 
@@ -50,12 +50,16 @@ var _race_face: TextureRect
 var _race_title: Label
 var _race_text: Label
 
+## Idioma con el que se armó la portada.
+var _locale: String
+
 @onready var sky: ColorRect = $Stars
 
 
 func _ready() -> void:
 	Settings.load_file()
 	Settings.apply()
+	_locale = TranslationServer.get_locale()
 	GameScreen.paint_sky(sky)
 	_main = _page()
 	var center := CenterContainer.new()
@@ -95,7 +99,7 @@ func _ready() -> void:
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
 	foot.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_main.add_child(foot)
-	var credit: Label = Ui.label("Un tributo a un clásico de 1994. © 2026 Jorge Gustavo Bozzarello", &"LabelDim")
+	var credit: Label = Ui.label("© 2026 Jorge Gustavo Bozzarello", &"LabelDim")
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	foot.add_child(credit)
 	_news = Ui.label("", &"LabelDim")
@@ -103,6 +107,14 @@ func _ready() -> void:
 	foot.add_child(_news)
 	_update = Ui.icon_button(&"refresh", "", "", _on_update)
 	_main.add_child(_update)
+	# Dice el otro idioma en ese idioma: quien no lee este también lo encuentra.
+	var tongue: Button = Ui.icon_button(&"globe", "English" if Ui.spanish() else "Español", "Idioma / Language", func() -> void:
+		Settings.language = "en" if Ui.spanish() else "es"
+		Settings.apply()
+		Settings.save_file()
+		_open(0))
+	_main.add_child(tongue)
+	tongue.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 16)
 	Updater.begin(get_tree())
 	if Updater.link != null:
 		Updater.link.changed.connect(_show_news)
@@ -133,7 +145,7 @@ func _on_update() -> void:
 
 func _show_news() -> void:
 	var status: String = Updater.link.status if Updater.link != null else ""
-	_news.text = status if status != "" else "Versión " + Updater.current()
+	_news.text = status if status != "" else tr("Versión %s") % Updater.current()
 	var found: String = Updater.link.available if Updater.link != null else ""
 	_update.disabled = Updater.link != null and (Updater.link.updating or Updater.link.searching)
 	_update.text = "Buscar actualizaciones"
@@ -141,7 +153,7 @@ func _show_news() -> void:
 	if _update.disabled:
 		_update.text = "Actualizando…" if Updater.link.updating else "Buscando…"
 	elif found != "":
-		_update.text = "Actualizar a la " + found
+		_update.text = tr("Actualizar a la %s") % found
 		_update.tooltip_text = "Descarga la versión nueva. Al terminar, el juego se cierra y se abre solo."
 	# Dorado solo cuando hay algo nuevo.
 	_update.theme_type_variation = &"ButtonNews" if found != "" else &""
@@ -188,7 +200,7 @@ func _build_setup() -> void:
 	for traits: Dictionary in CaptainAI.TRAITS:
 		styles.append(traits["title"])
 	for r: int in 5:
-		var row: HBoxContainer = Ui.row("  Rival %s" % "ABCDE"[r], Ui.choice(titles, _last["races"][r + 1], func(i: int) -> void: _last["races"][r + 1] = i))
+		var row: HBoxContainer = Ui.row(tr("  Rival %s") % "ABCDE"[r], Ui.choice(titles, _last["races"][r + 1], func(i: int) -> void: _last["races"][r + 1] = i))
 		(row.get_child(0) as Label).modulate = Palette.captain(r + 1)
 		row.get_child(1).custom_minimum_size.x = 130.0
 		var style: OptionButton = Ui.choice(styles, _last["styles"][r], func(i: int) -> void: _last["styles"][r] = i)
@@ -310,7 +322,7 @@ func _show_race() -> void:
 	_stage.add_child(_model)
 	_race_face.texture = Catalog.RACES[index].portrait
 	_race_title.text = Catalog.RACES[index].title
-	_race_text.text = Catalog.RACES[index].summary + "\n" + "\n".join(perks(Catalog.RACES[index]))
+	_race_text.text = tr(Catalog.RACES[index].summary) + "\n" + "\n".join(perks(Catalog.RACES[index]))
 
 
 ## Ventajas y desventajas en palabras, a partir de los factores reales.
@@ -319,7 +331,7 @@ static func perks(race: RaceDef) -> PackedStringArray:
 	for pair: Array in [["velocidad", race.speed], ["daño recibido", race.damage], ["bodega", race.cargo], ["regeneración", race.regen], ["crecimiento", race.growth], ["influencia al invertir", race.influence], ["ingresos de rutas", race.trade]]:
 		var change: int = roundi((float(pair[1]) - 1.0) * 100.0)
 		if change != 0:
-			lines.append("%+d %% %s" % [change, pair[0]])
+			lines.append(TranslationServer.translate("%+d %% %s") % [change, TranslationServer.translate(pair[0])])
 	return lines
 
 
@@ -329,6 +341,10 @@ func _show_rivals() -> void:
 
 
 func _open(page: int) -> void:
+	if page == 0 and TranslationServer.get_locale() != _locale:
+		# Los textos con datos ya están armados en el idioma anterior: la portada se rehace.
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+		return
 	Music.shared().play(&"lobby" if page == 4 else &"menu")
 	_main.visible = page == 0
 	_rejoin.visible = Settings.can_rejoin()

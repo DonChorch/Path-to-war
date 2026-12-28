@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Disruptor sónico"
+title = "Campo Banshee"
 help = "Tecla X. Reduce a la mitad las capas de escudo de todos
 en tu sector, planetas incluidos y tú también. Gasta mucha carga."
 price = 147000

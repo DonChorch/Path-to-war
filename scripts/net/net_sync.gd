@@ -13,7 +13,7 @@ const SIGNALS: Dictionary[StringName, Array] = {
 	&"exploded": [TYPE_VECTOR2, TYPE_INT, TYPE_INT], &"fired": [TYPE_INT, TYPE_INT], &"ship_hit": [TYPE_INT, TYPE_INT, TYPE_BOOL],
 	&"ship_destroyed": [TYPE_INT, TYPE_INT], &"ship_respawned": [TYPE_INT], &"planet_hit": [TYPE_INT, TYPE_INT],
 	&"planet_changed": [TYPE_INT], &"trade_done": [TYPE_INT, TYPE_INT, TYPE_INT],
-	&"notice": [TYPE_INT, TYPE_STRING, TYPE_STRING_NAME], &"game_over": [TYPE_INT, TYPE_STRING],
+	&"notice": [TYPE_INT, TYPE_STRING_NAME, TYPE_DICTIONARY, TYPE_STRING_NAME], &"game_over": [TYPE_INT, TYPE_STRING_NAME, TYPE_DICTIONARY],
 	&"revealed": [TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_FLOAT32_ARRAY],
 }
 
@@ -308,7 +308,9 @@ static func _in_range(sim: GameSim, name: StringName, args: Array) -> bool:
 		&"trade_done":
 			return args[0] >= 0 and args[0] < sim.ships.size() and _planet(sim, args[1])
 		&"notice":
-			return args[2] in [&"text", &"alert", &"mineral", &"energy"]
+			return args[3] in [&"text", &"alert", &"mineral", &"energy"] and Notices.valid(sim, Notices.TEXT, args[1], args[2])
+		&"game_over":
+			return args[0] >= Rules.NONE and args[0] < sim.sides and Notices.valid(sim, Notices.ENDINGS, args[1], args[2])
 		&"revealed":
 			return args[0].size() == Rules.CAPTAINS and args[1].size() == Rules.CAPTAINS and Array(args[0]).all(func(q: int) -> bool: return q >= Rules.NONE and q < Secrets.LIST.size())
 	return true

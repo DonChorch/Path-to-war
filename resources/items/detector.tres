@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-title = "Detector de sigilo"
-help = "Funciona solo. Descubre minas y naves en sigilo dentro del
+title = "Rompevelos"
+help = "Funciona solo. Descubre minas y naves bajo el velo dentro del
 círculo punteado, y tus disparos las alcanzan. Cada nivel lo agranda."
 price = 45000
 max_carry = 3

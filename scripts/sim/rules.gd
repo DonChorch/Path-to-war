@@ -1,6 +1,6 @@
 class_name Rules
 extends RefCounted
-## Constantes y fórmulas puras. Unidades del original; ver docs/RULEBOOK.md.
+## Constantes y fórmulas puras. Unidades del mundo; ver docs/RULEBOOK.md.
 
 ## Bandos: el índice del capitán que lo encabeza. Verde es siempre el jugador.
 enum Side { GREEN, RED }
@@ -19,7 +19,7 @@ enum Quest { DOMINION, HUNTER, MAGNATE, NEMESIS, EMPIRE, ADMIRAL, ORE_BARON, ROU
 
 const NONE: int = -1
 const SECTOR: float = 8192.0
-## Sectores por lado que admite un mapa: chico, mediano y grande (el del original). Un planeta por sector.
+## Sectores por lado que admite un mapa: chico, mediano y grande (el de base). Un planeta por sector.
 const MAP_SIZES: PackedInt32Array = [4, 6, 8]
 const CAPTAINS: int = 6
 const MAX_SHIPS: int = 96
@@ -53,7 +53,7 @@ const LOW_ENERGY: float = 400.0
 const BARRIER_DAMAGE: int = 8001
 
 const ENERGY_REGEN: float = 5.0
-## Carga máxima frente a la del original.
+## Carga máxima frente a la de base.
 const CHARGE_BONUS: float = 1.15
 const CHARGE_REGEN: float = 41.0
 const STEALTH_DRAIN: float = 66.0

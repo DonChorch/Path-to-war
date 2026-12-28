@@ -197,12 +197,12 @@ func _clear(box: Container) -> void:
 func _room_row(card: Dictionary) -> Button:
 	var full: bool = card["HUMANS"] >= Rules.CAPTAINS
 	var worlds: int = card["MAP"] * card["MAP"]
-	var minutes: String = "%d min" % card["MINUTES"] if card["MINUTES"] > 0 else "Sin límite"
-	var mode: String = MODES[card["MODE"]]
+	var minutes: String = tr("%d min") % card["MINUTES"] if card["MINUTES"] > 0 else tr("Sin límite")
+	var mode: String = tr(MODES[card["MODE"]])
 	var row: Button = Ui.button("", func() -> void: _enter_by_code(card["code"]))
 	row.custom_minimum_size.y = 58.0
 	row.disabled = full
-	row.tooltip_text = "%s\n%s · %d mundos · %s · %d de %d personas\n%s" % [Net.room_name(card["NAME"]), mode, worlds, minutes, card["HUMANS"], Rules.CAPTAINS, "Está llena." if full else "El anfitrión tiene que aceptarte."]
+	row.tooltip_text = "%s\n%s\n%s" % [Net.room_name(card["NAME"]), tr("{0} · {1} mundos · {2} · {3} de {4} personas").format([mode, worlds, minutes, card["HUMANS"], Rules.CAPTAINS]), tr("Está llena.") if full else tr("El anfitrión tiene que aceptarte.")]
 	var box := HBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 	box.add_theme_constant_override(&"separation", 12)
@@ -350,6 +350,7 @@ func _seat(picture: TextureRect, title: String, detail: String, color: Color) ->
 	line.add_child(words)
 	var name_: Label = Ui.label(title)
 	name_.modulate = color
+	name_.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
 	name_.clip_text = true
 	words.add_child(name_)
 	if detail != "":
@@ -362,18 +363,18 @@ func _show_people(net: Net) -> void:
 	for i: int in Rules.CAPTAINS:
 		if i >= net.players.size():
 			var bot: bool = i < net.players.size() + int(net.options["bots"])
-			var empty: HBoxContainer = _seat(Ui.picture(&"upgrades" if bot else &"neutral", 40.0, &"text_dim"), "IA" if bot else "Libre", "", Palette.color(&"text_dim"))
+			var empty: HBoxContainer = _seat(Ui.picture(&"upgrades" if bot else &"neutral", 40.0, &"text_dim"), tr("IA") if bot else tr("Libre"), "", Palette.color(&"text_dim"))
 			empty.modulate.a = 0.8 if bot else 0.5
 			_people.add_child(empty)
 			continue
 		var person: Dictionary = net.players[i]
 		var face: TextureRect = Ui.portrait(42.0)
 		face.texture = Catalog.RACES[person["race"]].portrait
-		var line: HBoxContainer = _seat(face, person["name"] + (" (tú)" if i == net.seat else ""), Catalog.RACES[person["race"]].title + (" · anfitrión" if i == 0 else ""), Palette.captain(i))
+		var line: HBoxContainer = _seat(face, person["name"] + (tr(" (tú)") if i == net.seat else ""), tr(Catalog.RACES[person["race"]].title) + (tr(" · anfitrión") if i == 0 else ""), Palette.captain(i))
 		line.add_child(Ui.picture(&"check" if person["ready"] else &"clock", 18.0, &"energy" if person["ready"] else &"text_dim"))
 		line.add_child(Ui.label("listo" if person["ready"] else "esperando", &"Label" if person["ready"] else &"LabelDim"))
 		if i > 0 and net.hosting:
-			line.add_child(Ui.icon_button(&"close", "", "Expulsar a %s" % person["name"], _on_kick.bind(i)))
+			line.add_child(Ui.icon_button(&"close", "", tr("Expulsar a %s") % person["name"], _on_kick.bind(i)))
 		_people.add_child(line)
 
 
@@ -386,7 +387,7 @@ func _show_requests(net: Net) -> void:
 		var yes: Button = Ui.icon_button(&"check", "Aceptar", "", net.answer.bind(person["peer"], true))
 		yes.disabled = net.players.size() >= Rules.CAPTAINS
 		line.add_child(yes)
-		line.add_child(Ui.icon_button(&"close", "", "Rechazar a %s" % person["name"], net.answer.bind(person["peer"], false)))
+		line.add_child(Ui.icon_button(&"close", "", tr("Rechazar a %s") % person["name"], net.answer.bind(person["peer"], false)))
 		_requests.add_child(line)
 
 
@@ -397,11 +398,11 @@ func _keep_focus() -> void:
 
 
 func _race_note(index: int) -> String:
-	return "%s %s" % [Catalog.RACES[index].summary, ", ".join(MainMenu.perks(Catalog.RACES[index]))]
+	return "%s %s" % [tr(Catalog.RACES[index].summary), ", ".join(MainMenu.perks(Catalog.RACES[index]))]
 
 
 func _remember() -> void:
-	Settings.player_name = Net.clean_name(_title.text)
+	Settings.player_name = Net.clean_name(_title.text) if _title.text.strip_edges() != "" else ""
 	# Un código no reemplaza la última invitación: con ella se vuelve a una partida empezada.
 	if Net.read_code(_invite.text) == "":
 		Settings.last_invite = _invite.text.strip_edges()
@@ -417,7 +418,7 @@ func _on_host() -> void:
 	_remember()
 	var error: Error = Net.host(get_tree())
 	if error != OK:
-		_show_entry("No se pudo crear: el puerto %d está ocupado." % Net.PORT)
+		_show_entry(tr("No se pudo crear: el puerto %d está ocupado.") % Net.PORT)
 		return
 	_listen()
 	_open_port.text = OPEN_TEXT
@@ -470,7 +471,7 @@ func _on_join() -> void:
 	_remember()
 	var by_code: bool = Net.read_code(_invite.text) != ""
 	if not by_code and not _invite.text.strip_edges().begins_with(Net.INVITE):
-		_show_entry("Revisa el código: son %d letras o números." % Net.CODE_SIZE)
+		_show_entry(tr("Revisa el código: son %d letras o números.") % Net.CODE_SIZE)
 		return
 	if by_code or Net.is_epic(Net.read_invite(Settings.last_invite)):
 		_busy("Conectando con el anfitrión por Epic…")
@@ -533,7 +534,7 @@ func _on_ip(result: int, code: int, _headers: PackedStringArray, body: PackedByt
 		_where.text = "No se pudo averiguar tu IP pública. Prueba de nuevo o escríbela a mano."
 		return
 	_address.text = address
-	_where.text = "Tu IP pública es %s. Para que entren, el UDP %d debe llegar a este equipo." % [address, Net.PORT]
+	_where.text = tr("Tu IP pública es {0}. Para que entren, el UDP {1} debe llegar a este equipo.").format([address, Net.PORT])
 
 
 func _on_copy() -> void:
@@ -552,7 +553,7 @@ func _on_copy() -> void:
 ## Prefiere una red virtual: es la que sirve por internet.
 func _suggest_address() -> void:
 	var own: PackedStringArray = Net.own_addresses()
-	_where.text = "Este equipo: " + ", ".join(own)
+	_where.text = tr("Este equipo: %s") % ", ".join(own)
 	for entry: String in own:
 		var lower: String = entry.to_lower()
 		if _address.text == "" or "radmin" in lower or "tailscale" in lower or "zerotier" in lower:
@@ -617,7 +618,7 @@ func _show_room() -> void:
 	_start.disabled = not net.can_start()
 	_ready_button.text = "Ya no estoy listo" if net.players[net.seat]["ready"] else "Estoy listo"
 	if not net.all_ready():
-		_start.text = "Faltan marcar listo: %d de %d" % [net.players.filter(func(p: Dictionary) -> bool: return not p["ready"]).size(), net.players.size()]
+		_start.text = tr("Faltan marcar listo: {0} de {1}").format([net.players.filter(func(p: Dictionary) -> bool: return not p["ready"]).size(), net.players.size()])
 	else:
 		_start.text = "Despegar" if net.hosting else "Esperando a que el anfitrión empiece…"
 

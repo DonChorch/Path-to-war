@@ -62,7 +62,7 @@ func test_offended_neutral_refuses_only_the_offender() -> void:
 func test_factions_fall_one_by_one() -> void:
 	var sim: GameSim = Game.game(3)
 	var over: Array = []
-	sim.game_over.connect(func(winner: int, reason: String) -> void: over.append([winner, reason]))
+	sim.game_over.connect(func(winner: int, reason: StringName, _args: Dictionary) -> void: over.append([winner, reason]))
 	sim.planets[1].clear_society()
 	sim._check_end()
 	ok(sim.fallen[1] and sim.ships[1].eliminated, "sin planetas, cae")
@@ -70,7 +70,7 @@ func test_factions_fall_one_by_one() -> void:
 	sim.planets[2].clear_society()
 	sim.planets[3].clear_society()
 	sim._check_end()
-	eq(over, [[0, "sin planetas afines"]], "gana quien queda en pie")
+	eq(over, [[0, &"no_planets"]], "gana quien queda en pie")
 
 
 func test_player_fall_ends_match() -> void:
