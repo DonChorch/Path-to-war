@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="Planetbreakers"
-config/version="1.17.0"
+config/version="1.17.1"
 config/icon="res://resources/brand/icon.svg"
 config/windows_native_icon="res://resources/brand/icon.ico"
 config/description="Conquista la galaxia o arruínala."

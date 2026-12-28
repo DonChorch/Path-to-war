@@ -25,7 +25,7 @@ const COURSES: Array[Array] = [
 ]
 
 const FOG: PackedStringArray = ["Inactiva", "Activa"]
-const FOG_HELP: String = "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nLa carta de lealtades solo marca los habitados al empezar."
+const FOG_HELP: String = "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nEl mapa estelar solo marca los habitados al empezar."
 
 static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "fog": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5], "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
 
@@ -249,7 +249,7 @@ func _build_help() -> void:
 		var words := VBoxContainer.new()
 		words.add_theme_constant_override(&"separation", 0)
 		words.custom_minimum_size.x = 270.0
-		words.add_child(Ui.label(entry[1], &"LabelHeading"))
+		words.add_child(Ui.label(tr("Mina", &"order") if entry[0] == &"mining" else entry[1], &"LabelHeading"))
 		var line: Label = Ui.label(entry[2])
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.add_child(line)

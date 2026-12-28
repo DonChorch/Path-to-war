@@ -618,7 +618,7 @@ func _refresh_fleets(p: PlanetState) -> void:
 			_raids[side].text = tr("Cortar las rutas de %s") % Hud.faction_name(sim, side)
 			_raids[side].disabled = not ready
 	if able and foes.is_empty():
-		_fleet_note.text += " " + tr("Visita planetas rivales o compra la carta de lealtades para elegir blancos.")
+		_fleet_note.text += " " + tr("Visita planetas rivales o compra el mapa estelar para elegir blancos.")
 
 
 func _refresh_sphere() -> void:

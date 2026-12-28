@@ -247,7 +247,7 @@ msgid "Educación"
 msgstr "Academies"
 
 msgid "Puerto"
-msgstr "Drydocks"
+msgstr "Shipyards"
 
 msgid "Fabricación"
 msgstr "Foundries"
@@ -256,10 +256,10 @@ msgid "Agricultura"
 msgstr "Farmlands"
 
 msgid "Defensa"
-msgstr "Ramparts"
+msgstr "Defenses"
 
 msgid "El planeta repone mineral por su cuenta y no se agota.\nCon minería, puerto y fabricación en nivel 2, manda una nave a traer mineral de los asteroides."
-msgstr "The planet replenishes its own ore and never runs dry.\nWith Mines, Drydocks and Foundries at level 2, it sends a ship to haul ore from the asteroids."
+msgstr "The planet replenishes its own ore and never runs dry.\nWith Mines, Shipyards and Foundries at level 2, it sends a ship to haul ore from the asteroids."
 
 msgid "El planeta paga más tributo, una vez por minuto."
 msgstr "The planet pays more tribute, once per minute."
@@ -428,14 +428,14 @@ msgstr "Loaded and restless. Key 2 selects them."
 msgid "En la tienda de tu base, primer ícono de Armamento."
 msgstr "At your base's Market, first icon under Weapons."
 
-msgid "Compra la carta de lealtades"
-msgstr "Buy the Allegiance Chart"
+msgid "Compra el mapa estelar"
+msgstr "Buy the Stellar Map"
 
 msgid "Para pelear hay que saber contra quién."
 msgstr "Before a war, learn who's in it."
 
-msgid "En la tienda, compra la carta."
-msgstr "Buy the chart at the Market."
+msgid "En la tienda, compra el mapa."
+msgstr "Buy the map at the Market."
 
 msgid "Ahora el radar muestra de quién es cada planeta. Espera… veo algo."
 msgstr "Now the radar shows who holds every planet. Wait… I've got contacts."
@@ -627,7 +627,7 @@ msgid "Guerra biológica"
 msgstr "Biological warfare"
 
 msgid "Sin su capitán cerca, vamos por su colonia. La plaga mata de a poco y no la frenan los escudos."
-msgstr "Their captain is gone, so we go for the colony. The Blight kills slowly, and no shield keeps it out. I don't enjoy this lesson."
+msgstr "Their captain is gone, so we go for the colony. The plague kills slowly, and no shield keeps it out. I don't enjoy this lesson."
 
 msgid "Tecla 6. Infecta el planeta marcado."
 msgstr "Key 6. Infect the marked planet."
@@ -635,8 +635,8 @@ msgstr "Key 6. Infect the marked planet."
 msgid "Infectado. Cuanta más gente hay, más mueren."
 msgstr "It's in the air down there. The more people, the more it takes."
 
-msgid "La semilla es muy lenta: dispara cerca y espera a que llegue. El planeta se defiende."
-msgstr "The canister is very slow: fire up close and wait for it to land. The planet will defend itself."
+msgid "El disparo es muy lento: acércate y espera a que llegue. El planeta se defiende."
+msgstr "The shot is very slow: get close and wait for it to land. The planet will defend itself."
 
 msgid "Vacía el planeta"
 msgstr "Empty the planet"
@@ -672,7 +672,7 @@ msgid "Cura tu planeta"
 msgstr "Heal your planet"
 
 msgid "Quedaron focos de tu propia plaga, y ahora la gente es tuya."
-msgstr "Your own Blight is still smoldering down there. And now those people are yours."
+msgstr "Your own plague is still smoldering down there. And now those people are yours."
 
 msgid "Quédate en órbita y pulsa la tecla V."
 msgstr "Stay in orbit and press V."
@@ -711,7 +711,7 @@ msgid "Se unió a ti sin un solo tiro."
 msgstr "They raised your flag themselves. Not a shot fired."
 
 msgid "Se une con 5.000 de ventaja sobre el rival más querido: la ves en la pestaña Planeta. Curarle la plaga también suma."
-msgstr "It joins once your loyalty leads the best-loved rival by 5,000: see the Planet tab. Curing its Blight counts too."
+msgstr "It joins once your loyalty leads the best-loved rival by 5,000: see the Planet tab. Curing its plague counts too."
 
 msgid "Potencia neutral"
 msgstr "Neutral power"
@@ -845,7 +845,7 @@ msgid "Ruta perdida: {planet} ya no es de tu facción ni afín"
 msgstr "Route lost: {planet} is no longer yours or loyal to you"
 
 msgid "{planet} arrasado: inhabitable por {n} s"
-msgstr "{planet} is razed: uninhabitable for {n} s"
+msgstr "{planet} obliterated: uninhabitable for {n} s"
 
 msgid "{planet} pide auxilio"
 msgstr "{planet} is calling for help"
@@ -1021,7 +1021,7 @@ msgid "Mata a %s habitantes de planetas rivales."
 msgstr "Kill %s people on rival planets."
 
 msgid "Cuentan tus ataques y los de tus flotas. La plaga no."
-msgstr "Your attacks and your fleets' count. The Blight does not."
+msgstr "Your attacks and your fleets' count. The plague does not."
 
 # ---- Consejos de Vega ----
 
@@ -1047,7 +1047,7 @@ msgid "Un planeta tuyo pide auxilio: orbítalo y te querrá más."
 msgstr "One of your planets is calling for help. Orbit it: they never forget who came."
 
 msgid "Un planeta tuyo tiene plaga: compra una luz de clemencia y úsala allí."
-msgstr "The Blight is on one of your planets. Buy a Mercylight and use it there."
+msgstr "The plague is on one of your planets. Buy a Mercylight and use it there."
 
 msgid "Ya tienes 200 colonos: déjalos en un planeta vacío y será tuyo."
 msgstr "You have 200 colonists aboard. Land them on an empty planet and it's yours."
@@ -1224,7 +1224,7 @@ msgid "{0} · nivel {1}"
 msgstr "{0} · level {1}"
 
 msgid "ARRASADO"
-msgstr "RAZED"
+msgstr "OBLITERATED"
 
 msgid "Baja: %s"
 msgstr "Down: %s"
@@ -1384,7 +1384,7 @@ msgid "Láser. Tecla 1. No gasta munición, solo carga."
 msgstr "Laser. Key 1. Uses no ammo, only charge."
 
 msgid "Arrasado, inhabitable %s"
-msgstr "Razed, uninhabitable for %s"
+msgstr "Obliterated, uninhabitable for %s"
 
 msgid "Deshabitado"
 msgstr "Uninhabited"
@@ -1770,6 +1770,7 @@ msgstr "Objective"
 msgid "Queda en pie, suma más puntos, cumple tu misión secreta o termina una Esfera de Dyson."
 msgstr "Be the last one standing, score highest, fulfill your Secret Order, or close a Dyson Sphere."
 
+msgctxt "order"
 msgid "Mina"
 msgstr "Mine"
 
@@ -1833,8 +1834,8 @@ msgstr "Off"
 msgid "Activa"
 msgstr "On"
 
-msgid "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nLa carta de lealtades solo marca los habitados al empezar."
-msgstr "Beyond your sight, the radar shows each planet as you last saw it,\nand only the rival ships that come near what is yours.\nThe Allegiance Chart marks only the planets inhabited at the start."
+msgid "Fuera de tu vista, el radar muestra cada planeta como lo viste por última vez,\ny solo las naves rivales que estén cerca de lo tuyo.\nEl mapa estelar solo marca los habitados al empezar."
+msgstr "Beyond your sight, the radar shows each planet as you last saw it,\nand only the rival ships that come near what is yours.\nThe Stellar Map marks only the planets inhabited at the start."
 
 msgid "Conquista la galaxia o arruínala"
 msgstr "Conquer the galaxy. Or break it."
@@ -1920,7 +1921,7 @@ msgid "{0}: mundo {1}. {2}. Desarrollo {3} %"
 msgstr "{0}: {1} world. {2}. Development {3}%"
 
 msgid "arrasado"
-msgstr "razed"
+msgstr "obliterated"
 
 msgid "deshabitado"
 msgstr "uninhabited"
@@ -2017,7 +2018,7 @@ msgid "Capas de escudo del planeta."
 msgstr "The planet's shield layers."
 
 msgid "Plaga: mata población hasta que la curas."
-msgstr "The Blight: it kills the population until you cure it."
+msgstr "The plague: it kills the population until you cure it."
 
 msgid "Nivel de la estación orbital, de 1 a 3. Dispara a los rivales\ny refuerza los escudos de tu bando y de sus aliados en órbita."
 msgstr "Orbital station level, 1 to 3. It fires on rivals\nand strengthens the shields of your side and its allies in orbit."
@@ -2191,8 +2192,8 @@ msgstr "%s   out of sight"
 msgid "Cortar las rutas de %s"
 msgstr "Raid %s routes"
 
-msgid "Visita planetas rivales o compra la carta de lealtades para elegir blancos."
-msgstr "Visit rival planets or buy the Allegiance Chart to pick targets."
+msgid "Visita planetas rivales o compra el mapa estelar para elegir blancos."
+msgstr "Visit rival planets or buy the Stellar Map to pick targets."
 
 msgid "Encierra un sol y retén la esfera %s para ganar."
 msgstr "Cage a sun and hold the sphere for %s to win."
@@ -2231,7 +2232,7 @@ msgid "%d %%"
 msgstr "%d%%"
 
 msgid "Nave minera: trae mineral de los asteroides.\nPide minería, puerto y fabricación en nivel %d. Con todo al máximo,\ntambién mina planetas vacíos de tu zona."
-msgstr "Mining ship: hauls ore from the asteroids.\nNeeds Mines, Drydocks and Foundries at level %d. With everything maxed,\nit also mines empty planets nearby."
+msgstr "Mining ship: hauls ore from the asteroids.\nNeeds Mines, Shipyards and Foundries at level %d. With everything maxed,\nit also mines empty planets nearby."
 
 msgid "Cada mejora llega hasta donde el mundo lo permite."
 msgstr "Each upgrade goes only as far as the world allows."
@@ -2301,7 +2302,7 @@ msgid "%s hab."
 msgstr "pop. %s"
 
 msgid " · plaga"
-msgstr " · Blight"
+msgstr " · plague"
 
 msgid "%s colonos listos"
 msgstr "%s colonists ready"
@@ -2321,10 +2322,10 @@ msgid "Luz de clemencia"
 msgstr "Mercylight"
 
 msgid "Tecla V. Durante 8 segundos cura la plaga de los planetas\nde tu sector y la de tu nave. Curar te gana afinidad.\nSe gasta uno por uso."
-msgstr "Key V. For 8 seconds it burns the Blight out of your ship\nand every planet in your sector. Healing wins loyalty.\nEach use spends one."
+msgstr "Key V. For 8 seconds it burns the plague out of your ship\nand every planet in your sector. Healing wins loyalty.\nEach use spends one."
 
 msgid "Tanque de impulso"
-msgstr "Afterburner Tank"
+msgstr "Afterburner"
 
 msgid "Cada nivel suma medio segundo de impulso.\nEl tanque se recarga solo cuando no lo usas."
 msgstr "Each level adds half a second of afterburner.\nThe tank refills itself while you are not using it."
@@ -2336,7 +2337,7 @@ msgid "Suma 1.000 t de bodega: más mineral para vender en cada viaje."
 msgstr "Adds 1,000 t to the hold: more ore to sell on every run."
 
 msgid "Condensadores"
-msgstr "Capacitor Bank"
+msgstr "Power Bank"
 
 msgid "Suma 1.150 de carga: más disparos seguidos y\nmás tiempo de velo y de Campo Banshee."
 msgstr "Adds 1,150 charge: more shots in a row, and\nmore time under the Ghost Veil and Banshee Field."
@@ -2356,8 +2357,8 @@ msgstr "Helion Engine"
 msgid "Cada nivel suma 1 punto a tu velocidad normal,\ntambién con escudos, y al tope del impulso."
 msgstr "Each level adds 1 point to your normal speed,\nshields up or down, and to your afterburner's top speed."
 
-msgid "Carta de lealtades"
-msgstr "Allegiance Chart"
+msgid "Mapa estelar"
+msgstr "Stellar Map"
 
 msgid "Muestra en el radar de quién es cada planeta,\naunque no lo hayas visitado."
 msgstr "The radar shows who holds each planet,\neven the ones you have never visited."
@@ -2368,20 +2369,20 @@ msgstr "Reserve Ship"
 msgid "Una nave de reserva más. Si te destruyen, vuelves en ella.\nSin reservas, quedas fuera de la partida."
 msgstr "One more ship waiting in the dark. If you are destroyed, you return in it.\nWith none left, you are out of the match."
 
-msgid "Mina acechante"
-msgstr "Lurker Mine"
+msgid "Mina"
+msgstr "Mine Field"
 
 msgid "Tecla 3. Se arma al llegar al punto elegido y espera 2 minutos.\nEstalla si se acerca cualquier nave, ¡también la tuya!, y la deja\na media velocidad unos segundos. Un disparo la hace estallar antes."
 msgstr "Key 3. Arms where you send it and waits for 2 minutes.\nIt blows when any ship comes close, yours included, and leaves it\nat half speed for a few seconds. A shot sets it off early."
 
 msgid "Tecla 5. El arma más potente: vacía planetas, aun con escudos.\nSi mata a todos, el planeta queda arrasado y nadie\npuede habitarlo por 1 segundo cada 2 habitantes."
-msgstr "Key 5. The strongest weapon there is: it empties planets, even shielded ones.\nIf it kills everyone, the planet is razed and no one\ncan live there for 1 second per 2 people lost."
+msgstr "Key 5. The strongest weapon there is: it empties planets, even shielded ones.\nIf it kills everyone, the planet is obliterated and no one\ncan live there for 1 second per 2 people lost."
 
-msgid "Semilla de plaga"
-msgstr "Blight Canister"
+msgid "Plaga"
+msgstr "Plague"
 
 msgid "Tecla 6. Infecta un planeta: su gente muere de a poco y\nla plaga crece hasta que alguien la cure. No daña naves."
-msgstr "Key 6. Infects a planet: its people die slowly, and\nthe Blight grows until someone cures it. It does not harm ships."
+msgstr "Key 6. Infects a planet: its people die slowly, and\nthe plague grows until someone cures it. It does not harm ships."
 
 msgid "Lanza solar"
 msgstr "Sunlance"
@@ -2471,7 +2472,7 @@ msgid "Supertierra"
 msgstr "High-gravity"
 
 msgid "Gravedad aplastante: industria y defensa fuertes, y un puerto difícil de operar."
-msgstr "Crushing gravity: strong Foundries and Ramparts, and Drydocks that fight you every day."
+msgstr "Crushing gravity: strong Foundries and Defenses, and Shipyards that fight you every day."
 
 msgid "Oceánico"
 msgstr "Ocean"

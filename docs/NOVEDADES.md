@@ -1,6 +1,10 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.17.1
+- **Nombres más claros en la tienda:** la Carta de lealtades pasa a llamarse Mapa estelar; la Mina acechante, Mina; y la Semilla de plaga, Plaga.
+- **En inglés:** Stellar Map, Mine Field, Plague, Afterburner y Power Bank en la tienda; Shipyards y Defenses en las mejoras de los planetas. Un planeta arrasado ahora dice «Obliterated».
+
 ## 1.17.0
 Todos los jugadores de una sala necesitan esta versión.
 

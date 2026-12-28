@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Carta de lealtades"
+title = "Mapa estelar"
 help = "Muestra en el radar de quién es cada planeta,
 aunque no lo hayas visitado."
 price = 25000

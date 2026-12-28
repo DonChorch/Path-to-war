@@ -30,7 +30,7 @@ Bahnschrift, con alternativas del sistema. No se distribuyen fuentes. Tamaños: 
 - Margen exterior 16 px, separación 8 px, radio 6 px en paneles y 4 px en controles.
 - HUD: arriba al centro, la hora, las caras de los capitanes y Diplomacia (Q); arriba a la derecha, la misión secreta (T) con nombre, avance y barra. El dinero va al pie de los cuartos de círculo, y cada cobro o gasto al lado durante 3,5 s. Abajo a la izquierda, cuartos de círculo: la vida (`energy`) envuelta por el escudo (`shield` transparente, un tramo por capa, cinco) y, por dentro, la carga (`charge`), sin números; cada uno se vacía hacia su ícono. El dorado queda solo para el dinero y el mineral. El cartel del dinero lista los ingresos por minuto, cada uno con su ícono. En el hueco, velocidad, reservas, colonos y mineral. Abajo al centro, armas 1–6 y aparatos. Radar abajo a la derecha, con los avisos encima.
 - En peligro (enemigo cerca, golpe o vida bajo 35 %): arco de vida y escudo junto a la nave, flecha con emblema hacia cada enemigo fuera de la vista y, con poca vida, bordes en `alert`. Los avisos urgentes van arriba al centro.
-- Un ícono, un sentido: corazón en contorno, vida de la nave; batería, carga; virus tachado, cura de la plaga; antena, Carta de lealtades. El que tiene recompensa va enmarcado en `mineral` con la cifra debajo.
+- Un ícono, un sentido: corazón en contorno, vida de la nave; batería, carga; virus tachado, cura de la plaga; antena, Mapa estelar. El que tiene recompensa va enmarcado en `mineral` con la cifra debajo.
 - El panel orbital va a la izquierda, mide 324 px de ancho y lo que pida la pestaña abierta, hasta 380 px, para no tapar los recursos. La tienda tiene tres filas de íconos (`OrbitPanel.SHELVES`: armamento, mejoras de nave y utilitarios); la compra del elegido se abre bajo su fila, con una punta que lo señala. Cada mejora muestra una casilla por nivel, dorada al máximo; el nivel, lo que da y el siguiente cambio van en la ayuda. Cada una tiene su color (`Fx.TINTS`), el mismo en el destello y en su marca sobre el planeta.
 - Íconos: `resources/icons/*.svg`, trazo blanco de 1,9 en cuadrícula de 24, con el color puesto por `Palette`. Un ítem, arma o categoría usa el ícono de su mismo nombre. Se importan con mipmaps.
 - Primero ícono y número; la explicación va al pasar el ratón. Las órdenes conservan una o dos palabras.
@@ -108,8 +108,8 @@ El español es el origen y vive en el código; el inglés, en `resources/i18n/en
 | carguero | freighter | misión secreta | Secret Order |
 | nave constructora | construction ship | niebla de batalla | Fog of War |
 | mineral, bodega | ore, hold | Esfera de Dyson | Dyson Sphere |
-| colonos | colonists | plaga | the Blight |
-| vida, carga | hull, charge | arrasado | razed |
+| colonos | colonists | plaga | the plague |
+| vida, carga | hull, charge | arrasado | obliterated |
 | impulso | afterburner | tienda | Market |
 
 **Ítems.** Nombres propios: no volver a los genéricos ni usar los de otros juegos.
@@ -118,16 +118,16 @@ El español es el origen y vive en el código; el inglés, en `resources/i18n/en
 |---|---|---|---|
 | Láser | Laser | Velo espectral | Ghost Veil |
 | Misiles | Hornet Salvo | Rompevelos | Veilpiercer |
-| Mina acechante | Lurker Mine | Carta de lealtades | Allegiance Chart |
+| Mina | Mine Field | Mapa estelar | Stellar Map |
 | Lanza solar | Sunlance | Luz de clemencia | Mercylight |
 | Rompemundos | Worldbreaker | Nave de reserva | Reserve Ship |
-| Semilla de plaga | Blight Canister | Motor de grieta | Rift Drive |
+| Plaga | Plague | Motor de grieta | Rift Drive |
 | Campo Banshee | Banshee Field | Bodega extra | Cargo Bay |
 | Capa de escudo | Shield Layer | Motor Helión | Helion Engine |
-| Blindaje | Hull Plating | Tanque de impulso | Afterburner Tank |
-| Condensadores | Capacitor Bank | | |
+| Blindaje | Hull Plating | Tanque de impulso | Afterburner |
+| Condensadores | Power Bank | | |
 
-**Mejoras:** Mines, Academies, Drydocks, Foundries, Farmlands, Ramparts.
+**Mejoras:** Mines, Academies, Shipyards, Foundries, Farmlands, Defenses.
 **Misiones secretas:** Dominion, Headhunter, Tycoon, Nemesis, Empire, Admiral, Ore Baron, Lord of the Lanes, Scourge.
 
 ## Marca

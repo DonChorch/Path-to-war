@@ -16,7 +16,7 @@ Los números viven en `scripts/sim/rules.gd` y en `resources/items|weapons/*.tre
 Se activa por partida. Afecta lo que se sabe de los planetas y de las naves ajenas (`Fog`).
 - Cada bando recuerda dueño, imperio y ruina de cada planeta como los vio por última vez. Al empezar, todos conocen el estado inicial.
 - Se actualiza cada segundo con lo que haya a menos de 10.000 de cualquier nave del bando, también flotas y cargueros. De lo propio, y de lo que acaba de perder, siempre se entera.
-- El radar muestra los planetas visitados. La Carta de lealtades suma solo los que estaban habitados al empezar, no los vacíos.
+- El radar muestra los planetas visitados. El Mapa estelar suma solo los que estaban habitados al empezar, no los vacíos.
 - Se puede mandar una flota a un planeta que se recuerda enemigo. Si ya no lo es, vuelve al verlo.
 - El contador de planetas de cada capitán sigue lo recordado. La barra de puntos, la recompensa y las esferas se ven igual que sin niebla.
 - Una nave ajena (capitán, flota, carguero o minera) se ve solo a menos de 10.000 de una nave, un planeta o la esfera del bando. Las aliadas se ven siempre. La constructora de una esfera también, porque su salida se anuncia a todos. «Cortar las rutas» marca solo las de los cargueros a la vista; la flota igual sale a buscarlos.
@@ -140,7 +140,7 @@ Diseño y mediciones en `VICTORIA.md`; cantidades en `rules.gd` (`QUEST_*`).
 
 ## 8. IA (M, ADR-04)
 Los rivales usan las mismas órdenes, costes y límites que el jugador.
-Cada capitán de la IA solo usa los planetas que visitó, o todos con la Carta de lealtades, que compra cuando puede (ADR-41). De los demás ve dónde están, y va a explorarlos si el mineral conocido le queda lejos. De los conocidos sabe a distancia las existencias y los fondos.
+Cada capitán de la IA solo usa los planetas que visitó, o todos con el Mapa estelar, que compra cuando puede (ADR-41). De los demás ve dónde están, y va a explorarlos si el mineral conocido le queda lejos. De los conocidos sabe a distancia las existencias y los fondos.
 Estados: REPOSO → VIAJE → MINADO | COMBATE | BOMBARDEO → REPOSO.
 Metas: minar, vender, comprar, reabastecer, invertir, colonizar, bombardear, cazar.
 Interrupciones: huye con vida < `max(666, máx/3) >> (escudos/2)` (F); contesta a quien le causa daño por encima de su tolerancia.
@@ -218,7 +218,7 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 - Ni la inversión ni las rutas pasan del tope.
 - Población (M, ADR-44): cada nivel de Agricultura admite 4.000 habitantes y suma 10 % al crecimiento de 1/128 por turno. Una base llega a sus 20.000 hacia el minuto 28.
 - Civilizaciones neutrales (M, ADR-44): una cada 4 planetas sin capitán, con Agricultura en nivel 2 (o el tope de su mundo). Crecen el triple mientras no tienen facción.
-- Consecuencia: solo templados y supertierras pueden lanzar ataques, y solo un templado llega a fabricar Rompemundos y Semillas de plaga (97 % de desarrollo).
+- Consecuencia: solo templados y supertierras pueden lanzar ataques, y solo un templado llega a fabricar Rompemundos y Plaga (97 % de desarrollo).
 
 ## 8f. Asteroides y naves mineras (M, ADR-25)
 - Un campo de 5 rocas cada 4 sectores, lejos de los planetas. Cada roca guarda 600 a 2.000 t y recupera 20 t cada 10 s.
@@ -253,7 +253,7 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 - **ADR-05 (2026-12-26, opcional desde ADR-11) Bandos.** Como en la base, los rivales forman un solo bando (Rojo) contra el jugador (Verde). Los colores distinguen capitanes.
 - **ADR-06 (2026-12-26) Colisiones.** La simulación resuelve colisiones por distancia, sin cuerpos ni capas de física: la base es puntual y así el resultado es determinista. Quién golpea a quién se decide por bando.
 - **ADR-07 (2026-12-26) Red.** Fuera de alcance. Un jugador. *Reemplazada por ADR-15.*
-- **ADR-08 (2026-12-26) Carta de lealtades.** Con la carta, el radar muestra el bando de todos los planetas; sin ella, solo los visitados.
+- **ADR-08 (2026-12-26) Mapa estelar.** Con el mapa, el radar muestra el bando de todos los planetas; sin él, solo los visitados.
 - **ADR-09 (2026-12-26) Piloto automático.** Clic en el radar lleva la nave y la pone en órbita. En Difícil no cruza una barrera que la destruiría.
 - **ADR-10 (2026-12-26) Láser.** Se omite el gasto de carga de la base mientras el láser está en vuelo; solo se cobra el disparo.
 - **ADR-11 (2026-12-26) Facciones.** A pedido: hasta seis facciones, cada una por su cuenta, en lugar de Verde contra Rojo. La alianza rival de la base queda como opción.

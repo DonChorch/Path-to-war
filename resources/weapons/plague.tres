@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Semilla de plaga"
+title = "Plaga"
 power = 3000
 speed = 1152.0
 cooldown = 2.0
