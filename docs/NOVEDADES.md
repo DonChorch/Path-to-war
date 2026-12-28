@@ -1,6 +1,9 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.18.1
+- **Salas por internet:** si no habías escrito tu nombre de piloto, no se podía crear una sala, entrar ni ver la lista, y el juego culpaba a tu conexión. Ahora entras como «Piloto».
+
 ## 1.18.0
 Todos los jugadores de una sala necesitan esta versión.
 

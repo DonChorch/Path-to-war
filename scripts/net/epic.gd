@@ -40,7 +40,8 @@ static func login(tree: SceneTree, title: String) -> String:
 		if not await platform.setup_eos_async(creds):
 			return TranslationServer.translate("Epic no aceptó los datos del juego (%s).") % EOS.result_str(platform.last_result)
 	var auth: Node = tree.root.get_node(^"HAuth")
-	if not await auth.login_anonymous_async(title):
+	# Epic rechaza un nombre vacío, y el piloto puede no tener uno.
+	if not await auth.login_anonymous_async(Net.clean_name(title)):
 		if auth.last_result == EOS.Result.InvalidCredentials:
 			return "Epic rechazó las claves de esta copia del juego."
 		return TranslationServer.translate("No se pudo entrar a Epic (%s). Revisa tu conexión a internet.") % EOS.result_str(auth.last_result)

@@ -96,12 +96,12 @@ func _guest() -> void:
 		await create_timer(0.5).timeout
 	await create_timer(0.5).timeout
 	print("EPIC anfitrión: " + FileAccess.get_file_as_string(READY))
-	var problem: String = await Epic.login(self, "invitado")
+	var problem: String = await Epic.login(self, "")
 	if problem == "":
 		var auth: Node = root.get_node(^"HAuth")
 		await auth.logout_async()
 		await auth.delete_device_id_async()
-		problem = await Epic.login(self, "invitado")
+		problem = await Epic.login(self, "")
 	_check(problem == "", "segunda identidad " + problem)
 	if problem != "":
 		_finish()
