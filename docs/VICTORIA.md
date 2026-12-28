@@ -13,7 +13,7 @@ Desde la 1.9.0 estas cantidades son las recomendadas, en mapa mediano; los márg
 - Son secretas: cada uno ve solo la suya. Al terminar se muestran todas, con su progreso.
 - En red, la misión ajena no se envía a los demás equipos.
 - Cumplirla gana la partida.
-- **Aviso anónimo:** cuando alguien llega al 75 % de su misión, todos reciben «Alguien está por cumplir su objetivo», sin decir quién ni cuál. Una sola vez por jugador.
+- **Aviso anónimo:** cuando alguien llega al 75 % de su misión, todos reciben «Alguien está por cumplir su objetivo», sin decir quién ni cuál. Una sola vez por jugador. Además, sus rivales ven un cartel fijo mientras siga en 75 % o más.
 
 | Misión | Objetivo | 10 min | 20 min | 40 min o sin límite | Cómo la frenan |
 |---|---|---|---|---|---|

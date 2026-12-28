@@ -57,7 +57,7 @@ Si un túnel o una redirección cambia el puerto, se escribe `dirección:puerto`
 ## Durante la partida
 - *Todos contra todos* o *Cooperativo* (personas contra IA).
 - Nadie puede pausar: Esc abre el menú y la nave sigue en juego.
-- Si alguien se corta, la IA toma su nave. Al volver a unirse desde el mismo equipo la recupera.
+- Si alguien se corta, la IA toma su nave. Al volver desde el mismo equipo la recupera: el menú muestra «Volver a la partida» durante tres horas.
 - Quien pierde queda observando. Si se va el anfitrión, la partida termina.
 
 ## Problemas

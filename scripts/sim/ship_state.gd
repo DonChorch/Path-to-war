@@ -37,9 +37,10 @@ var vel: Vector2
 var heading: float = 0.0
 ## Empuje pedido, de longitud 0 a 1, en ejes del mundo.
 var thrust: Vector2
-## Impulso pedido, y si de verdad está encendido: necesita carga.
+## Impulso pedido, si de verdad está encendido, y los segundos que le quedan al tanque.
 var boost: bool = false
 var burning: bool = false
+var boost_t: float = Rules.BOOST_TIME
 
 var energy: float = 999.0
 var charge: float
@@ -95,6 +96,10 @@ func max_energy() -> int:
 
 func max_charge() -> int:
 	return int(Rules.pod_capacity(inv[Rules.Item.CHARGE_POD]) * Rules.CHARGE_BONUS)
+
+
+func max_boost() -> float:
+	return Rules.BOOST_TIME + inv[Rules.Item.BOOST_TANK] * Rules.BOOST_TANK_TIME
 
 
 func max_cargo() -> int:
@@ -181,9 +186,10 @@ func steer_to(goal: Vector2, stand: float) -> void:
 func regenerate(dt: float) -> void:
 	if (vel == Vector2.ZERO or orbit >= 0) and not mining and not is_drone:
 		energy = minf(energy + (inv[Rules.Item.ENERGY_POD] + 1) * Rules.ENERGY_REGEN * race.regen * dt, max_energy())
-	# Encendido aguanta hasta vaciar la carga; apagado pide un mínimo, así no parpadea.
-	burning = boost and orbit < 0 and not mining and thrust != Vector2.ZERO and charge > (0.0 if burning else Rules.BOOST_MIN_CHARGE)
-	var drain: float = (Rules.BOOST_DRAIN if burning else 0.0) + (Rules.STEALTH_DRAIN if stealth else 0.0) + (Rules.SCREAM_DRAIN if scream else 0.0)
+	# Encendido aguanta hasta vaciar el tanque; apagado pide un mínimo, así no parpadea.
+	burning = boost and orbit < 0 and not mining and thrust != Vector2.ZERO and boost_t > (0.0 if burning else Rules.BOOST_MIN)
+	boost_t = clampf(boost_t + (-dt if burning else Rules.BOOST_REFILL * dt), 0.0, max_boost())
+	var drain: float = (Rules.STEALTH_DRAIN if stealth else 0.0) + (Rules.SCREAM_DRAIN if scream else 0.0)
 	if drain == 0.0:
 		charge = minf(charge + Rules.CHARGE_REGEN * Balance.of(Balance.Part.RECHARGE) * race.regen * dt, max_charge())
 	else:

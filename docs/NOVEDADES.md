@@ -1,6 +1,22 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.16.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Impulso con tanque propio:** Mayús ya no gasta la carga de las armas. Dura 4 segundos y se llena en 10; puedes esquivar y disparar a la vez.
+- **Tanque de impulso:** una mejora nueva en la tienda. Suma medio segundo por nivel, hasta 5,5 en total. Cuesta 20.000 créditos cada uno.
+- **Flotas según la Defensa:** la vida y los misiles de la flota de un planeta dependen de su nivel de Defensa: 70 % en nivel 1 o sin defensa, 100 % en nivel 3 y 130 % en nivel 5. Vale para defender y para atacar. La recompensa por el crucero cambia igual.
+- **Barras más limpias:** la carga ahora es violeta, para no confundirla con el dinero, y la vida y la carga ya no muestran números.
+- **Dinero junto a la nave:** los créditos pasan abajo a la izquierda, al pie de la vida y la carga. Al dejar el cursor encima ves cuánto entra por minuto con tus planetas y con tus rutas. El panel de cada planeta tuyo dice cuánto paga.
+- **Misión secreta a la vista:** arriba a la derecha, siempre, con su nombre, el avance y una barra. Brilla mientras falta elegirla y cada vez que avanzas.
+- **Rival por ganar:** un cartel rojo queda fijo arriba mientras un rival tenga el 75 % o más de su misión. Si baja, se va.
+- **Vista más lejana:** con Z o la rueda del ratón ves un 43 % más de espacio a lo ancho. Vuelve con lo mismo.
+- **Buscar actualizaciones:** un botón fijo arriba a la derecha del menú. Te dice si ya tienes la última versión, y se pone dorado cuando hay una nueva.
+- **Aviso de carga:** el juego avisa cuando queda poca y cuando no alcanza para disparar.
+- **Indicador de la nave:** sin corazón y con el escudo envolviendo la vida, igual que en la esquina. Se puede ocultar en Ajustes, en la sección Jugabilidad.
+- **Volver a la partida:** si se corta la conexión, el menú muestra un botón dorado para volver y recuperar tu nave. Mientras tanto la maneja la IA.
+
 ## 1.15.1
 - **¿Cómo jugar?** una sola pantalla con las reglas y las teclas a la izquierda, y los cuatro tutoriales a la derecha. El menú principal queda más corto, con los créditos y la versión al pie de la pantalla.
 

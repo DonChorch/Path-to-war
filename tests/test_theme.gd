@@ -7,7 +7,7 @@ const EXPECTED: Dictionary[StringName, String] = {
 	&"rival_a": "ff4d6d", &"rival_b": "ffb703", &"rival_c": "b36bff", &"shield": "4cc9f0",
 	&"energy": "a8ff60", &"alert": "ff3355", &"mineral": "ffd166",
 	&"city": "ffc46b", &"hull": "9aa9c2", &"hull_dark": "2b3650", &"rival_d": "3dffa8", &"rival_e": "ff8a3d",
-	&"gas": "b3f029", &"glow_terran": "ffcc73", &"glow_krath": "993d0a", &"glow_veyl": "ccccff",
+	&"charge": "c58bff", &"gas": "b3f029", &"glow_terran": "ffcc73", &"glow_krath": "993d0a", &"glow_veyl": "ccccff",
 	&"glow_dromar": "ff6114", &"glow_syndar": "1af2cc", &"glow_oolu": "4de6f2",
 }
 

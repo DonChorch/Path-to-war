@@ -65,6 +65,7 @@ var quests: PackedInt32Array = []
 var quest_sum: PackedFloat32Array = []
 var quest_now: PackedFloat32Array = []
 var quest_hold: PackedFloat32Array = []
+## 0 sin avisar, 1 cerca de cumplir ahora, 2 ya se avisó pero bajó.
 var quest_warned: PackedByteArray = []
 var marks: PackedInt32Array = []
 var mark_kills: PackedInt32Array = []
@@ -886,6 +887,7 @@ func _dock(ship: ShipState, p: PlanetState) -> void:
 	if stance(p, ship.side) == Rules.Pact.ALLY:
 		ship.energy = maxf(ship.energy, minf(p.fuel(), ship.max_energy()))
 		ship.charge = ship.max_charge()
+		ship.boost_t = ship.max_boost()
 	if trades_with(ship, p):
 		if ship.plague < p.plague:
 			ship.plague += (p.plague - ship.plague) / 4.0
@@ -951,7 +953,7 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 		if ship.trader_of != Rules.NONE:
 			bounty = Rules.TRADER_BOUNTY + int(ship.cargo) * 20
 		elif ship.flagship == ship.id:
-			bounty = Rules.CRUISER_BOUNTY
+			bounty = int(Rules.CRUISER_BOUNTY * planets[ship.home].fleet_grade())
 		elif ship.is_drone:
 			bounty = 7000 + int(favourite(planets[ship.home]).y / 2.0)
 		pay(ships[attacker], bounty)
@@ -992,7 +994,7 @@ func _destroy(ship: ShipState, attacker: int) -> void:
 
 
 func _respawn(ship: ShipState) -> void:
-	var keep: PackedInt32Array = [Rules.Item.STEALTH, Rules.Item.SCREAM, Rules.Item.ANTIPLAGUE, Rules.Item.WARP, Rules.Item.GUIDE, Rules.Item.DETECTOR, Rules.Item.ENGINE]
+	var keep: PackedInt32Array = [Rules.Item.STEALTH, Rules.Item.SCREAM, Rules.Item.ANTIPLAGUE, Rules.Item.WARP, Rules.Item.GUIDE, Rules.Item.DETECTOR, Rules.Item.ENGINE, Rules.Item.BOOST_TANK]
 	for i: int in ship.inv.size():
 		if config.difficulty == Rules.Difficulty.HARD:
 			ship.inv[i] = 0
@@ -1013,6 +1015,7 @@ func _respawn(ship: ShipState) -> void:
 	ship.grudge = 0
 	ship.energy = ship.max_energy()
 	ship.charge = ship.max_charge()
+	ship.boost_t = ship.max_boost()
 	ship.alive = true
 	_dock(ship, planets[ship.home])
 	ship_respawned.emit(ship.id)
@@ -1079,6 +1082,7 @@ func _send_fleet(ship: ShipState, mission: int, goal: int) -> bool:
 func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, chief: int = Rules.NONE, prey: int = Rules.NONE) -> bool:
 	var flagship: int = Rules.NONE
 	var building: bool = mission == Rules.Mission.BUILD
+	var grade: float = 1.0 if building else p.fleet_grade()
 	for i: int in 1 + (Rules.FLEET_ESCORTS if building else fleet_size(p)):
 		var ship: ShipState = _new_helper(p, side)
 		if ship == null:
@@ -1088,8 +1092,8 @@ func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, chief: in
 		p.fleet_t = Rules.BUILDER_REST if building else Rules.FLEET_REST
 		ship.pos = Rules.wrap_pos(p.pos + Vector2.from_angle(i * 2.4) * 900.0 * minf(i, 1.0))
 		ship.race = race_of(p)
-		ship.energy = Rules.FLEET_ENERGY if i > 0 else (Dyson.toughness(self) if building else Rules.CRUISER_ENERGY)
-		ship.salvo = Rules.CRUISER_SALVO if i == 0 else Rules.FLEET_SALVO
+		ship.energy = grade * (Rules.FLEET_ENERGY if i > 0 else (Dyson.toughness(self) if building else Rules.CRUISER_ENERGY))
+		ship.salvo = roundi(grade * (Rules.CRUISER_SALVO if i == 0 else Rules.FLEET_SALVO))
 		ship.flagship = flagship
 		ship.wing = i
 		ship.mission = mission

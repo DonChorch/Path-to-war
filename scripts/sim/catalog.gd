@@ -16,7 +16,7 @@ const ITEMS: Array[ItemDef] = [
 	preload("res://resources/items/cargo_pod.tres"), preload("res://resources/items/energy_pod.tres"),
 	preload("res://resources/items/charge_pod.tres"), preload("res://resources/items/guide.tres"),
 	preload("res://resources/items/hull.tres"), preload("res://resources/items/detector.tres"),
-	preload("res://resources/items/engine.tres"),
+	preload("res://resources/items/engine.tres"), preload("res://resources/items/boost_tank.tres"),
 ]
 const CATEGORIES: PackedStringArray = ["Minería", "Educación", "Puerto", "Fabricación", "Agricultura", "Defensa"]
 ## Para qué sirve mejorar cada categoría.
@@ -26,7 +26,7 @@ const CATEGORY_HELP: PackedStringArray = [
 	"Recarga más vida a las naves de tu facción que orbitan.",
 	"La tienda repone sus artículos más rápido.",
 	"Admite más población y la hace crecer más rápido:\nmás tributo y más puntos.",
-	"El planeta levanta más escudos, si tiene capas en su tienda,\ny su flota lleva más escoltas.",
+	"El planeta levanta más escudos, si tiene capas en su tienda,\ny su flota lleva más escoltas, con más vida y más torpedos.",
 ]
 ## Orden estable: el índice es `PlanetState.kind`. El 0 es el de todas las bases.
 const WORLDS: Array[WorldDef] = [

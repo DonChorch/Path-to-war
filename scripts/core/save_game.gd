@@ -84,6 +84,7 @@ static func thaw(data: Dictionary) -> GameSim:
 	for pair: Array in data["ships"]:
 		var ship := ShipState.new()
 		(pair[1] as Dictionary).get_or_add("burning", false)
+		(pair[1] as Dictionary).get_or_add("boost_t", Rules.BOOST_TIME)
 		(pair[1] as Dictionary).get_or_add("slow_t", 0.0)
 		(pair[1] as Dictionary).get_or_add("worth", 0)
 		(pair[1] as Dictionary).get_or_add("dummy", false)

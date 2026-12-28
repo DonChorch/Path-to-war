@@ -10,6 +10,8 @@ static var music: float = 0.6
 static var shake: float = 0.6
 static var fullscreen: bool = false
 static var pause_in_orbit: bool = false
+## Vida, escudo e impulso junto a la nave.
+static var ship_gauge: bool = true
 static var player_name: String = "Piloto"
 static var last_invite: String = ""
 static var race: int = 0
@@ -20,10 +22,17 @@ static var tips: bool = true
 static var tips_seen: PackedStringArray = []
 ## Identifica a esta persona para recuperar su nave si se corta la red.
 static var token: String = ""
+## Invitación de la partida en red empezada, y cuándo empezó: con ella se vuelve si se corta.
+static var rejoin: String = ""
+static var rejoin_at: float = 0.0
+const REJOIN_TIME: float = 10800.0
+## Falso en las pruebas, que no deben pisar los ajustes de quien juega.
+static var _loaded: bool = false
 
 
 static func load_file(path: String = PATH) -> void:
 	var file := ConfigFile.new()
+	_loaded = _loaded or path == PATH
 	if file.load(path) != OK:
 		return
 	classic_controls = _read(file, "classic_controls", classic_controls)
@@ -36,6 +45,9 @@ static func load_file(path: String = PATH) -> void:
 	last_invite = _read(file, "last_invite", last_invite)
 	race = clampi(_read(file, "race", race), 0, Catalog.RACES.size() - 1)
 	token = _read(file, "token", token)
+	rejoin = _read(file, "rejoin", rejoin)
+	rejoin_at = _read(file, "rejoin_at", rejoin_at)
+	ship_gauge = _read(file, "ship_gauge", ship_gauge)
 	tuning = _read(file, "tuning", tuning)
 	tips = _read(file, "tips", tips)
 	tips_seen = _read(file, "tips_seen", tips_seen)
@@ -53,12 +65,27 @@ static func save_file(path: String = PATH) -> void:
 	file.set_value("game", "last_invite", last_invite)
 	file.set_value("game", "race", race)
 	file.set_value("game", "token", token)
+	file.set_value("game", "rejoin", rejoin)
+	file.set_value("game", "rejoin_at", rejoin_at)
+	file.set_value("game", "ship_gauge", ship_gauge)
 	file.set_value("game", "tuning", tuning)
 	file.set_value("game", "tips", tips)
 	file.set_value("game", "tips_seen", tips_seen)
 	var error: Error = file.save(path)
 	if error != OK:
 		push_warning("No se pudieron guardar los ajustes: %s" % error_string(error))
+
+
+## Anota la partida en red a la que se puede volver; vacío, ninguna.
+static func remember_match(text: String) -> void:
+	rejoin = text
+	rejoin_at = Time.get_unix_time_from_system()
+	if _loaded:
+		save_file()
+
+
+static func can_rejoin() -> bool:
+	return rejoin != "" and absf(Time.get_unix_time_from_system() - rejoin_at) < REJOIN_TIME
 
 
 static func ensure_token() -> void:

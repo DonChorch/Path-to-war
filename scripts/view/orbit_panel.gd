@@ -7,7 +7,7 @@ signal left
 
 const REFRESH: float = 0.2
 ## Alto máximo de una pestaña; si no entra, se desplaza.
-const MOST: float = 380.0
+const MOST: float = 370.0
 ## Planetas que se ofrecen para mandar una flota de construcción.
 const YARDS: int = 5
 ## Título e ícono de cada pestaña; solo la abierta muestra el título.
@@ -15,8 +15,8 @@ const TABS: Array[Array] = [["Planeta", &"planet"], ["Mejoras", &"upgrades"], ["
 ## Estantes de la tienda: hasta seis artículos, para que cada uno sea una sola fila.
 const SHELVES: Array[Array] = [
 	["Armamento", [Rules.Item.TORPEDO, Rules.Item.MINE, Rules.Item.PLASMA, Rules.Item.NEUTRON, Rules.Item.PLAGUE, Rules.Item.SCREAM]],
-	["Mejoras de nave", [Rules.Item.SHIELD, Rules.Item.ENERGY_POD, Rules.Item.CHARGE_POD, Rules.Item.CARGO_POD, Rules.Item.ENGINE, Rules.Item.WARP]],
-	["Utilitarios", [Rules.Item.STEALTH, Rules.Item.DETECTOR, Rules.Item.GUIDE, Rules.Item.ANTIPLAGUE, Rules.Item.HULL]],
+	["Mejoras de nave", [Rules.Item.SHIELD, Rules.Item.ENERGY_POD, Rules.Item.CHARGE_POD, Rules.Item.CARGO_POD, Rules.Item.ENGINE, Rules.Item.BOOST_TANK]],
+	["Utilitarios", [Rules.Item.STEALTH, Rules.Item.DETECTOR, Rules.Item.GUIDE, Rules.Item.ANTIPLAGUE, Rules.Item.HULL, Rules.Item.WARP]],
 ]
 
 var sim: GameSim
@@ -254,6 +254,7 @@ func _build_planet() -> void:
 	box.add_child(grid)
 	_fact(grid, &"ore", "Mineral del planeta, en toneladas.\nCuanto menos tiene, mejor paga.", &"mineral")
 	_fact(grid, &"city", "Habitantes. Pagan impuestos y dan puntos.")
+	_fact(grid, &"credits", "Lo que te paga este planeta por minuto.\nSube con los habitantes, el desarrollo y la Educación.", &"mineral")
 	_fact(grid, &"affinity", "Ventaja de tu afinidad sobre la del rival más querido.\nCon %s de ventaja, el planeta se une a ti." % Ui.number(Rules.ALIGNED), &"alert")
 	_fact(grid, &"upgrades", "Desarrollo: la media de sus mejoras.\nHabilita artículos y hace crecer la estación.", &"energy")
 	_fact(grid, &"shield", "Capas de escudo del planeta.", &"shield")
@@ -507,7 +508,7 @@ func _effect(category: int, level: int) -> String:
 		Rules.Cat.FARMING:
 			return "Hasta %s habitantes, crecen +%d %%" % [Ui.number(level * Rules.LEVEL / Rules.SCALE * Rules.MAX_POPULATION), roundi(level * Rules.FARMING_GROWTH * 100.0)]
 		Rules.Cat.DEFENSE:
-			return "%d escudo%s de planeta" % [level, "" if level == 1 else "s"]
+			return "%d escudo%s, flota al %d %%" % [level, "" if level == 1 else "s", roundi((Rules.FLEET_GRADE_BASE + Rules.FLEET_GRADE_STEP * level) * 100.0)]
 	return ""
 
 
@@ -684,6 +685,8 @@ func _refresh(p: PlanetState) -> void:
 		var lead: float = sim.standing(p, ship.side) - top
 		_values[&"affinity"].text = Ui.number(lead) if own else "%s / %s" % [Ui.number(lead), Ui.number(Rules.ALIGNED)]
 		_values[&"city"].text = Ui.number(p.population)
+		(_values[&"credits"].get_parent() as Control).visible = own
+		_values[&"credits"].text = "+%s / min" % Ui.number(sim.tribute(p))
 		_values[&"upgrades"].text = "%d %%" % (p.development() * 100.0 / Rules.SCALE)
 		_values[&"shield"].text = str(p.shields)
 		_values[&"plague"].text = "%d %%" % (p.plague * 100.0 / Rules.SCALE)

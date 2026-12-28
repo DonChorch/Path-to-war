@@ -13,11 +13,14 @@
 - **Arte nuevo (1.13.0, 2026-12-27):** naves, estaciones, minas, planetas, plaga, escudo planetario, atraque y misiles en enjambre. Ver `NAVES.md`, `STYLE_GUIDE.md` y ADR-46.
 - **HUD nuevo (1.14.0, 2026-12-27):** panel de abajo con la nave completa, dinero arriba a la derecha, peligro junto a la nave, menú de planeta angosto y misión secreta en cartas. Ver `STYLE_GUIDE.md`.
 - **Tutoriales, recursos y niebla (1.15.0, 2026-12-27):** cuatro cursos con libreto (`Missions`, `Drill`, `Conquest`, `Envoy`), recursos de la nave en cuartos de círculo, una mira por arma y niebla de batalla optativa (`Fog`, RULEBOOK §1b y ADR-49). El menú avisa de versiones nuevas con el juego abierto.
-- **Última prueba (2026-12-27):** 191 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 6 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Impulso, flotas y HUD (1.16.0, 2026-12-27):** tanque de impulso propio con su mejora (ADR-50), flota según la Defensa (ADR-51), dinero con ingresos por minuto abajo a la izquierda, misión siempre a la vista, avisos de carga y botón «Volver a la partida».
+- **Última prueba (2026-12-27):** 193 pruebas, humo de 600 fotogramas, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 6 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/path_to_war.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** con niebla, la IA trata como sin explorar lo que cambió sin que lo viera (`CaptainAi._knows`); revisarlo si se la ve adivinar. `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
 ## Sin comprobar
+- 1.16.0 con una persona jugando: esquivar y disparar a la vez, lo débil que queda una colonia nueva, y el ritmo de los avisos de carga.
+- «Volver a la partida» entre dos casas: la vuelta se prueba en red en este equipo, el botón solo en captura.
 - Niebla de batalla con personas y por internet: solo pruebas automáticas, capturas y red en este equipo.
 - «Práctica de armas», «Conquista» y «Diplomacia» con alguien que nunca jugó.
 - HUD de la 1.14.0 con una persona jugando: se probó con capturas, clics simulados y un invitado en red en este equipo.

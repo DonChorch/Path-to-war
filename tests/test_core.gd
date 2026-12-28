@@ -28,6 +28,15 @@ func test_settings_survive_and_reject_garbage() -> void:
 	Settings.shake = 0.6
 
 
+func test_lost_match_is_offered_for_a_while() -> void:
+	Settings.remember_match("PATHTOWAR:algo")
+	ok(Settings.can_rejoin(), "recién cortada")
+	Settings.rejoin_at -= Settings.REJOIN_TIME + 1.0
+	ok(not Settings.can_rejoin(), "vieja: ya no")
+	Settings.remember_match("")
+	ok(not Settings.can_rejoin(), "terminada: tampoco")
+
+
 func test_sounds_are_audible_and_not_clipped() -> void:
 	var rate: float = AudioServer.get_mix_rate()
 	for name_: StringName in Sfx.GAIN:

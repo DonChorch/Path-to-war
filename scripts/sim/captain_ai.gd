@@ -23,7 +23,7 @@ const SHOPPING: Array[Vector2i] = [
 	Vector2i(Rules.Item.TORPEDO, 60), Vector2i(Rules.Item.SHIELD, 2), Vector2i(Rules.Item.ENERGY_POD, 2), Vector2i(Rules.Item.CARGO_POD, 1),
 	Vector2i(Rules.Item.CHARGE_POD, 2), Vector2i(Rules.Item.MINE, 20), Vector2i(Rules.Item.SHIELD, 4), Vector2i(Rules.Item.ENERGY_POD, 5),
 	Vector2i(Rules.Item.GUIDE, 1), Vector2i(Rules.Item.PLASMA, 60), Vector2i(Rules.Item.CARGO_POD, 5), Vector2i(Rules.Item.NEUTRON, 4), Vector2i(Rules.Item.SHIELD, 5), Vector2i(Rules.Item.CHARGE_POD, 5),
-	Vector2i(Rules.Item.ENGINE, 2), Vector2i(Rules.Item.DETECTOR, 2),
+	Vector2i(Rules.Item.BOOST_TANK, 1), Vector2i(Rules.Item.ENGINE, 2), Vector2i(Rules.Item.BOOST_TANK, 3), Vector2i(Rules.Item.DETECTOR, 2),
 ]
 ## Segundos sin atacar por iniciativa propia, según la dificultad.
 const PEACE: PackedFloat32Array = [360.0, 180.0, 60.0]
@@ -62,7 +62,7 @@ var style: int
 var state: State = State.IDLE
 var goal: Goal = Goal.MINE
 var target: int = Rules.NONE
-## Parte de la carga con la que enciende el impulso en un viaje, y la que se guarda.
+## Parte del tanque con la que enciende el impulso en un viaje, y la que se guarda.
 const BOOST_START: float = 0.9
 const BOOST_KEEP: float = 0.35
 
@@ -331,9 +331,9 @@ func _travel(sim: GameSim) -> void:
 	elif _clock <= 0.0:
 		_rest(sim)
 	else:
-		# Huye a fondo; de viaje, solo si es largo y sin quedarse sin carga para pelear.
-		var spare: float = ship.max_charge() * (BOOST_KEEP if ship.burning else BOOST_START)
-		ship.boost = low_energy() or (ship.charge > spare and Rules.delta(ship.pos, p.pos).length() > Rules.SECTOR)
+		# Huye a fondo; de viaje, solo si es largo y guardando algo para huir.
+		var spare: float = ship.max_boost() * (BOOST_KEEP if ship.burning else BOOST_START)
+		ship.boost = low_energy() or (ship.boost_t > spare and Rules.delta(ship.pos, p.pos).length() > Rules.SECTOR)
 		ship.steer_to(p.pos, 0.0)
 
 
@@ -446,8 +446,8 @@ func _fight(sim: GameSim, dt: float) -> void:
 		_rest(sim)
 		return
 	ship.steer_to(prey.pos, STANDOFF)
-	# Lo alcanza con el impulso, sin quedarse sin carga para pelear.
-	ship.boost = ship.charge > ship.max_charge() * (BOOST_KEEP if ship.burning else BOOST_START) and Rules.delta(ship.pos, prey.pos).length() > Rules.SECTOR
+	# Lo alcanza con el impulso, guardando algo para huir.
+	ship.boost = ship.boost_t > ship.max_boost() * (BOOST_KEEP if ship.burning else BOOST_START) and Rules.delta(ship.pos, prey.pos).length() > Rules.SECTOR
 	if Rules.sector(prey.pos) != Rules.sector(ship.pos) or Rules.delta(ship.pos, prey.pos).length() > Rules.AIM_RANGE:
 		return
 	# Ritmos del original por segundo: láser 6, torpedo 3 y mina 1 de cada 64 pasos.

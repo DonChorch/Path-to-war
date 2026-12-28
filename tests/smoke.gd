@@ -21,7 +21,9 @@ func _process(_dt: float) -> bool:
 	var game := current_scene as GameScreen
 	match _frame:
 		5:
-			_check(not (current_scene as MainMenu)._update.visible, "sin versión nueva no hay botón")
+			_check((current_scene as MainMenu)._update.is_visible_in_tree() and (current_scene as MainMenu)._update.text == "Buscar actualizaciones", "el menú deja buscar actualizaciones")
+			_press("Buscar actualizaciones")
+			_check((current_scene as MainMenu)._news.text.begins_with("Solo se actualiza"), "sin juego instalado, lo explica")
 			Updater.link = Updater.new()
 			Updater.link.available = "9.9.9"
 			(current_scene as MainMenu)._show_news()
@@ -67,7 +69,14 @@ func _process(_dt: float) -> bool:
 			_check(game.player.orbit == Rules.NONE, "sale de órbita al empujar")
 			Input.action_release(&"right")
 			Input.action_press(&"fire")
+			_check(not GameScreen.far, "la vista empieza normal")
+			var wheel := InputEventMouseButton.new()
+			wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			wheel.pressed = true
+			game._unhandled_input(wheel)
 		120:
+			_check(GameScreen.far and game.camera.zoom.x < 0.9, "la rueda aleja la vista")
+			GameScreen.far = false
 			_check(game.player.charge < 999.0, "dispara y gasta carga")
 			_check(Reticle._shown.x == game.weapon and Reticle._shown.y == 1, "la mira es la del arma elegida")
 			Input.action_release(&"fire")

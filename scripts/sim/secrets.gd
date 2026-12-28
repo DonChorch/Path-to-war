@@ -199,11 +199,22 @@ static func tick(sim: GameSim) -> void:
 		var value: float = measure(sim, side, quest)
 		sim.quest_now[side] = value
 		sim.quest_hold[side] = sim.quest_hold[side] + 1.0 if value >= target else 0.0
-		if value >= target * Rules.QUEST_WARNING and not sim.quest_warned[side]:
+		if value >= target * Rules.QUEST_WARNING:
+			if sim.quest_warned[side] == 0:
+				sim.notice.emit(Rules.NONE, "Alguien está por cumplir su objetivo", &"alert")
 			sim.quest_warned[side] = 1
-			sim.notice.emit(Rules.NONE, "Alguien está por cumplir su objetivo", &"alert")
+		elif sim.quest_warned[side] == 1:
+			sim.quest_warned[side] = 2
 		if value >= target and sim.quest_hold[side] >= hold_time(quest):
 			sim._finish(side, "misión secreta cumplida, %s" % LIST[quest]["title"])
+
+
+## Si algún rival de ese bando está ahora cerca de cumplir su misión.
+static func rival_near(sim: GameSim, side: int) -> bool:
+	for other: int in sim.sides:
+		if other != side and sim.quest_warned[other] == 1 and not sim.fallen[other]:
+			return true
+	return false
 
 
 static func _taste(sim: GameSim, side: int, style: int) -> int:
@@ -239,11 +250,11 @@ static func _remark(sim: GameSim, side: int) -> void:
 
 static func pack(sim: GameSim, side: int) -> PackedFloat32Array:
 	return [sim.quests[side], sim.quest_now[side], sim.quest_hold[side], sim.deals[side * 2], sim.deals[side * 2 + 1],
-		sim.marks[side * 2], sim.marks[side * 2 + 1], sim.mark_kills[side * 2], sim.mark_kills[side * 2 + 1]]
+		sim.marks[side * 2], sim.marks[side * 2 + 1], sim.mark_kills[side * 2], sim.mark_kills[side * 2 + 1], int(rival_near(sim, side))]
 
 
 static func unpack(sim: GameSim, side: int, data: PackedFloat32Array) -> void:
-	if data.size() != 9:
+	if data.size() != 10:
 		return
 	for i: int in [0, 3, 4]:
 		if int(data[i]) < Rules.NONE or int(data[i]) >= LIST.size():
@@ -254,6 +265,10 @@ static func unpack(sim: GameSim, side: int, data: PackedFloat32Array) -> void:
 	sim.quests[side] = int(data[0])
 	sim.quest_now[side] = data[1]
 	sim.quest_hold[side] = data[2]
+	# Llega que hay un rival cerca, no cuál: se anota en todos los demás.
+	for other: int in sim.sides:
+		if other != side:
+			sim.quest_warned[other] = int(data[9] > 0.0)
 	for i: int in 2:
 		sim.deals[side * 2 + i] = int(data[3 + i])
 		sim.marks[side * 2 + i] = int(data[5 + i])

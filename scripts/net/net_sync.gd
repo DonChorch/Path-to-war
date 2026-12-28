@@ -2,7 +2,7 @@ class_name NetSync
 extends RefCounted
 ## Estado de la partida ↔ datos de red. Sin conexión: solo empaqueta y aplica.
 
-const CAPTAIN_BYTES: int = 22
+const CAPTAIN_BYTES: int = 23
 const HELPER_BYTES: int = 12
 ## Toneladas por unidad del byte con que viaja el mineral de un asteroide.
 const ORE_STEP: float = 8.0
@@ -40,6 +40,7 @@ static func pack_fleet(sim: GameSim) -> PackedByteArray:
 		out.put_8(int(ship.thrust.y * 127.0))
 		out.put_u16(int(ship.energy))
 		out.put_u16(int(ship.charge))
+		out.put_u8(int(ship.boost_t * 20.0))
 		out.put_half(ship.shield_pool)
 		out.put_u8(ship.inv[Rules.Item.SHIELD])
 	return out.data_array
@@ -78,6 +79,7 @@ static func apply_fleet(sim: GameSim, data: PackedByteArray) -> void:
 			var thrust := Vector2(from.get_8(), from.get_8()) / 127.0
 			ship.energy = from.get_u16()
 			ship.charge = from.get_u16()
+			ship.boost_t = from.get_u8() / 20.0
 			ship.shield_pool = from.get_half()
 			ship.inv[Rules.Item.SHIELD] = from.get_u8()
 			# Con la nave propia manda el piloto: el dato del anfitrión llega con retraso.

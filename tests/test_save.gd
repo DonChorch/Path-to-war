@@ -63,6 +63,7 @@ func test_other_versions_are_rejected() -> void:
 	for entry: Dictionary in data["planets"]:
 		entry["stock"] = (entry["stock"] as PackedFloat32Array).slice(0, 15)
 	for pair: Array in data["ships"]:
+		(pair[1] as Dictionary).erase("boost_t")
 		pair[1]["inv"] = (pair[1]["inv"] as PackedInt32Array).slice(0, 15)
 	var old: GameSim = SaveGame.thaw(data)
 	ok(old != null and old.ships[0].inv.size() == Rules.Item.size() and old.planets[0].stock.size() == Rules.Item.size(), "carga las de antes")

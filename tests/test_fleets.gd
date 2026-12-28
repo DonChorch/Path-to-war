@@ -150,6 +150,20 @@ func test_hangar_rests_longer_for_each_lost_ship() -> void:
 	eq(town.fleet_t, 0.0, "hasta quedar lista")
 
 
+func test_defence_level_sets_fleet_strength() -> void:
+	for row: Array in [[0, 3500.0, 8, 17500], [1, 3500.0, 8, 17500], [3, 5000.0, 12, 25000], [5, 6500.0, 16, 32500]]:
+		var sim: GameSim = _sim()
+		var town: PlanetState = sim.planets[0]
+		town.levels[Rules.Cat.DEFENSE] = Rules.LEVEL * float(row[0])
+		ok(sim._launch_fleet(town, 0, Rules.Mission.DEFEND, 0, Rules.NONE, 1), "sale")
+		var cruiser: ShipState = _fleet(sim, Rules.Mission.DEFEND)[0]
+		near(cruiser.energy, row[1], "vida con defensa %d" % row[0])
+		eq(cruiser.salvo, row[2], "torpedos con defensa %d" % row[0])
+		var purse: int = sim.ships[1].credits
+		sim._destroy(cruiser, 1)
+		eq(sim.ships[1].credits - purse, row[3], "recompensa con defensa %d" % row[0])
+
+
 func test_attack_hurts_and_wakes_the_defence() -> void:
 	var sim: GameSim = _sim()
 	var town: PlanetState = sim.planets[40]

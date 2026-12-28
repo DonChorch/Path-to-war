@@ -14,7 +14,7 @@ const HELP: Array[Array] = [
 	[&"fleets", "Ataca", "Con sus mejoras en nivel 3 y 2.000 habitantes, un planeta lanza flotas."],
 	[&"mine", "Cuidado", "Un remolino es una mina camuflada: te frena. Dispárale de lejos."],
 ]
-const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T misión secreta · Esc pausa y guardar\nclic en el radar: piloto automático"
+const KEYS_HELP: String = "WASD mover · ratón apuntar y disparar · Mayús impulso · E orbitar o minar · F escudos · 1-6 armas\nC sigilo · X disruptor · V antiplaga · G salto · Q diplomacia · T misión secreta · Esc pausa y guardar\nZ o rueda del ratón: alejar la vista · clic en el radar: piloto automático"
 
 ## Ícono y explicación de cada tutorial, en el orden de `Missions.NAMES`.
 const COURSES: Array[Array] = [
@@ -34,6 +34,8 @@ var _setup: Control
 var _help: Control
 var _options: OptionsPanel
 var _lobby: LobbyScreen
+## Vuelve a una partida en red que se cortó.
+var _rejoin: Button
 var _saves: SavesPanel
 var _seed: LineEdit
 var _goals: Button
@@ -75,6 +77,11 @@ func _ready() -> void:
 	buttons.custom_minimum_size.x = 340.0
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(buttons)
+	_rejoin = Ui.icon_button(&"refresh", "Volver a la partida", "Tu nave sigue en juego con la IA al mando. Al volver, la recuperas.", func() -> void:
+		_open(4)
+		_lobby.rejoin())
+	_rejoin.theme_type_variation = &"ButtonNews"
+	buttons.add_child(_rejoin)
 	buttons.add_child(Ui.button("¿Cómo jugar?", _open.bind(2)))
 	buttons.add_child(Ui.button("Nueva partida", _open.bind(1)))
 	var resume: Button = Ui.button("Cargar partida", _open.bind(5))
@@ -94,8 +101,7 @@ func _ready() -> void:
 	_news = Ui.label("", &"LabelDim")
 	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	foot.add_child(_news)
-	_update = Ui.icon_button(&"refresh", "", "Descarga la versión nueva. Al terminar, el juego se cierra y se abre solo.", func() -> void: Updater.link.update())
-	_update.theme_type_variation = &"ButtonNews"
+	_update = Ui.icon_button(&"refresh", "", "", _on_update)
 	_main.add_child(_update)
 	Updater.begin(get_tree())
 	if Updater.link != null:
@@ -116,14 +122,30 @@ func _ready() -> void:
 	_open(4 if Net.link != null or LobbyScreen.last_error != "" else 0)
 
 
+func _on_update() -> void:
+	if Updater.link == null:
+		_news.text = "Solo se actualiza el juego instalado en Windows"
+	elif Updater.link.available != "":
+		Updater.link.update()
+	else:
+		Updater.link.look()
+
+
 func _show_news() -> void:
 	var status: String = Updater.link.status if Updater.link != null else ""
 	_news.text = status if status != "" else "Versión " + Updater.current()
-	_update.visible = Updater.link != null and (Updater.link.available != "" or Updater.link.updating)
-	if _update.visible:
-		_update.disabled = Updater.link.updating
-		_update.text = "Actualizando…" if _update.disabled else "Actualizar a la " + Updater.link.available
-		_update.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	var found: String = Updater.link.available if Updater.link != null else ""
+	_update.disabled = Updater.link != null and (Updater.link.updating or Updater.link.searching)
+	_update.text = "Buscar actualizaciones"
+	_update.tooltip_text = "Pregunta si hay una versión nueva."
+	if _update.disabled:
+		_update.text = "Actualizando…" if Updater.link.updating else "Buscando…"
+	elif found != "":
+		_update.text = "Actualizar a la " + found
+		_update.tooltip_text = "Descarga la versión nueva. Al terminar, el juego se cierra y se abre solo."
+	# Dorado solo cuando hay algo nuevo.
+	_update.theme_type_variation = &"ButtonNews" if found != "" else &""
+	_update.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 
 
 func _process(dt: float) -> void:
@@ -309,6 +331,7 @@ func _show_rivals() -> void:
 func _open(page: int) -> void:
 	Music.shared().play(&"lobby" if page == 4 else &"menu")
 	_main.visible = page == 0
+	_rejoin.visible = Settings.can_rejoin()
 	_setup.visible = page == 1
 	_help.visible = page == 2
 	if page == 3:

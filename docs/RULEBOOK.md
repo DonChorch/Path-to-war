@@ -26,7 +26,8 @@ Se activa por partida. Afecta lo que se sabe de los planetas y de las naves ajen
 - Velocidad en puntos: 1 punto = 256 u/s (F).
 - Límite de crucero = 3 + módulos de vida; con escudos activos, máximo 5 (F).
 - M (ADR-30): motor de impulso, 3 niveles de 30.000 créditos. Cada uno suma 1 punto al crucero, también con escudos, y al tope del impulso (hasta 17).
-- Impulso (M, ADR-31): hasta 14 puntos y aceleración 7.500 u/s². Gasta 220 de carga/s, que no se repone mientras dura. Se enciende con más de 200 de carga y aguanta hasta vaciarla.
+- Impulso (M, ADR-31 y ADR-50): hasta 14 puntos y aceleración 7.500 u/s². Tiene tanque propio: 4 s, que apagado repone 0,4 s por segundo. Se enciende con más de 1 s y aguanta hasta vaciarlo. Orbitar un planeta que recarga lo llena.
+- M (ADR-50): tanque de impulso, 3 niveles de 20.000 créditos, 0,5 s cada uno (hasta 5,5 s).
 - Inercia: aceleración 3.000 u/s²; sin empuje la velocidad decae con constante 1,6/s; giro clásico 200°/s.
 - Órbita: caja de `radio·64` unidades (F). Se entra con una orden y se sale al empujar.
 
@@ -63,7 +64,7 @@ Daño de onda: `potencia / max(1, d²/32768)`; cero a partir de 1.000 unidades p
 | Puerto | 1.200 de vida al orbitar | 6.000 |
 | Fabricación | 20 % de la velocidad con que repone la tienda | 100 % |
 | Agricultura | 20.000 habitantes de tope | 100.000 |
-| Defensa | 1 escudo y 1 escolta (de 1 a 4) | 5 escudos, 4 escoltas |
+| Defensa | 1 escudo, 1 escolta (de 1 a 4) y 15 % de fuerza de la flota (§8d) | 5 escudos, 4 escoltas, 130 % |
 
 - Con Minería, Puerto y Fabricación en nivel 2 manda una nave minera (§8f). Con todo en nivel 3, flotas de ataque (§8d).
 - M (ADR-11): cada planeta tiene una afinidad por facción: propia + imperio/4, entre ±20.000. Es de la facción que aventaja a la segunda en ≥ 5.000. Lo que pasa del máximo se resta a las demás. Con dos bandos equivale al original.
@@ -110,7 +111,7 @@ Diseño y mediciones en `VICTORIA.md`; cantidades en `rules.gd` (`QUEST_*`).
 - Dominio: 50, 50 o 40 % de los planetas habitados según el mapa (recomendado), durante 3 min. Magnate: créditos de un solo capitán, durante 2 min; al morir pierde un cuarto, solo quien tiene esa misión.
 - Las demás se cumplen al llegar a la cantidad. En alianza, esas cantidades se multiplican por los capitanes del bando.
 - Némesis pide un mínimo a cada marcado. Un marcado eliminado lo da por cumplido; si caen los dos, toca otro rival.
-- Al 75 %, un aviso sin nombre para todos, una vez por bando.
+- Al 75 %, un aviso sin nombre para todos, una vez por bando. Además, un cartel fijo para sus rivales mientras siga en 75 % o más; si baja, se va.
 - Quien arma la partida ajusta cada meta (M, ADR-42) entre un mínimo y un máximo, en 5 pasos hacia cada lado. El ajuste se guarda en pasos: si cambian mapa, duración o rivales, la cantidad se acomoda sola.
 - Mínimo / recomendada / máximo por capitán, en mapa medio:
 
@@ -194,7 +195,8 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
   - Cortar rutas: persigue los cargueros de un bando. Cada uno hundido paga 12.000.
 - Composición: siempre un **crucero de batalla** y de 1 a 4 escoltas, una por nivel de Defensa. Viajan en cuña; **si cae el crucero, las escoltas se retiran**.
 - **Descanso del hangar** (también para defenderse): empieza cuando vuelve la última nave. Son 30 s si la flota vuelve intacta, más 30 s si cayó el crucero y 10 s por cada escolta: de 30 a 100 s. Tras mandar una constructora son 60 s desde que sale.
-- Crucero: vida 5.000, 12 salvas de misiles (una cada 1,4 s), recompensa 25.000. Escolta: vida 1.500, 5 salvas (una cada 2,5 s). Sin escudos, 5 puntos de velocidad por raza, 120 s de autonomía. Al agotarse o quedarse sin blanco vuelve a su planeta.
+- **Fuerza según la Defensa (ADR-51):** `0,55 + 0,15 · nivel`, con 1 como mínimo: 70 % en nivel 1 o sin defensa, 100 % en 3 y 130 % en 5. Multiplica la vida, los misiles y la recompensa del crucero. No toca a las flotas constructoras.
+- En nivel 3, crucero: vida 5.000, 12 salvas de misiles (una cada 1,4 s), recompensa 25.000. Escolta: vida 1.500, 5 salvas (una cada 2,5 s). Sin escudos, 5 puntos de velocidad por raza, 120 s de autonomía. Al agotarse o quedarse sin blanco vuelve a su planeta.
 - Hasta 2 flotas de ataque por bando fuera a la vez.
 - IA: en cada visita a un planeta apto, pasada la paz inicial y con vez y media lo que cuesta la flota: Corsario 50 %, Colono 25 %, Mercader 10 %. La mitad de las veces corta rutas, si las hay.
 
@@ -302,4 +304,6 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 - **ADR-46 (2026-12-27) Cargueros que atracan y misiles.** A pedido. El carguero para en la estación, que se corre hacia afuera para no pisar el escudo nuevo; también dispara y recibe golpes desde ahí. Pago y parada no cambian; el viaje varía apenas y no se midió cuánto cambia el ingreso por minuto. «Misiles» es el torpedo con otro nombre y otro dibujo: la simulación sigue con un disparo recto por salva, y por dentro es `TORPEDO`. Entra en `Net.VERSION` 20.
 - **ADR-47 (2026-12-27) Descanso según las bajas.** A pedido. Reemplaza los 60 s fijos desde la salida (ADR-20): cuidar la flota devuelve antes la defensa, y destruirla deja al planeta abierto más tiempo. 24 partidas entre bots de hasta 40 min, antes y después: capitanes derribados 441 y 443, duración mediana 19,1 y 19,1 min.
 - **ADR-48 (2026-12-27) Más gente, más víctimas.** A pedido: 20.000 habitantes no caían ni con 400 s de misiles, y la plaga casi no los tocaba mientras vaciaba enseguida a los planetas chicos. Los dos se apartan del original, que restaba una cantidad fija. En las bombas, hasta 3.000 habitantes no cambia nada; se calcula como un desgaste continuo para que muchos golpes chicos valgan igual que uno grande y una bomba de neutrones no arrase de una un planeta lleno. En la plaga, los chicos aguantan más. Solo con las bombas, 24 partidas entre bots de hasta 40 min, antes y después: capitanes derribados 443 y 444, victorias por Azote 2 y 2, duración mediana 19,1 y 17,4 min. `Net.VERSION` 21.
+- **ADR-50 (2026-12-27) Impulso con tanque propio.** A pedido. Cambia ADR-31: esquivar costaba disparos, y el juego es de puntería. El tanque es corto para que siga siendo una decisión. La mejora alarga cada tramo pero también lo que tarda en llenarse, así que la fracción de tiempo con impulso no pasa del 29 %. Con cinco módulos de carga el impulso duraba 31 s: ahora, 5,5 como máximo. La mejora sumaba 2 s por nivel y se bajó a 0,5 tras probarla (2026-12-28): con tres tanques y tres motores se recorrían 43.500 unidades de un tirón, casi un mapa medio entero (49.152); ahora, 23.900. 12 partidas entre bots de hasta 20 min con cada regla (incluye ADR-51, y con la mejora en 2 s): capitanes derribados por minuto, 1,15 antes y 1,19 después; por otro capitán, 0,64 y 0,63.
+- **ADR-51 (2026-12-27) Flota según la Defensa.** A pedido. Un planeta sin defensa sacaba un crucero completo. El nivel 3, el mínimo para atacar, queda igual que antes. La recompensa cambia igual, para que provocar planetas débiles no sea negocio. 18 partidas entre bots de hasta 25 min con cada regla: capitanes derribados por minuto, 1,14 antes y 1,18 después; terminaron 17 y 14. `Net.VERSION` 23.
 - **ADR-49 (2026-12-27) Niebla de batalla.** A pedido, optativa por partida (`MatchConfig.fog`), apagada de fábrica y en los tutoriales. Reglas en §1b. En 16 partidas entre bots de 15 min, con la IA también a ciegas de naves lejanas, los puntos quedaron parejos: 1.496.000 sin niebla y 1.490.000 con ella; los planetas al final, 205 y 261. La planilla del anfitrión sigue mandando el estado real de planetas y naves: un cliente modificado podría verlo. Sube `Net.VERSION` a 22.

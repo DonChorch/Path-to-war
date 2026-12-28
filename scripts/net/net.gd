@@ -13,7 +13,7 @@ signal asked
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 22
+const VERSION: int = 23
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "pathtowar"
 const INVITE: String = "PATHTOWAR:"
@@ -581,6 +581,7 @@ func _wait() -> void:
 
 @rpc("authority", "reliable")
 func _refuse(reason: String) -> void:
+	Settings.remember_match("")
 	_end(reason)
 
 
@@ -712,6 +713,7 @@ func _begin(data: Array, my_seat: int) -> void:
 		_end("El anfitrión envió datos que no se entienden.")
 		return
 	in_match = true
+	Settings.remember_match(Settings.last_invite)
 	_enter(config, my_seat)
 
 

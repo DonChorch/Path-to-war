@@ -36,7 +36,7 @@ var status: String = ""
 ## Versión nueva que espera el botón, o vacío.
 var available: String = ""
 var updating: bool = false
-var _searching: bool = false
+var searching: bool = false
 var _searched_at: int = 0
 var _http: HTTPRequest
 var _version: String = ""
@@ -69,7 +69,7 @@ func _process(_dt: float) -> void:
 	if Net.link != null or not get_tree().current_scene is MainMenu:
 		return
 	if _ready_pack == "":
-		if not updating and not _searching and Time.get_ticks_msec() - _searched_at > EVERY:
+		if not updating and not searching and Time.get_ticks_msec() - _searched_at > EVERY:
 			_search()
 		return
 	var pack: String = _ready_pack
@@ -90,16 +90,31 @@ func _say(text: String) -> void:
 		changed.emit()
 
 
-## Sin internet o sin publicaciones se juega igual, sin avisos.
-func _search() -> void:
-	_searching = true
-	var found: String = newer((await _get_bytes(LATEST, 1024 * 1024)).get_string_from_utf8())
-	_searching = false
+## Búsqueda pedida con el botón: a diferencia de la automática, siempre dice cómo le fue.
+func look() -> void:
+	if searching or updating:
+		return
+	_say("")
+	var answer: String = await _search()
+	if available == "" and not updating:
+		_say("No se pudo buscar. Revisa la conexión." if answer == "" else "Ya tienes la última versión (%s)" % current())
+
+
+## Sin internet o sin publicaciones se juega igual, sin avisos. Devuelve la respuesta de GitHub, o vacío.
+func _search() -> String:
+	searching = true
+	changed.emit()
+	var answer: String = (await _get_bytes(LATEST, 1024 * 1024)).get_string_from_utf8()
+	var found: String = newer(answer)
+	searching = false
 	_searched_at = Time.get_ticks_msec()
 	# El botón pudo empezar a bajar mientras tanto.
 	if found != "" and not updating:
 		available = found
-		changed.emit()
+		# Borra un «ya tienes la última» que dejó de ser cierto.
+		status = ""
+	changed.emit()
+	return answer
 
 
 ## La versión publicada, si es más nueva que esta; si no, vacío.

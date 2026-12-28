@@ -3,6 +3,8 @@ extends Node
 ## Pantalla de partida: entrada → simulación → vista.
 
 const STEER_KEYS: Array[Key] = [KEY_W, KEY_A, KEY_S, KEY_D]
+## Cuánto se achica todo con la vista alejada: 0,7 deja ver un 43 % más de lado a lado.
+const FAR: float = 0.7
 
 ## Configuración de la próxima partida; la escribe el menú.
 static var next_config: MatchConfig = MatchConfig.new()
@@ -35,6 +37,8 @@ var _eye: Vector2
 ## Como `_eye`, pero sin saltar al cruzar el borde: el fondo no se corta.
 var _sky_eye: Vector2
 var _zoom: float = 1.0
+## Vista alejada, con Z o la rueda. Sigue igual en la próxima partida.
+static var far: bool = false
 var _pause: Control
 var _pause_first: Button
 var _options: OptionsPanel
@@ -110,6 +114,7 @@ func _ready() -> void:
 	sim.trade_done.connect(_on_trade_done)
 	sim.notice.connect(_on_notice)
 	hud.minimap.picked.connect(_on_map_picked)
+	hud.drained.connect(func(_level: int) -> void: sfx.play(&"deny"))
 	hud.orbit.wanted.connect(command)
 	hud.orbit.left.connect(_toggle_orbit)
 	hud.diplomacy.wanted.connect(command)
@@ -259,6 +264,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if paused:
 		return
+	var wheel := event as InputEventMouseButton
+	if wheel != null and wheel.pressed and wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		far = wheel.button_index == MOUSE_BUTTON_WHEEL_DOWN
+	elif event.is_action_pressed(&"zoom"):
+		far = not far
 	if event.is_action_pressed(&"orbit"):
 		_toggle_orbit()
 	elif event.is_action_pressed(&"diplomacy"):
@@ -343,6 +353,9 @@ func _watched() -> ShipState:
 func _move_camera(dt: float) -> void:
 	# Acerca en órbita y aleja con la velocidad.
 	var wanted: float = 1.75 if player.orbit >= 0 else clampf(1.15 - player.notch() * 0.05, 0.65, 1.15)
+	if far:
+		# Nunca más ancho que el mapa: da la vuelta y se vería cortado.
+		wanted = maxf(wanted * FAR, get_viewport().get_visible_rect().size.x * WorldView.UNITS / Rules.world)
 	_zoom = lerpf(_zoom, wanted, 1.0 - exp(-2.5 * dt))
 	_shake = maxf(_shake - dt * 1.8, 0.0)
 	_flash.color.a = maxf(_flash.color.a - dt * 1.1, 0.0)
@@ -525,6 +538,8 @@ func _to_menu() -> void:
 
 
 func _on_game_over(winner: int, reason: String) -> void:
+	if Net.is_client():
+		Settings.remember_match("")
 	paused = true
 	Music.shared().stop()
 	var won: bool = sim.relation(winner, player.side) == Rules.Pact.ALLY

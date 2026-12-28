@@ -7,7 +7,7 @@ enum Side { GREEN, RED }
 enum Cat { MINING, EDUCATION, PORT, MANUFACTURING, FARMING, DEFENSE }
 enum Item {
 	TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE, SHIELD, STEALTH, SCREAM, ANTIPLAGUE, WARP,
-	CARGO_POD, ENERGY_POD, CHARGE_POD, GUIDE, HULL, DETECTOR, ENGINE,
+	CARGO_POD, ENERGY_POD, CHARGE_POD, GUIDE, HULL, DETECTOR, ENGINE, BOOST_TANK,
 }
 enum Weapon { LASER, TORPEDO, MINE, PLASMA, NEUTRON, PLAGUE }
 ## Encargo de una nave de flota; NONE es cualquier otra nave.
@@ -41,11 +41,14 @@ const SHIELDED_NOTCH: float = 5.0
 const ACCEL: float = 3000.0
 const DRAG: float = 1.6
 const TURN_RATE: float = 3.49
-## Impulso: tope, empuje, carga que gasta por segundo y la mínima para encenderlo.
+## Impulso: tope, empuje y su tanque, en segundos: lo que dura, lo que suma cada mejora, lo que repone por segundo apagado
+## y lo mínimo para encenderlo.
 const BOOST_NOTCH: float = 14.0
 const BOOST_ACCEL: float = 7500.0
-const BOOST_DRAIN: float = 220.0
-const BOOST_MIN_CHARGE: float = 200.0
+const BOOST_TIME: float = 4.0
+const BOOST_TANK_TIME: float = 0.5
+const BOOST_REFILL: float = 0.4
+const BOOST_MIN: float = 1.0
 const LOW_ENERGY: float = 400.0
 const BARRIER_DAMAGE: int = 8001
 
@@ -196,6 +199,9 @@ const ESCORT_REST: float = 10.0
 ## Lo mismo tras mandar una constructora, desde que sale.
 const BUILDER_REST: float = 60.0
 const FLEET_FUEL: float = 120.0
+## Vida, torpedos y recompensa de la flota según la Defensa del planeta: sin nivel cuenta como 1, y en 3 vale 1.
+const FLEET_GRADE_BASE: float = 0.55
+const FLEET_GRADE_STEP: float = 0.15
 const FLEET_ENERGY: float = 1500.0
 const CRUISER_ENERGY: float = 5000.0
 ## Torpedos y segundos entre disparos.

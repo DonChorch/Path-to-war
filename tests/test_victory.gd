@@ -166,6 +166,13 @@ func test_warning_is_anonymous_and_unique() -> void:
 	_give(sim, 1, Rules.Quest.ROUTES)
 	sim.quest_sum[1] = Secrets.goal(sim, 1, Rules.Quest.ROUTES) * 0.76
 	_seconds(sim, 5)
+	ok(Secrets.rival_near(sim, 0) and not Secrets.rival_near(sim, 1), "cartel fijo para los rivales, no para el propio")
+	sim.quest_sum[1] *= 0.5
+	_seconds(sim, 2)
+	ok(not Secrets.rival_near(sim, 0), "si baja, se va")
+	sim.quest_sum[1] *= 2.0
+	_seconds(sim, 2)
+	ok(Secrets.rival_near(sim, 0), "si vuelve a subir, vuelve")
 	eq(seen, [[Rules.NONE, "Alguien está por cumplir su objetivo"]], "una vez, para todos y sin nombre")
 
 
@@ -322,18 +329,20 @@ func test_net_sends_only_own_quest() -> void:
 	_start_sphere(host)
 	host.quest_now[0] = 1234.0
 	host.quest_now[1] = 2.0
+	host.quest_warned[0] = 1
 	var books: Array = bytes_to_var(var_to_bytes(NetSync.pack_books(host, 1)))
 	NetSync.apply_books(copy, books)
 	eq([copy.quests[1], copy.quest_now[1], copy.marks[2], copy.marks[3]], [Rules.Quest.NEMESIS, 2.0, 0, 3], "la propia llega")
 	eq([copy.quests[0], copy.deals[0], copy.quest_now[0]], [Rules.NONE, Rules.NONE, 0.0], "la ajena no")
+	ok(Secrets.rival_near(copy, 1), "llega que un rival está cerca")
 	eq([copy.spheres, copy.sphere_hp], [host.spheres, host.sphere_hp], "la esfera la ven todos")
 	eq(copy.suns, host.suns, "los mismos soles")
 	NetSync.apply_event(copy, [&"revealed", host.quests, host.quest_now])
 	eq(copy.quests[0], Rules.Quest.SCOURGE, "al final se muestran todas")
 	for bad: Array in [[&"revealed", PackedInt32Array([1]), host.quest_now], [&"revealed", PackedInt32Array([99, 0, 0, 0, 0, 0]), host.quest_now]]:
 		NetSync.apply_event(copy, bad)
-	Secrets.unpack(copy, 1, [99.0, 0, 0, 0, 0, 0, 0, 0, 0])
-	Secrets.unpack(copy, 1, [0, 0, 0, 0, 0, 77.0, 0, 0, 0])
+	Secrets.unpack(copy, 1, [99.0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+	Secrets.unpack(copy, 1, [0, 0, 0, 0, 0, 77.0, 0, 0, 0, 0])
 	Dyson.unpack(copy, [1.0])
 	Dyson.unpack(copy, [44.0, 1.0, 1.0, 9999.0, 3.0])
 	eq([copy.quests[0], copy.quests[1], copy.marks[2], copy.spheres[0]], [Rules.Quest.SCOURGE, Rules.Quest.NEMESIS, 0, Rules.NONE], "los datos rotos se ignoran")

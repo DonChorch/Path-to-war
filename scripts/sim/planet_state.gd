@@ -103,6 +103,11 @@ func escorts() -> int:
 	return clampi(level(Rules.Cat.DEFENSE), 1, Rules.FLEET_ESCORTS)
 
 
+## Cuánto valen la vida y los torpedos de su flota frente a los normales.
+func fleet_grade() -> float:
+	return Rules.FLEET_GRADE_BASE + Rules.FLEET_GRADE_STEP * maxi(level(Rules.Cat.DEFENSE), 1)
+
+
 func max_population() -> float:
 	return level(Rules.Cat.FARMING) * Rules.LEVEL / Rules.SCALE * Rules.MAX_POPULATION
 

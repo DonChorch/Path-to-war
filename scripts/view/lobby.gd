@@ -73,6 +73,12 @@ func open() -> void:
 	last_error = ""
 
 
+## Vuelve a la partida en red que se cortó.
+func rejoin() -> void:
+	_invite.text = Settings.rejoin
+	_on_join()
+
+
 func _page() -> Control:
 	var page := Control.new()
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)

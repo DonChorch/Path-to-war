@@ -11,8 +11,19 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hide()
 	var column: VBoxContainer = Ui.dialog(self, "Ajustes")
+	column.add_child(Ui.label("Jugabilidad", &"LabelDim"))
 	_first = Ui.choice(["Moderno", "Clásico"], int(Settings.classic_controls), func(i: int) -> void: Settings.classic_controls = i == 1)
 	column.add_child(Ui.row("Controles", _first))
+	var gauge: CheckButton = Ui.toggle("Indicador en la nave", Settings.ship_gauge, func(on: bool) -> void: Settings.ship_gauge = on)
+	gauge.tooltip_text = "Vida, escudo e impulso junto a tu nave.\nSin él, siguen abajo a la izquierda."
+	column.add_child(gauge)
+	column.add_child(Ui.toggle("Pausa táctica en órbita", Settings.pause_in_orbit, func(on: bool) -> void: Settings.pause_in_orbit = on))
+	var tips: CheckButton = Ui.toggle("Consejos en la partida", Settings.tips, func(on: bool) -> void:
+		Settings.tips = on
+		Settings.tips_seen.clear())
+	tips.tooltip_text = "Cada consejo sale una vez.\nApágalo y enciéndelo para volver a verlos."
+	column.add_child(tips)
+	column.add_child(Ui.label("Sonido y pantalla", &"LabelDim"))
 	column.add_child(Ui.row("Volumen", _slider(Settings.volume, func(v: float) -> void:
 		Settings.volume = v
 		Settings.apply())))
@@ -23,12 +34,6 @@ func _ready() -> void:
 	column.add_child(Ui.toggle("Pantalla completa", Settings.fullscreen, func(on: bool) -> void:
 		Settings.fullscreen = on
 		Settings.apply()))
-	column.add_child(Ui.toggle("Pausa táctica en órbita", Settings.pause_in_orbit, func(on: bool) -> void: Settings.pause_in_orbit = on))
-	var tips: CheckButton = Ui.toggle("Consejos en la partida", Settings.tips, func(on: bool) -> void:
-		Settings.tips = on
-		Settings.tips_seen.clear())
-	tips.tooltip_text = "Cada consejo sale una vez.\nApágalo y enciéndelo para volver a verlos."
-	column.add_child(tips)
 	column.add_child(Ui.button("Volver", close))
 
 

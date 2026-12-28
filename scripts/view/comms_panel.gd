@@ -104,7 +104,8 @@ func _prize() -> String:
 
 
 func _build_choice() -> void:
-	var intro: Label = Ui.label(_prize(), &"LabelDim")
+	var intro: Label = Ui.label(_prize())
+	intro.modulate = Palette.color(&"mineral")
 	_choice.add_child(intro)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 10)
@@ -205,13 +206,27 @@ func _process(dt: float) -> void:
 		refresh()
 
 
-## Progreso corto para el botón del HUD.
+## Misión y avance, para el botón del HUD.
 func brief() -> String:
 	var quest: int = sim.quests[ship.side]
 	if quest == Rules.NONE:
-		return "" if sim.deals[ship.side * 2] == Rules.NONE else "elige"
+		return "Elige tu misión" if choosing() else "Mensajes"
 	var goal: float = Secrets.goal(sim, ship.side, quest)
-	return progress_text(sim.quest_now[ship.side], goal)
+	var hold: float = Secrets.hold_time(quest)
+	var state: String = progress_text(sim.quest_now[ship.side], goal)
+	if hold > 0.0 and sim.quest_now[ship.side] >= goal:
+		state = "aguanta %s" % Ui.clock(maxf(hold - sim.quest_hold[ship.side], 0.0))
+	return "%s  %s" % [Secrets.LIST[quest]["title"], state]
+
+
+## Avance de la misión, de 0 a 1. Reteniendo, el tiempo que ya aguantaste.
+func part() -> float:
+	var quest: int = sim.quests[ship.side]
+	if quest == Rules.NONE:
+		return 0.0
+	var done: float = sim.quest_now[ship.side] / Secrets.goal(sim, ship.side, quest)
+	var hold: float = Secrets.hold_time(quest)
+	return clampf(sim.quest_hold[ship.side] / hold if hold > 0.0 and done >= 1.0 else done, 0.0, 1.0)
 
 
 ## «5/8» si son pocos; si no, en porcentaje.
