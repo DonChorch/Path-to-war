@@ -13,7 +13,7 @@ signal asked
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 26
+const VERSION: int = 27
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "sala"
 const INVITE: String = "PLANETBREAKERS:"
@@ -37,8 +37,10 @@ const STARTED: String = "La partida ya empezó."
 const OLD_INVITE: String = "Esa invitación ya no sirve. Pide una nueva."
 const FULL: String = "La sala está llena."
 const KICKED: String = "El anfitrión te sacó de la sala."
+const ONLY_PC: String = "La sala solo admite jugadores de PC."
+const ONLY_MOBILE: String = "La sala solo admite jugadores de móvil."
 ## Los únicos motivos que un cliente muestra: cada uno se lee en su idioma.
-const REFUSALS: PackedStringArray = [OTHER_VERSION, NOT_LET_IN, STARTED, OLD_INVITE, FULL, KICKED]
+const REFUSALS: PackedStringArray = [OTHER_VERSION, NOT_LET_IN, STARTED, OLD_INVITE, FULL, KICKED, ONLY_PC, ONLY_MOBILE]
 const FAST: float = 0.05
 const SLOW: float = 0.25
 const LOAD_TIME: float = 12.0
@@ -48,10 +50,12 @@ const ORDERS_PER_SECOND: int = 40
 ## Conexión en curso, o `null`.
 static var link: Net
 static var join_time: float = 15.0
+## Este equipo es un teléfono o una tableta.
+static var mobile: bool = OS.has_feature("mobile")
 
 var hosting: bool = false
 var in_match: bool = false
-## Una entrada por persona; la primera es el anfitrión: peer, name, race, token, online, loaded, ready.
+## Una entrada por persona; la primera es el anfitrión: peer, name, race, token, mobile, online, loaded, ready.
 var players: Array[Dictionary] = []
 var options: Dictionary = {"bots": 1, "alliance": false, "difficulty": 1, "minutes": 40, "map": 8, "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0]), "fog": false}
 ## Puesto propio en `players`, que es también el capitán que se pilota.
@@ -62,6 +66,8 @@ var code: String = ""
 var coding: String = ""
 ## Sala pública: aparece en la lista y el anfitrión acepta a cada persona.
 var is_public: bool = false
+## Juego cruzado: con él apagado solo entran equipos como el del anfitrión, PC o móvil.
+var cross: bool = true
 ## Número del nombre de la sala.
 var title: int = 0
 ## Anfitrión: quienes piden entrar, con los mismos datos que en `players`.
@@ -243,12 +249,12 @@ static func room_name(number: int) -> String:
 func card() -> Dictionary:
 	if not is_public or in_match:
 		return {}
-	return {"NAME": title, "RACE": int(players[0]["race"]), "MAP": int(options["map"]), "MINUTES": int(options["minutes"]), "MODE": int(options["alliance"]), "HUMANS": players.size()}
+	return {"NAME": title, "RACE": int(players[0]["race"]), "MAP": int(options["map"]), "MINUTES": int(options["minutes"]), "MODE": int(options["alliance"]), "HUMANS": players.size(), "PLATFORM": int(mobile), "CROSS": int(cross)}
 
 
 ## Revisa una ficha llegada de Epic. Vacía si falta algo o está fuera de rango.
 static func read_card(data: Dictionary) -> Dictionary:
-	for key: String in ["NAME", "RACE", "MAP", "MINUTES", "MODE", "HUMANS"]:
+	for key: String in ["NAME", "RACE", "MAP", "MINUTES", "MODE", "HUMANS", "PLATFORM", "CROSS"]:
 		if not data.get(key) is int:
 			return {}
 	var good: bool = data.get("code") is String and read_code(data["code"]) == data["code"]
@@ -256,7 +262,28 @@ static func read_card(data: Dictionary) -> Dictionary:
 	good = good and data["RACE"] >= 0 and data["RACE"] < Catalog.RACES.size()
 	good = good and data["MAP"] in Rules.MAP_SIZES and data["MINUTES"] in MINUTES
 	good = good and data["MODE"] in [0, 1] and data["HUMANS"] >= 1 and data["HUMANS"] <= Rules.CAPTAINS
+	good = good and data["PLATFORM"] in [0, 1] and data["CROSS"] in [0, 1]
 	return data if good else {}
+
+
+## ¿Puede entrar este equipo, según el juego cruzado de la sala?
+static func fits(entry: Dictionary) -> bool:
+	return entry["CROSS"] == 1 or entry["PLATFORM"] == int(mobile)
+
+
+## ¿Pasa el filtro? `platform`: 0 PC, 1 móvil, -1 cualquiera. El nombre se busca en el idioma en que se lee.
+static func matches(entry: Dictionary, text: String, platform: int) -> bool:
+	var wanted: String = _plain(text)
+	# `contains` da falso con un texto vacío.
+	return (platform < 0 or entry["PLATFORM"] == platform) and (wanted == "" or _plain(room_name(entry["NAME"])).contains(wanted))
+
+
+## Para buscar sin fijarse en mayúsculas ni tildes.
+static func _plain(text: String) -> String:
+	var out: String = text.strip_edges().to_lower()
+	for i: int in 5:
+		out = out.replace("áéíóú"[i], "aeiou"[i])
+	return out
 
 
 ## Salas públicas ya revisadas, primero las que tienen lugar. Devuelve `[fichas, problema]`.
@@ -294,6 +321,22 @@ func set_public(on: bool) -> void:
 	_renew_secret()
 	_renew_code(self)
 	_share_lobby()
+
+
+## Apagarlo no saca a quien ya entró; a quien espera desde otro tipo de equipo, sí.
+func set_cross(on: bool) -> void:
+	if not hosting or in_match or on == cross:
+		return
+	cross = on
+	for person: Dictionary in asking.duplicate():
+		if not _admits(person["mobile"]):
+			asking.erase(person)
+			_reject(person["peer"], ONLY_MOBILE if mobile else ONLY_PC)
+	_share_lobby()
+
+
+func _admits(phone: bool) -> bool:
+	return cross or phone == mobile
 
 
 ## El anfitrión contesta un pedido de entrada.
@@ -464,8 +507,8 @@ func _end(reason: String) -> void:
 	closed.emit(reason)
 
 
-func _person(peer: int, pilot: String, race: int, token: String) -> Dictionary:
-	return {"peer": peer, "name": clean_name(pilot), "race": clampi(race, 0, Catalog.RACES.size() - 1), "token": token.left(64), "online": true, "loaded": false, "ready": false}
+func _person(peer: int, pilot: String, race: int, token: String, phone: bool = mobile) -> Dictionary:
+	return {"peer": peer, "name": clean_name(pilot), "race": clampi(race, 0, Catalog.RACES.size() - 1), "token": token.left(64), "mobile": phone, "online": true, "loaded": false, "ready": false}
 
 
 static func clean_name(text: String) -> String:
@@ -483,7 +526,7 @@ func _seat_of(peer: int) -> int:
 
 
 func _on_connected() -> void:
-	_hello.rpc_id(1, VERSION, _secret, Settings.token, Settings.player_name, Settings.race)
+	_hello.rpc_id(1, VERSION, _secret, Settings.token, Settings.player_name, Settings.race, mobile)
 
 
 func _on_peer_connected(peer: int) -> void:
@@ -535,8 +578,9 @@ func _reject(peer: int, reason: String) -> void:
 		_drop(peer)
 
 
+## `phone` falta en las versiones anteriores a la 27: así también reciben el motivo.
 @rpc("any_peer", "reliable")
-func _hello(version: int, secret: String, token: String, pilot: String, race: int) -> void:
+func _hello(version: int, secret: String, token: String, pilot: String, race: int, phone: bool = false) -> void:
 	var peer: int = multiplayer.get_remote_sender_id()
 	if not hosting or _seat_of(peer) >= 0 or _is_waiting(peer):
 		return
@@ -559,17 +603,20 @@ func _hello(version: int, secret: String, token: String, pilot: String, race: in
 	if secret != _secret:
 		_reject(peer, OLD_INVITE)
 		return
+	if not _admits(phone):
+		_reject(peer, ONLY_MOBILE if mobile else ONLY_PC)
+		return
 	if players.size() >= Rules.CAPTAINS:
 		_reject(peer, FULL)
 		return
 	if not is_public:
-		players.append(_person(peer, pilot, race, token))
+		players.append(_person(peer, pilot, race, token, phone))
 		_share_lobby()
 		return
 	if asking.size() >= WAITING_MAX or _epic_id(peer) in _banned:
 		_reject(peer, NOT_LET_IN)
 		return
-	asking.append(_person(peer, pilot, race, token))
+	asking.append(_person(peer, pilot, race, token, phone))
 	_wait.rpc_id(peer)
 	asked.emit()
 	lobby_changed.emit()
@@ -645,24 +692,25 @@ func _pick(race: int) -> void:
 
 func _share_lobby() -> void:
 	options["bots"] = clampi(options["bots"], 1 if options["alliance"] or players.size() == 1 else 0, Rules.CAPTAINS - players.size())
-	# Los demás solo reciben nombre, raza y si están listos; el token es secreto.
-	var list: Array = players.map(func(p: Dictionary) -> Array: return [p["name"], p["race"], p["ready"]])
+	# Los demás solo reciben nombre, raza, si están listos y el tipo de equipo; el token es secreto.
+	var list: Array = players.map(func(p: Dictionary) -> Array: return [p["name"], p["race"], p["ready"], p["mobile"]])
 	for i: int in range(1, players.size()):
 		if players[i]["online"]:
-			_lobby.rpc_id(players[i]["peer"], list, options, i, title, is_public)
+			_lobby.rpc_id(players[i]["peer"], list, options, i, title, is_public, cross)
 	_publish(self)
 	lobby_changed.emit()
 
 
 @rpc("authority", "reliable")
-func _lobby(list: Array, shared: Dictionary, my_seat: int, number: int, open_to_all: bool) -> void:
+func _lobby(list: Array, shared: Dictionary, my_seat: int, number: int, open_to_all: bool, crossed: bool) -> void:
 	in_match = false
 	is_waiting = false
 	title = number
 	is_public = open_to_all
+	cross = crossed
 	players.clear()
 	for entry: Array in list:
-		players.append(_person(0, str(entry[0]), int(entry[1]), ""))
+		players.append(_person(0, str(entry[0]), int(entry[1]), "", entry[3] == true))
 		players[-1]["ready"] = entry[2] == true
 	options = shared
 	seat = my_seat

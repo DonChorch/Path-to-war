@@ -121,6 +121,8 @@ Detalles que ya se sabe que hacen falta:
 | `RACE` | Índice | Retrato del anfitrión |
 | `MAP`, `MINUTES`, `MODE` | Los de `Net.options` | Mostrar la partida |
 | `HUMANS` | 1 a 6 | Lugares |
+| `PLATFORM` | 0 PC, 1 móvil | Tipo de equipo del anfitrión |
+| `CROSS` | 0 o 1 | Juego cruzado: con 0 solo entra el mismo tipo de equipo |
 
 Una sala privada publica solo la versión, visible para quien ya tiene el código. Los datos se mandan juntos y solo si cambiaron, para no pasar el límite por minuto. Quien los recibe revisa tipo y rango; una fila rara no se muestra.
 
@@ -194,7 +196,7 @@ Cada etapa actualiza `MULTIPLAYER.md`, `NOVEDADES.md` y `PROJECT_STATE.md`. Publ
 
 | Se publica (solo salas públicas) | Nunca |
 |---|---|
-| Nombre de lista, raza, mapa, duración, modo, personas y versión | Direcciones de red |
+| Nombre de lista, raza, mapa, duración, modo, personas, tipo de equipo, juego cruzado y versión | Direcciones de red |
 | Identificador anónimo del anfitrión: lo agrega Epic | Secreto, canal o invitación como dato público |
 | | Ficha del jugador (`Settings.token`) |
 | | Nombres de piloto, los de invitados incluidos |
@@ -230,6 +232,7 @@ Emparejamiento, lista de amigos, chat y voz, rangos, denuncias, lista de bloquea
 - **Sin «Pedir permiso» en salas privadas:** el código ya decide quién entra. En las públicas el permiso es obligatorio.
 - **Código oculto en la sala pública:** no alcanza para entrar, así que mostrarlo confundía.
 - **El permiso se prueba con Epic real** (`epic_play.gd`), no en `net_play.gd`: solo existe en salas públicas.
+- **Juego cruzado y filtros (1.20.0, 2026-12-29):** el saludo lleva el tipo de equipo (`Net.mobile`) y el anfitrión decide con `Net._admits`. El tipo lo declara cada juego: uno modificado puede mentir, así que ordena la sala, no la protege. Se busca por nombre y equipo entre las salas ya recibidas, sin otra consulta; por eso se piden 200, el tope de Epic. El nombre sigue saliendo de nuestras palabras: nadie escribe texto libre en la lista.
 - **Sin medir:** la demora con relé y que la sala vuelva a la lista al terminar una partida.
 
 ## Fuentes

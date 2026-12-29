@@ -40,11 +40,13 @@ func _begin() -> void:
 	Settings.volume = 0.0
 	if _role == "fake":
 		Net.join_time = 5.0
+	Net.mobile = _role == "phone"
 	if _role == "host":
 		_check(Net.host(self, PORT, "127.0.0.1") == OK, "crear")
 		_front.bind(RELAY, "127.0.0.1")
 		_back.connect_to_host("127.0.0.1", PORT)
-		for role: String in ["lag", "back1", "wrong", "fake", "out"]:
+		Net.link.set_cross(false)
+		for role: String in ["lag", "back1", "wrong", "fake", "out", "phone"]:
 			_launch(role)
 	else:
 		_check(Net.join(self, OS.get_cmdline_user_args()[1]) == OK, "unirse")
@@ -100,6 +102,12 @@ func _process(dt: float) -> bool:
 				return _finish()
 			_check(Net.link.players.is_empty(), "entró con un anfitrión falso")
 			return false
+		"phone":
+			if _reason != "":
+				_check(_reason == Net.ONLY_PC, "motivo: " + _reason)
+				return _finish()
+			_check(Net.link.players.is_empty(), "un móvil entró sin juego cruzado")
+			return false
 		"out":
 			if _reason != "":
 				_check(_reason.contains("te sacó"), "motivo: " + _reason)
@@ -113,10 +121,10 @@ func _finish() -> bool:
 		if OS.is_process_running(pid):
 			OS.kill(pid)
 	if _role == "host" and not _errors.is_empty():
-		for role: String in ["lag", "back1", "wrong", "fake", "out", "back2"].slice(0, _pids.size()):
+		for role: String in ["lag", "back1", "wrong", "fake", "out", "phone", "back2"].slice(0, _pids.size()):
 			print("-- %s: %s" % [role, FileAccess.get_file_as_string("user://net_%s.log" % role).get_slice("godotengine.org", 1).strip_edges()])
 	if _role == "host" and _errors.is_empty():
-		print("RED bien: 7 procesos, intrusos fuera, corte, regreso y segunda partida en %.0f s" % _time)
+		print("RED bien: 8 procesos, intrusos fuera, corte, regreso y segunda partida en %.0f s" % _time)
 	quit(0 if _errors.is_empty() else 1)
 	return false
 
@@ -161,7 +169,7 @@ func _host() -> bool:
 						net.kick(i)
 						break
 				_check(net.invite("x") != before, "expulsar anula la invitación")
-			if net.players.size() == 3 and _kicked and range(2, 5).all(func(i: int) -> bool: return not OS.is_process_running(_pids[i])):
+			if net.players.size() == 3 and _kicked and range(2, 6).all(func(i: int) -> bool: return not OS.is_process_running(_pids[i])):
 				net.set_option("bots", 2)
 				net.set_option("map", 4)
 				net.set_option("goals", PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 5, 0]))
@@ -242,6 +250,7 @@ func _client() -> bool:
 			if game != null and game.sim.time > 0.5 and game.player.alive and (_role == "back2" or _host_saw_all(game.sim)):
 				_check(game.sim.me == Net.link.seat and game.player.id > 0, "pilota su puesto")
 				_check(game.sim.config.goals[Rules.Quest.ROUTES] == 5, "le llegan las metas del anfitrión")
+				_check(_role == "back2" or not Net.link.cross and not Net.link.players[0]["mobile"], "sabe que la sala es solo de PC")
 				_check(game.sim.config.fog and game.sim.memory.size() == game.sim.sides * game.sim.planets.size(), "le llega la niebla")
 				if _role == "back1":
 					# Corte sin despedida.

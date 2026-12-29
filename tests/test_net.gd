@@ -222,15 +222,33 @@ func test_invite_must_be_of_the_room_owner() -> void:
 
 
 func test_public_card_rejects_junk() -> void:
-	var good: Dictionary = {"code": "K7QM4XWP", "NAME": 74, "RACE": 0, "MAP": 8, "MINUTES": 40, "MODE": 0, "HUMANS": 2}
+	var good: Dictionary = {"code": "K7QM4XWP", "NAME": 74, "RACE": 0, "MAP": 8, "MINUTES": 40, "MODE": 0, "HUMANS": 2, "PLATFORM": 1, "CROSS": 0}
 	eq(Net.read_card(good), good, "bien formada")
-	for bad: Array in [["code", "k7qm-4xwp"], ["code", 5], ["NAME", 256], ["NAME", -1], ["NAME", "texto"], ["RACE", 99], ["MAP", 5], ["MAP", 8.0], ["MINUTES", 7], ["MODE", 2], ["HUMANS", 0], ["HUMANS", 7], ["HUMANS", null]]:
+	for bad: Array in [["code", "k7qm-4xwp"], ["code", 5], ["NAME", 256], ["NAME", -1], ["NAME", "texto"], ["RACE", 99], ["MAP", 5], ["MAP", 8.0], ["MINUTES", 7], ["MODE", 2], ["HUMANS", 0], ["HUMANS", 7], ["HUMANS", null], ["PLATFORM", 2], ["PLATFORM", "movil"], ["CROSS", null]]:
 		var card: Dictionary = good.duplicate()
 		card[bad[0]] = bad[1]
 		ok(Net.read_card(card).is_empty(), "rechaza %s = %s" % bad)
 	ok(Net.read_card({}).is_empty(), "vacía")
 	eq(Net.room_name(74), "Pulsar Lejano", "nombre")
 	ok(Net.room_name(9999) != "" and Net.room_name(-3) != "", "número fuera de rango")
+
+
+func test_rooms_are_filtered_by_name_and_device() -> void:
+	var card: Dictionary = {"NAME": 16, "PLATFORM": 1, "CROSS": 0}
+	eq(Net.room_name(16), "Cúmulo Rojo", "nombre")
+	for text: String in ["", "cumulo", " CÚMULO ", "rojo", "lo ro"]:
+		ok(Net.matches(card, text, -1), "encuentra «%s»" % text)
+	ok(not Net.matches(card, "azul", -1), "otro nombre no")
+	ok(Net.matches(card, "", 1) and not Net.matches(card, "", 0), "tipo de equipo")
+	var before: bool = Net.mobile
+	Net.mobile = false
+	ok(not Net.fits(card), "cerrada a PC")
+	Net.mobile = true
+	ok(Net.fits(card), "del mismo tipo entra")
+	Net.mobile = false
+	card["CROSS"] = 1
+	ok(Net.fits(card), "con juego cruzado entra cualquiera")
+	Net.mobile = before
 
 
 func test_only_open_public_rooms_are_listed() -> void:

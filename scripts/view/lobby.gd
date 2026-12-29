@@ -12,6 +12,8 @@ const PRIVATE_NOTE: String = "Pásalo solo a quienes quieras en la partida."
 const PUBLIC_NOTE: String = "Está en la lista. Nadie entra sin que lo aceptes."
 ## Segundos entre dos búsquedas de salas.
 const REST: float = 5.0
+const DEVICES: PackedStringArray = ["PC", "Móvil"]
+const DEVICE_ICONS: Array[StringName] = [&"pc", &"mobile"]
 
 ## Motivo del último corte, para mostrarlo al volver.
 static var last_error: String = ""
@@ -27,9 +29,14 @@ var _copy: Button
 var _code: Label
 var _rooms: VBoxContainer
 var _refresh: Button
+## Lo último que dio Epic: el filtro trabaja sobre esto, sin volver a preguntar.
+var _cards: Array = []
+var _search: LineEdit
+var _device: OptionButton
 var _back: Button
 var _room_name: Label
 var _privacy: OptionButton
+var _cross: CheckButton
 var _requests: VBoxContainer
 var _ping: AudioStreamPlayer
 var _ask: Button
@@ -137,8 +144,20 @@ func _build_entry() -> void:
 	head.add_child(name_)
 	_refresh = Ui.icon_button(&"refresh", "", "Buscar de nuevo", _load_rooms)
 	head.add_child(_refresh)
+	var filter := HBoxContainer.new()
+	right.add_child(filter)
+	filter.add_child(Ui.picture(&"search", 20.0, &"text_dim"))
+	_search = _field("", "Nombre de la sala", 32)
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search.clear_button_enabled = true
+	_search.text_changed.connect(func(_text: String) -> void: _filter_rooms())
+	filter.add_child(_search)
+	_device = Ui.choice(["PC y móvil", "Solo PC", "Solo móvil"], 0, func(_i: int) -> void: _filter_rooms())
+	_device.tooltip_text = "Desde qué equipo se creó la sala."
+	_device.custom_minimum_size.x = 150.0
+	filter.add_child(_device)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 330.0
+	scroll.custom_minimum_size.y = 286.0
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	right.add_child(scroll)
@@ -158,6 +177,7 @@ func _build_entry() -> void:
 func _load_rooms() -> void:
 	_remember()
 	_refresh.disabled = true
+	_cards = []
 	_say_rooms("Buscando salas…")
 	var found: Array = await Net.find_rooms(get_tree())
 	if not is_inside_tree():
@@ -169,11 +189,23 @@ func _load_rooms() -> void:
 
 
 func _list_rooms(cards: Array, problem: String) -> void:
+	_cards = cards
 	if cards.is_empty():
 		_say_rooms(problem if problem != "" else "No hay salas abiertas.\nCrea una y hazla pública.")
+	else:
+		_filter_rooms()
+
+
+func _filter_rooms() -> void:
+	# Sin salas queda el aviso que ya está: buscando, vacía o con error.
+	if _cards.is_empty():
+		return
+	var shown: Array = _cards.filter(func(card: Dictionary) -> bool: return Net.matches(card, _search.text, _device.selected - 1))
+	if shown.is_empty():
+		_say_rooms("Ninguna sala coincide con el filtro.")
 		return
 	_clear(_rooms)
-	for card: Dictionary in cards:
+	for card: Dictionary in shown:
 		_rooms.add_child(_room_row(card))
 
 
@@ -196,16 +228,21 @@ func _clear(box: Container) -> void:
 ## La fila entera es un botón: se elige con ratón o teclado.
 func _room_row(card: Dictionary) -> Button:
 	var full: bool = card["HUMANS"] >= Rules.CAPTAINS
+	var fits: bool = Net.fits(card)
+	var device: String = DEVICES[card["PLATFORM"]]
+	var entry: String = "Está llena." if full else "El anfitrión tiene que aceptarte."
+	if not fits:
+		entry = Net.ONLY_MOBILE if card["PLATFORM"] == 1 else Net.ONLY_PC
 	var worlds: int = card["MAP"] * card["MAP"]
 	var minutes: String = tr("%d min") % card["MINUTES"] if card["MINUTES"] > 0 else tr("Sin límite")
 	var mode: String = tr(MODES[card["MODE"]])
 	var row: Button = Ui.button("", func() -> void: _enter_by_code(card["code"]))
 	row.custom_minimum_size.y = 58.0
-	row.disabled = full
-	row.tooltip_text = "%s\n%s\n%s" % [Net.room_name(card["NAME"]), tr("{0} · {1} mundos · {2} · {3} de {4} personas").format([mode, worlds, minutes, card["HUMANS"], Rules.CAPTAINS]), tr("Está llena.") if full else tr("El anfitrión tiene que aceptarte.")]
+	row.disabled = full or not fits
+	row.tooltip_text = "%s\n%s\n%s\n%s" % [Net.room_name(card["NAME"]), tr("Creada desde: %s") % tr(device), tr("{0} · {1} mundos · {2} · {3} de {4} personas").format([mode, worlds, minutes, card["HUMANS"], Rules.CAPTAINS]), tr(entry)]
 	var box := HBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	box.add_theme_constant_override(&"separation", 12)
+	box.add_theme_constant_override(&"separation", 8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(box)
 	var face: TextureRect = Ui.portrait(42.0)
@@ -218,17 +255,19 @@ func _room_row(card: Dictionary) -> Button:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(Ui.label(Net.room_name(card["NAME"])))
-	words.add_child(Ui.label(mode, &"LabelDim"))
+	words.add_child(Ui.label("%s · %s" % [tr(device), mode], &"LabelDim"))
 	box.add_child(words)
+	box.add_child(Ui.picture(DEVICE_ICONS[card["PLATFORM"]], 18.0, &"text_dim"))
 	for fact: Array in [[&"planet", str(worlds), 34.0], [&"clock", minutes, 72.0], [&"colonists", "%d/%d" % [card["HUMANS"], Rules.CAPTAINS], 30.0]]:
 		box.add_child(Ui.picture(fact[0], 18.0, &"text_dim"))
 		var value: Label = Ui.label(fact[1])
 		value.custom_minimum_size.x = fact[2]
 		box.add_child(value)
-	var action: Label = Ui.label("Llena" if full else "Pedir entrar", &"LabelDim" if full else &"Label")
+	var word: String = "Pedir entrar" if fits else ("Solo móvil" if card["PLATFORM"] == 1 else "Solo PC")
+	var action: Label = Ui.label("Llena" if full else word, &"LabelDim" if row.disabled else &"Label")
 	action.custom_minimum_size.x = 86.0
 	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	if not full:
+	if not row.disabled:
 		action.modulate = Palette.color(&"player")
 	box.add_child(action)
 	return row
@@ -251,6 +290,9 @@ func _build_room() -> void:
 	_privacy.get_popup().add_theme_constant_override(&"icon_max_width", 18)
 	_privacy.custom_minimum_size.x = 150.0
 	_privacy.tooltip_text = "Privada: solo entra quien tiene el código.\nPública: cualquiera la ve en la lista y tú aceptas a cada persona."
+	_cross = Ui.toggle("Juego cruzado", true, func(on: bool) -> void: Net.link.set_cross(on))
+	_cross.tooltip_text = "Encendido: entran jugadores de PC y de móvil.\nApagado: solo quienes jueguen en el mismo tipo de equipo que el anfitrión. Quien ya entró se queda."
+	head.add_child(_cross)
 	head.add_child(_privacy)
 	outer.add_child(HSeparator.new())
 	var halves := HBoxContainer.new()
@@ -371,11 +413,20 @@ func _show_people(net: Net) -> void:
 		var face: TextureRect = Ui.portrait(42.0)
 		face.texture = Catalog.RACES[person["race"]].portrait
 		var line: HBoxContainer = _seat(face, person["name"] + (tr(" (tú)") if i == net.seat else ""), tr(Catalog.RACES[person["race"]].title) + (tr(" · anfitrión") if i == 0 else ""), Palette.captain(i))
+		line.add_child(_device_picture(person))
 		line.add_child(Ui.picture(&"check" if person["ready"] else &"clock", 18.0, &"energy" if person["ready"] else &"text_dim"))
 		line.add_child(Ui.label("listo" if person["ready"] else "esperando", &"Label" if person["ready"] else &"LabelDim"))
 		if i > 0 and net.hosting:
 			line.add_child(Ui.icon_button(&"close", "", tr("Expulsar a %s") % person["name"], _on_kick.bind(i)))
 		_people.add_child(line)
+
+
+## Desde qué equipo juega.
+func _device_picture(person: Dictionary) -> TextureRect:
+	var picture: TextureRect = Ui.picture(DEVICE_ICONS[int(person["mobile"])], 18.0, &"text_dim")
+	picture.tooltip_text = DEVICES[int(person["mobile"])]
+	picture.mouse_filter = Control.MOUSE_FILTER_PASS
+	return picture
 
 
 func _show_requests(net: Net) -> void:
@@ -384,6 +435,7 @@ func _show_requests(net: Net) -> void:
 		var face: TextureRect = Ui.portrait(42.0)
 		face.texture = Catalog.RACES[person["race"]].portrait
 		var line: HBoxContainer = _seat(face, person["name"], "quiere entrar", Palette.color(&"mineral"))
+		line.add_child(_device_picture(person))
 		var yes: Button = Ui.icon_button(&"check", "Aceptar", "", net.answer.bind(person["peer"], true))
 		yes.disabled = net.players.size() >= Rules.CAPTAINS
 		line.add_child(yes)
@@ -589,6 +641,8 @@ func _show_room() -> void:
 	_room_name.text = Net.room_name(net.title)
 	_privacy.visible = net.hosting and net.by_epic()
 	_privacy.select(int(net.is_public))
+	_cross.set_pressed_no_signal(net.cross)
+	_cross.disabled = not net.hosting
 	for i: int in 6:
 		_controls[1].set_item_disabled(i, i + net.players.size() > Rules.CAPTAINS)
 	_race.select(net.players[net.seat]["race"])

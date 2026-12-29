@@ -22,7 +22,7 @@ Godot no está en el PATH. Por defecto se usa `C:\Tools\godot\Godot_v4.7.2-stabl
 $g = 'C:\Tools\godot\Godot_v4.7.2-stable_win64_console.exe'
 & $g --headless --path . --import               # importar (tras crear un class_name)
 & $g --path .                                   # jugar
-powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1          # suite + humo en los dos idiomas + red (7 procesos)
+powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1          # suite + humo en los dos idiomas + red (8 procesos)
 powershell -ExecutionPolicy Bypass -File scripts/run_tests.ps1 -Stress  # suma el estrés
 & $g --headless --path . --fixed-fps 60 --quit-after 600                # humo de la escena principal
 ```

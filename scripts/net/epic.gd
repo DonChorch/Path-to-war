@@ -12,8 +12,8 @@ const NODES: Dictionary[String, String] = {"EOSGRuntime": "runtime.gd", "HPlatfo
 const READ_TIME: float = 5.0
 ## Quien no sale del buzón en este tiempo es expulsado: así nadie lo llena.
 const SWEEP_TIME: float = 10.0
-## Salas que se piden para la lista.
-const LIST_MAX: int = 50
+## Salas que se piden para la lista: el tope de Epic, porque el filtro busca solo entre las recibidas.
+const LIST_MAX: int = 200
 
 
 ## Identificador anónimo de este equipo, o vacío sin sesión.

@@ -1,6 +1,13 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.20.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Juego cruzado:** el anfitrión tiene un interruptor en la sala. Encendido, pueden entrar jugadores de PC y de móvil; apagado, solo los que juegan en el mismo tipo de equipo que él. Quien ya entró se queda.
+- **PC o móvil a la vista:** cada sala de la lista dice desde qué equipo se creó, y dentro de la sala se ve en qué juega cada persona.
+- **Buscar salas:** la lista se filtra por nombre, sin importar mayúsculas ni tildes, y por tipo de equipo.
+
 ## 1.19.0
 Todos los jugadores de una sala necesitan esta versión.
 

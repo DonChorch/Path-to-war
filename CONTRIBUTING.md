@@ -51,7 +51,7 @@ El camino es siempre `desarrollo` → `testing` → `main`. En `testing` solo en
 ## Pipelines
 | Flujo | Cuándo corre | Qué hace |
 |---|---|---|
-| `pruebas.yml` | En cada pedido de cambios y en las tres ramas | Importa, unitarias, humo y partida en red con 7 procesos |
+| `pruebas.yml` | En cada pedido de cambios y en las tres ramas | Importa, unitarias, humo y partida en red con 8 procesos |
 | `publicar.yml` | Al subir una etiqueta `v*` | Pruebas, estrés, abre la música cifrada, exporta el `.exe`, arma y firma el `.zip` y crea un **borrador** de publicación |
 
 ## Publicar una versión

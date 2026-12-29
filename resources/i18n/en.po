@@ -98,6 +98,12 @@ msgstr "That invite is no longer valid. Ask for a new one."
 msgid "La sala está llena."
 msgstr "The room is full."
 
+msgid "La sala solo admite jugadores de PC."
+msgstr "This room only takes PC players."
+
+msgid "La sala solo admite jugadores de móvil."
+msgstr "This room only takes mobile players."
+
 msgid "El anfitrión te sacó de la sala."
 msgstr "The host removed you from the room."
 
@@ -1527,6 +1533,36 @@ msgstr "Without Epic: for the same house, or a virtual network such as Radmin VP
 
 msgid "Salas abiertas"
 msgstr "Open rooms"
+
+msgid "Nombre de la sala"
+msgstr "Room name"
+
+msgid "PC y móvil"
+msgstr "PC and mobile"
+
+msgid "Solo PC"
+msgstr "PC only"
+
+msgid "Solo móvil"
+msgstr "Mobile only"
+
+msgid "Móvil"
+msgstr "Mobile"
+
+msgid "Desde qué equipo se creó la sala."
+msgstr "The device the room was created on."
+
+msgid "Creada desde: %s"
+msgstr "Created on: %s"
+
+msgid "Ninguna sala coincide con el filtro."
+msgstr "No room matches the filter."
+
+msgid "Juego cruzado"
+msgstr "Crossplay"
+
+msgid "Encendido: entran jugadores de PC y de móvil.\nApagado: solo quienes jueguen en el mismo tipo de equipo que el anfitrión. Quien ya entró se queda."
+msgstr "On: PC and mobile players can join.\nOff: only players on the same kind of device as the host. Anyone already in stays."
 
 msgid "Buscar de nuevo"
 msgstr "Search again"

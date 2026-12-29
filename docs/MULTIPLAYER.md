@@ -11,7 +11,9 @@ Epic recibe el nombre de piloto y un identificador anónimo del equipo. No hace 
 
 ### Salas públicas
 - La sala nace **Privada**. Arriba a la derecha, el anfitrión puede pasarla a **Pública**: aparece en *Salas abiertas* y cada persona espera a que la acepte. Un pedido sin respuesta vence al minuto.
-- La lista muestra un nombre armado por el juego, mapa, duración, modo y lugares. Nunca nombres de piloto.
+- La lista muestra un nombre armado por el juego, si se creó en PC o en móvil, mapa, duración, modo y lugares. Nunca nombres de piloto.
+- Arriba de la lista se busca por nombre de sala y se elige *PC y móvil*, *Solo PC* o *Solo móvil*.
+- **Juego cruzado**, arriba en cualquier sala: apagado, solo entran jugadores con el mismo tipo de equipo que el anfitrión. Quien ya entró se queda.
 - Al despegar, la sala sale de la lista; al volver de la partida, aparece otra vez.
 - Todo pasa por los servidores de Epic para que nadie vea la dirección del otro. Puede sumar demora.
 

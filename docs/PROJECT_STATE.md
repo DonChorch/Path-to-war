@@ -19,11 +19,13 @@
 - **Soles y armas (1.18.0, 2026-12-28):** soles de gas que iluminan la escena 3D, efectos nuevos de láser, Lanza solar, Planetbreaker y Plaga, y naves infectadas a la vista. La infección viaja con cada nave: `Net.VERSION` 25 (ADR-53).
 - **HUD más liviano (1.18.0, 2026-12-28):** puntos, planetas y recompensas se recalculan cada 0,25 s (`Hud._tally`) y no en cada cuadro: con seis capitanes, de 15 a 6,6 ms por cuadro. El radar es lo que más pesa ahora (1 ms).
 - **Rivales sin personalidad (1.19.0, 2026-12-28):** todos juegan igual y los diferencia su misión secreta (`CaptainAI.PLAN` y `QUEST_PLANS`, RULEBOOK §8 y ADR-54) y se adaptan a la duración, el marcador y los avisos (ADR-55). `Net.VERSION` 26.
-- **Última prueba (2026-12-28):** 203 pruebas, humo de 600 fotogramas en español y en inglés, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 6 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Salas para PC y móvil (1.20.0, 2026-12-29):** juego cruzado, tipo de equipo a la vista, filtro y búsqueda por nombre (`LOBBYS.md` §9). `Net.VERSION` 27.
+- **Última prueba (2026-12-29):** 209 pruebas, humo de 600 fotogramas en español y en inglés, partida en red con 8 procesos (invitación vieja, anfitrión falso, expulsado, móvil sin juego cruzado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 6 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/planetbreakers.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** con niebla, la IA trata como sin explorar lo que cambió sin que lo viera (`CaptainAi._knows`); revisarlo si se la ve adivinar. `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
 ## Sin comprobar
+- Juego cruzado entre un PC y un teléfono de verdad: el móvil se simuló en este equipo.
 - Soles, luz y efectos de armas de la 1.18.0 en un equipo modesto. El anillo del Planetbreaker es mucho más grande que su daño: ver si confunde.
 - Portada e introducción en un equipo modesto: el video es de 2048×864 a 60 cuadros por segundo y lo decodifica el procesador.
 - El inglés leído por una persona de habla inglesa.

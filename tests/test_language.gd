@@ -5,7 +5,7 @@ const PO: String = "res://resources/i18n/en.po"
 ## Herramienta del editor: no llega al jugador.
 const SKIP: PackedStringArray = ["balance_panel.gd"]
 ## Se ven igual en los dos idiomas, o no llegan al jugador.
-const SAME: PackedStringArray = ["Español", "English", "Idioma / Language", "© 2026 Jorge Gustavo Bozzarello", "K7QM-4XWP", "ABCDE", "Accept: */*", "Planetbreakers.zip", "User-Agent: PathToWar", "PathToWar %s %s", "Planetbreakers", "Hud", "Button", "Music", "Net", "NetClosed", "Balance del combate"]
+const SAME: PackedStringArray = ["Español", "English", "Idioma / Language", "© 2026 Jorge Gustavo Bozzarello", "K7QM-4XWP", "ABCDE", "Accept: */*", "Planetbreakers.zip", "User-Agent: PathToWar", "PathToWar %s %s", "Planetbreakers", "Hud", "Button", "Music", "Net", "NetClosed", "áéíóú", "Balance del combate"]
 ## Archivos con sílabas y soles inventados, y nombres de nodos de Epic.
 const NAMES_IN: PackedStringArray = ["galaxy.gd", "dyson.gd"]
 

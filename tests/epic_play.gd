@@ -92,7 +92,7 @@ func _enter_public() -> String:
 		var found: Array = await Net.find_rooms(self)
 		if found[1] != "":
 			return found[1]
-		seen = found[0].any(func(card: Dictionary) -> bool: return card["code"] == code and card["HUMANS"] == 1)
+		seen = found[0].any(func(card: Dictionary) -> bool: return card["code"] == code and card["HUMANS"] == 1 and card["PLATFORM"] == 0 and card["CROSS"] == 1)
 		if seen:
 			break
 		await create_timer(1.0).timeout
