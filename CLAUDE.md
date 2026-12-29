@@ -37,7 +37,7 @@ La suite sale con 0 solo si no hay fallos, `SCRIPT ERROR`, `Parse Error` ni `ERR
 - `scripts/net/`: `Net` (conexión, sala y mensajes) y `NetSync` (empaquetar y aplicar estado). El anfitrión decide; lo que llega de otros se valida siempre.
 - `scripts/net/epic.gd`: sesión anónima en Epic para jugar por internet, código corto y lista de salas (`docs/LOBBYS.md`). Las claves van en `eos_claves.cfg` (fuera de git; no mostrar sus valores). `run_tests.ps1 -Epic` lo prueba de verdad.
 - `scripts/core/`: paleta, ajustes, controles, partidas guardadas y `Updater` (se actualiza desde las publicaciones de GitHub; solo instala lo firmado con `firma.clave`).
-- `resources/`: tema, ítems y armas en `.tres`; efectos en `sfx/`. Los crea `scripts/make_sounds.py` con ElevenLabs: **gasta créditos**, pedir permiso antes. El volumen de cada uno se ajusta en `Sfx.GAIN`.
+- `resources/`: tema, ítems y armas en `.tres`; efectos en `sfx/`. Los crea `scripts/make_sounds.py` con ElevenLabs: **gasta créditos**, pedir permiso antes. No están en git: viajan en `musica.cifrada` (ver `docs/MUSICA.md`); tras cambiar uno, `-s scripts/music_pack.gd -- guardar`. El volumen de cada uno se ajusta en `Sfx.GAIN`.
 - Órdenes de personas por `sim.order(capitán, nombre, datos)`; el capitán local es `sim.me`, nunca 0 fijo.
 - Órdenes hacia abajo (`sim.fire(...)`), señales hacia arriba (`sim.exploded`).
 

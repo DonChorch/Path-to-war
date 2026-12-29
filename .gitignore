@@ -4,7 +4,8 @@ build/
 eos_claves.cfg
 elevenlabs_clave.cfg
 firma.clave
-# Va cifrada en musica.cifrada: ver docs/MUSICA.md.
+# Van cifrados en musica.cifrada: ver docs/MUSICA.md.
 resources/music/
+resources/sfx/
 
 *.key

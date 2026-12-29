@@ -1,9 +1,9 @@
 extends SceneTree
-## Guarda la música cifrada en git: -s scripts/music_pack.gd -- guardar | abrir. Los términos de ElevenLabs no dejan ofrecer los temas sueltos.
+## Guarda la música y los efectos cifrados en git: -s scripts/music_pack.gd -- guardar | abrir. Los términos de ElevenLabs no dejan ofrecerlos sueltos.
 ## `guardar` solo necesita la clave pública; `abrir`, la privada: variable FIRMA o `firma.clave`.
 
 const PACK: String = "res://musica.cifrada"
-const PLACE: String = "res://resources/music/%s.mp3"
+const FOLDERS: PackedStringArray = ["res://resources/music", "res://resources/sfx"]
 
 
 func _initialize() -> void:
@@ -13,17 +13,23 @@ func _initialize() -> void:
 			done = _save()
 		"abrir":
 			done = _open()
-	print("MÚSICA bien" if done else "FALLO música: faltan los temas, el paquete o la clave")
+	print("SONIDO bien" if done else "FALLO sonido: faltan archivos, el paquete o la clave")
 	quit(0 if done else 1)
 
 
 func _save() -> bool:
-	var songs: Dictionary[StringName, PackedByteArray] = {}
+	var sounds: Dictionary[String, PackedByteArray] = {}
+	for folder: String in FOLDERS:
+		for file: String in DirAccess.get_files_at(folder):
+			if file.ends_with(".mp3"):
+				sounds[folder.path_join(file)] = FileAccess.get_file_as_bytes(folder.path_join(file))
 	for track: StringName in Music.LOOP_AT:
-		songs[track] = FileAccess.get_file_as_bytes(PLACE % track)
-		if songs[track].is_empty():
+		if not sounds.has("%s/%s.mp3" % [FOLDERS[0], track]):
 			return false
-	var plain: PackedByteArray = var_to_bytes(songs)
+	for effect: StringName in Sfx.GAIN:
+		if not sounds.has("%s/%s.mp3" % [FOLDERS[1], effect]):
+			return false
+	var plain: PackedByteArray = var_to_bytes(sounds)
 	plain.resize(ceili(plain.size() / 16.0) * 16)
 	var crypto := Crypto.new()
 	var secret: PackedByteArray = crypto.generate_random_bytes(48)
@@ -32,8 +38,8 @@ func _save() -> bool:
 		return false
 	var aes := AESContext.new()
 	aes.start(AESContext.MODE_CBC_ENCRYPT, secret.slice(0, 32), secret.slice(32))
-	var file := FileAccess.open(PACK, FileAccess.WRITE)
-	return file != null and file.store_var([crypto.encrypt(public, secret), aes.update(plain)])
+	var pack := FileAccess.open(PACK, FileAccess.WRITE)
+	return pack != null and pack.store_var([crypto.encrypt(public, secret), aes.update(plain)])
 
 
 func _open() -> bool:
@@ -50,10 +56,11 @@ func _open() -> bool:
 		return false
 	var aes := AESContext.new()
 	aes.start(AESContext.MODE_CBC_DECRYPT, secret.slice(0, 32), secret.slice(32))
-	var songs: Dictionary = bytes_to_var(aes.update(box[1]))
-	DirAccess.make_dir_recursive_absolute("res://resources/music")
-	for track: StringName in Music.LOOP_AT:
-		var out := FileAccess.open(PLACE % track, FileAccess.WRITE)
-		if out == null or not songs.has(track) or not out.store_buffer(songs[track]):
+	var sounds: Dictionary = bytes_to_var(aes.update(box[1]))
+	for folder: String in FOLDERS:
+		DirAccess.make_dir_recursive_absolute(folder)
+	for path: String in sounds:
+		var out := FileAccess.open(path, FileAccess.WRITE)
+		if out == null or not out.store_buffer(sounds[path]):
 			return false
-	return true
+	return not sounds.is_empty()

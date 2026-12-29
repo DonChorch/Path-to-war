@@ -65,13 +65,13 @@ Sin pieza de final: ya existen `victory` y `defeat`.
 - **Prohibido con Starter:** subir la música a plataformas como Spotify y ofrecerla a terceros como biblioteca para usar en sus obras.
 
 ### Repositorio público
-Los términos no lo nombran, pero prohíben al plan Starter ofrecer los temas para que otros los descarguen (4.2, «Music Library»), y sueltos en un repositorio público podrían contar como eso. Dentro del juego no hay cláusula que lo impida. Por eso en git van cifrados. Consulta enviada a ElevenLabs el 2026-12-26, sin respuesta todavía.
+Los términos no lo nombran, pero prohíben al plan Starter ofrecer los temas para que otros los descarguen (4.2, «Music Library»), y sueltos en un repositorio público podrían contar como eso. Dentro del juego no hay cláusula que lo impida. Los de efectos (`sound-effects-terms`, 2026-12-18, anexo 4) sí prohíben ofrecerlos como archivos sueltos. Por eso en git van cifrados los dos; los efectos, desde el 2026-12-28. Consulta enviada a ElevenLabs el 2026-12-26, sin respuesta todavía.
 
 ## En el juego
 - `scripts/view/music.gd` reproduce `resources/music/*.mp3`. Cruza 8 segundos entre temas y del final al comienzo, y 4 para entrar en combate o callar al final. En el medio los dos quedan bajos, para que no choquen los ritmos. Sigue sonando al cambiar de pantalla.
 - Los menús hacen clic (`Sfx.tick`, desde `Ui`) con el efecto que ya existía. Los botones del HUD no: sus órdenes ya suenan.
 - Ajustes tiene un control «Música», dentro del volumen general.
-- `resources/music/` está fuera de git. Los temas viajan en `musica.cifrada`, que solo abre `firma.clave`; `publicar.yml` los pone al armar la versión y se detiene si no puede. Tras cambiar un tema: `-s scripts/music_pack.gd -- guardar`. Sin los archivos, el juego funciona en silencio.
+- `resources/music/` y `resources/sfx/` están fuera de git. Los sonidos viajan en `musica.cifrada`, que solo abre `firma.clave`; `publicar.yml` los pone al armar la versión y se detiene si no puede. Tras cambiar uno: `-s scripts/music_pack.gd -- guardar`. Sin los archivos, el juego funciona en silencio.
 - Combate empieza cuando dañan tu nave o a otra a menos de 3.000 unidades, y termina tras 15 segundos sin golpes. Después sigue el otro tema de calma.
 - Al terminar la partida se apaga y queda `victory` o `defeat`.
 - **Por escuchar:** si tapa los efectos o se pisa con `ambience`.

@@ -38,6 +38,10 @@ func test_lost_match_is_offered_for_a_while() -> void:
 
 
 func test_sounds_are_audible_and_not_clipped() -> void:
+	# En GitHub no están: ver docs/MUSICA.md.
+	if not DirAccess.dir_exists_absolute("res://resources/sfx"):
+		ok(Sfx.stream(&"click") == null, "sin los archivos sigue en silencio")
+		return
 	var rate: float = AudioServer.get_mix_rate()
 	var gains: Dictionary = Sfx.GAIN.duplicate()
 	for cue: Array in MenuIntro.CUES:

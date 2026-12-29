@@ -25,9 +25,11 @@ var _next: int = 0
 var _last_alert: int = -100000
 
 
+## Nulo sin los archivos, que no están sueltos en git: el juego sigue en silencio.
 static func stream(name_: StringName) -> AudioStreamMP3:
 	if not _bank.has(name_):
-		_bank[name_] = load("res://resources/sfx/%s.mp3" % name_)
+		var path: String = "res://resources/sfx/%s.mp3" % name_
+		_bank[name_] = load(path) if ResourceLoader.exists(path) else null
 	return _bank[name_]
 
 
@@ -52,6 +54,8 @@ func _ready() -> void:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
 		_voices.append(voice)
+	if stream(&"ambience") == null:
+		return
 	var ambience := AudioStreamPlayer.new()
 	stream(&"ambience").loop = true
 	ambience.stream = stream(&"ambience")
