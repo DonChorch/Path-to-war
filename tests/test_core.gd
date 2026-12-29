@@ -67,6 +67,17 @@ func test_every_sound_used_exists() -> void:
 	ok(found > 20, "encontró %d usos" % found)
 
 
+func test_cloak_view_follows_the_rules() -> void:
+	var ship: ShipState = load("res://tests/test_galaxy.gd").game(1).ships[0]
+	ship.set_stealth(true)
+	near(FleetView.next_veil(0.0, ship, Rules.STEALTH_SHIFT / 2.0), 0.5, "a mitad de camino")
+	ship.stealth_t = 0.0
+	eq(FleetView.next_veil(0.5, ship, 0.0), 1.0, "oculta para las reglas, oculta en pantalla")
+	ship.set_stealth(false)
+	eq(FleetView.next_veil(1.0, ship, 0.0), 1.0, "reaparece desde oculta")
+	eq(FleetView.next_veil(1.0, ship, Rules.STEALTH_SHIFT), 0.0, "y queda a la vista")
+
+
 func test_number_format() -> void:
 	eq(Ui.number(1234567.0), "1.234.567", "miles")
 	eq(Ui.number(-1500.0), "-1.500", "negativo")

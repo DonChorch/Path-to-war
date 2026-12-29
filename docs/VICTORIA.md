@@ -17,17 +17,17 @@ Desde la 1.9.0 estas cantidades son las recomendadas, en mapa mediano; los márg
 
 | Misión | Objetivo | 10 min | 20 min | 40 min o sin límite | Cómo la frenan |
 |---|---|---|---|---|---|
-| Dominio | Controlar esta parte de los planetas habitados durante 3 min | según mapa | según mapa | según mapa | Quitando uno |
+| Dominio | Controlar estos planetas durante 3 min (4 bandos, mapa medio) | 9 | 12 | 12 | Quitando uno |
 | Cazador | Destruir naves capitanas, de cualquier rival | 3 | 5 | 6 | Esquivando |
 | Magnate | Retener créditos durante 2 min | 600.000 | 1 millón | 2,5 millones | Destruyendo su nave: pierde un cuarto de los créditos |
 | Némesis | Destruir naves de 2 rivales marcados (mínimo a cada uno) | 3 (1) | 4 (1) | 5 (2) | Esquivando |
-| Imperio | Sumar habitantes entre sus planetas | 15.000 | 25.000 | 60.000 | Bombardeando |
+| Imperio | Sumar habitantes entre sus planetas | 30.000 | 50.000 | 100.000 | Bombardeando |
 | Almirante | Vaciar planetas enemigos con flotas | 1 | 2 | 2 | Derribando los cruceros |
 | Barón del mineral | Vender o traer con mineras estas toneladas | 75.000 | 100.000 | 150.000 | Atacando mineras y disputando asteroides |
 | Rey de las rutas | Ganar créditos con rutas | 500.000 | 1.200.000 | 2.500.000 | Destruyendo cargueros |
 | Azote | Eliminar habitantes enemigos con bombas | 2.000 | 3.000 | 5.000 | Con escudos y estaciones |
 
-Cantidades elegidas según las mediciones de la sección 4, salvo Rey de las rutas: una persona ganó con 500.000 a los 8 min de una partida de 40. Cinco rutas bien armadas dan de 50.000 a 160.000 por minuto si nadie las corta, mucho más que las de los bots. Dominio: 50 % en mapa chico y mediano y 40 % en grande (desde la 1.13.0, con menos planetas habitados).
+Cantidades elegidas según las mediciones de la sección 4, salvo Rey de las rutas: una persona ganó con 500.000 a los 8 min de una partida de 40. Cinco rutas bien armadas dan de 50.000 a 160.000 por minuto si nadie las corta, mucho más que las de los bots. Dominio: cantidad fija por mapa, bandos y duración (desde la 1.19.0; RULEBOOK §7b).
 
 - **Némesis:** si un marcado queda eliminado, su mínimo se da por cumplido; si caen los dos, toca otro rival. No sale con un solo rival.
 - **Magnate:** perder créditos al morir es una regla nueva, solo para quien tiene esta misión.
@@ -124,6 +124,5 @@ Las mismas 28 partidas (118 capitanes), contando en qué minuto cada bot habría
 Se levantaron 17 esferas y ganaron 4, todas en partidas de 20 min.
 
 ## 5. Por hacer
-- Las misiones no tardan parecido: Azote y Némesis son rápidas y Dominio casi no sale. Decidir los cambios jugando.
+- Las misiones no tardan parecido: Azote y Némesis son rápidas. Decidir los cambios jugando.
 - Los bots no mandan varias flotas juntas para acortar la obra; solo refuerzan una esfera dañada.
-- Vigilar al Mercader con Magnate y Rey de las rutas: ya gana 24 de 30 partidas entre bots.

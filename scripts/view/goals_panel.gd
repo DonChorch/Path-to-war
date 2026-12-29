@@ -78,11 +78,10 @@ func show_config(config: MatchConfig) -> void:
 	for quest: int in _rows.size():
 		var row: Dictionary = _rows[quest]
 		var limit: Vector3i = Secrets.bounds(config, quest)
-		var unit: String = tr(" %") if quest == Rules.Quest.DOMINION else ""
-		(row["row"] as Control).tooltip_text = (tr("Ten el %s %% de los planetas habitados durante 3 minutos seguidos.") if unit != "" else tr(Secrets.LIST[quest]["text"])) % Ui.number(Secrets.amount(config, quest))
-		(row["value"] as Label).text = Ui.number(Secrets.amount(config, quest)) + unit
+		(row["row"] as Control).tooltip_text = tr(Secrets.LIST[quest]["text"]) % Ui.number(Secrets.amount(config, quest))
+		(row["value"] as Label).text = Ui.number(Secrets.amount(config, quest))
 		(row["value"] as Label).modulate = Palette.color(&"mineral" if config.goals[quest] != 0 else &"text")
-		(row["limits"] as Label).text = tr("de {0} a {1}").format([Ui.number(limit.x), Ui.number(limit.z)]) + unit
+		(row["limits"] as Label).text = tr("de {0} a {1}").format([Ui.number(limit.x), Ui.number(limit.z)])
 		if quest == Rules.Quest.NEMESIS and config.rivals < 2:
 			(row["limits"] as Label).text = "con 2 rivales o más"
 		(row["less"] as Button).disabled = not _change.is_valid() or _next(quest, -1) == config.goals[quest]

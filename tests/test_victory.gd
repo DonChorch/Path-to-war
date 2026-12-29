@@ -51,6 +51,25 @@ func test_deals_are_two_different_and_feasible() -> void:
 	eq(GameSim.new(_sim().config).deals, _sim().deals, "misma semilla, mismo reparto")
 
 
+func test_deals_come_from_one_deck() -> void:
+	for seed_value: int in 20:
+		var config := MatchConfig.new()
+		config.seed_value = seed_value
+		config.rivals = 3
+		var sim := GameSim.new(config)
+		var dealt: Array = Array(sim.deals.slice(0, sim.sides * 2))
+		for quest: int in dealt:
+			eq(dealt.count(quest), 1, "con cuatro bandos ninguna se repite")
+
+
+func test_dominion_goal_never_moves() -> void:
+	var sim: GameSim = _sim(20, 2, 1, 8)
+	eq(Secrets.goal(sim, 0, Rules.Quest.DOMINION), 20.0, "tres bandos en mapa grande")
+	for p: PlanetState in sim.planets:
+		p.empire = 1
+	eq(Secrets.goal(sim, 0, Rules.Quest.DOMINION), 20.0, "colonizar no la sube")
+
+
 func test_alliance_multiplies_what_a_team_adds_up() -> void:
 	var config: MatchConfig = _sim(20, 5, 1, 6).config
 	config.alliance = true
@@ -58,6 +77,7 @@ func test_alliance_multiplies_what_a_team_adds_up() -> void:
 	eq(Secrets.goal(sim, 0, Rules.Quest.SCOURGE), 3000.0, "un capitán solo, la tabla")
 	eq(Secrets.goal(sim, 1, Rules.Quest.SCOURGE), 15000.0, "cinco, cinco veces")
 	eq(Secrets.goal(sim, 1, Rules.Quest.MAGNATE), 1000000.0, "el más rico no suma con otros")
+	eq(Secrets.goal(sim, 1, Rules.Quest.DOMINION), 16.0, "los planetas del mapa no crecen con el equipo")
 	ok(not Secrets.feasible(sim, 1, Rules.Quest.HUNTER), "no hay tantas naves que destruir")
 
 
@@ -93,7 +113,7 @@ func test_host_goals_change_the_match() -> void:
 	config.goals[Rules.Quest.NEMESIS] = -Rules.QUEST_STEPS
 	var sim := GameSim.new(MatchConfig.unpack(config.pack()))
 	eq(Secrets.goal(sim, 0, Rules.Quest.ROUTES), 2000000.0, "la meta elegida llega a la partida")
-	eq(Secrets.goal(sim, 0, Rules.Quest.DOMINION), 9.0, "75 % de los 12 habitados")
+	eq(Secrets.goal(sim, 0, Rules.Quest.DOMINION), 21.0, "Dominio también")
 	eq(Secrets.mark_minimum(sim), 1, "el mínimo por marcado cabe en la meta")
 	eq(MatchConfig.clean_goals(PackedInt32Array([99, -99, 0, 0, 0, 0, 0, 0, 0])).slice(0, 2), PackedInt32Array([5, -5]), "fuera de margen se recorta")
 	for bad: Variant in [null, "x", [1], PackedInt32Array([1])]:
@@ -197,6 +217,17 @@ func test_bombs_and_fleets_count_people() -> void:
 	sim.tick(0.01)
 	eq(p.empire, 0, "queda vacío")
 	eq(sim.quest_sum[0], 1.0, "lo vació su flota")
+	sim = _sim()
+	_give(sim, 0, Rules.Quest.ADMIRAL)
+	sim.ships[0].credits = 100000
+	p = sim.planets[1]
+	p.population = Rules.ADMIRAL_PEOPLE - 10.0
+	ok(sim.attack_planet(sim.ships[0], 1), "sale contra una colonia chica")
+	p.population = 10.0
+	sim._launch(sim.captains, 0, Rules.Weapon.PLASMA, 4000, p.pos, p.pos)
+	sim.tick(0.01)
+	eq([p.empire, sim.quest_sum[0]], [0, 0.0], "la vacía, pero no cuenta")
+	ok(String(Secrets.LIST[Rules.Quest.ADMIRAL]["tip"]).contains(Ui.number(Rules.ADMIRAL_PEOPLE)), "y la carta dice cuántos hacen falta")
 
 
 func test_suns_by_map_and_length() -> void:
@@ -376,17 +407,17 @@ func test_bots_defend_and_attack_spheres() -> void:
 		sim.ships[i].inv[Rules.Item.ENERGY_POD] = 5
 		sim.ships[i].energy = sim.ships[i].max_energy()
 		sim.leave_orbit(sim.ships[i])
-	var rival := CaptainAI.new(sim.ships[1], CaptainAI.Style.MERCHANT)
+	var rival := CaptainAI.new(sim.ships[1])
 	sim.sphere_t[0] = 40.0
 	rival._choose(sim)
-	eq(rival.state, CaptainAI.State.SIEGE, "hasta el mercader la ataca")
+	eq(rival.state, CaptainAI.State.SIEGE, "el rival la ataca")
 	sim.ships[1].pos = Rules.wrap_pos(sim.suns[0] + Vector2(3000.0, 0.0))
 	var before: float = sim.sphere_hp[0]
 	for _i: int in 100:
 		rival.think(sim, 0.05)
 		sim.tick(0.05)
 	ok(sim.sphere_hp[0] < before, "y le quita resistencia")
-	var owner := CaptainAI.new(sim.ships[0], CaptainAI.Style.MERCHANT)
+	var owner := CaptainAI.new(sim.ships[0])
 	owner._choose(sim)
 	eq([owner.state, owner.target], [CaptainAI.State.FIGHT, 1], "el dueño sale a defenderla")
 

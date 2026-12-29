@@ -69,3 +69,14 @@ func test_other_versions_are_rejected() -> void:
 	ok(old != null and old.ships[0].inv.size() == Rules.Item.size() and old.planets[0].stock.size() == Rules.Item.size(), "carga las de antes")
 	(data["planets"][0] as Dictionary).erase("ruin_t")
 	ok(SaveGame.thaw(data) == null, "falta un campo")
+
+
+func test_opens_games_from_before_losing_personalities() -> void:
+	var config := MatchConfig.new()
+	config.rivals = 2
+	var data: Dictionary = SaveGame.freeze(GameSim.new(config))
+	data["config"][4] = PackedInt32Array([2, 0, 1, 2, 0, 1])
+	for pair: Array in data["brains"]:
+		pair[1]["style"] = 1
+	var back: GameSim = SaveGame.thaw(data)
+	ok(back != null and back.brains.size() == 2, "se abre con sus dos rivales")

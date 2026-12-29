@@ -110,7 +110,7 @@ func _init(match_config: MatchConfig) -> void:
 		treasury[ship.empire] = 100000.0
 		_dock(ship, planets[i])
 		if i >= config.humans or config.player_is_bot:
-			brains.append(CaptainAI.new(ship, config.styles[i]))
+			brains.append(CaptainAI.new(ship))
 	for p: PlanetState in planets:
 		if p.empire > captains:
 			treasury[p.empire] += p.population * 6.0
@@ -1088,6 +1088,7 @@ func _launch_fleet(p: PlanetState, side: int, mission: int, goal: int, chief: in
 		ship.wing = i
 		ship.mission = mission
 		ship.goal = goal
+		ship.goal_people = planets[goal].population if mission == Rules.Mission.ATTACK else 0.0
 		ship.chief = chief
 		ship.prey = prey
 		ship.fuel_t = Rules.FLEET_FUEL
@@ -1373,7 +1374,7 @@ func _strike_planet(p: PlanetState, raw: int, shot: ShotState) -> void:
 		_grow(p, left - people)
 		if by_captain and at_war(victim, shot.side) and victim != Rules.NONE:
 			Secrets.add(self, shot.side, Rules.Quest.SCOURGE, people - p.population)
-			if p.empire == 0 and shot.owner >= captains:
+			if p.empire == 0 and shot.owner >= captains and ships[shot.owner].goal == p.id and ships[shot.owner].goal_people >= Rules.ADMIRAL_PEOPLE:
 				Secrets.add(self, shot.side, Rules.Quest.ADMIRAL, 1.0)
 		for c: int in p.levels.size():
 			p.levels[c] = maxf(p.levels[c] - damage, 0.0)

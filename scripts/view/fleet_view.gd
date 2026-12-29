@@ -4,6 +4,11 @@ extends Sprite2D
 
 ## Inclinación de los modelos hacia quien mira: deja ver el costado.
 const TILT: float = -0.42
+const CLOAK_SHADER: Shader = preload("res://shaders/ship_cloak.gdshader")
+## Lado de la distorsión del velo, en radios de escudo.
+const CLOAK_SPAN: float = 3.6
+## Capa 3D de las naves con velo: las dibuja otro visor, para poder deformarlas.
+const CLOAK_LAYER: int = 2
 const SHIELD_SHADER: Shader = preload("res://shaders/shield.gdshader")
 ## Escombros: segundos que duran, y pedazos a la vez.
 const WRECK_TIME: float = 45.0
@@ -22,6 +27,11 @@ var _key: DirectionalLight3D
 var _stage := SubViewport.new()
 var _camera := Camera3D.new()
 var _models: Dictionary[int, MeshInstance3D] = {}
+## Velo de cada nave que lo usa, de 0 (a la vista) a 1 (oculta), y su distorsión.
+var _veils: Dictionary[int, float] = {}
+var _warps: Dictionary[int, ColorRect] = {}
+var _cloaked := SubViewport.new()
+var _cloak_eye := Camera3D.new()
 ## Quién ocupa cada modelo: los huecos de drones y cargueros se reutilizan.
 var _pilots: Dictionary[int, ShipState] = {}
 var _spin: float = 0.0
@@ -52,6 +62,17 @@ func setup(world: WorldView) -> void:
 	_camera.rotation.x = -PI / 2.0
 	_camera.far = 400.0
 	_stage.add_child(_camera)
+	_camera.cull_mask = ~CLOAK_LAYER
+	_cloaked.transparent_bg = true
+	_cloaked.msaa_3d = Viewport.MSAA_4X
+	_cloaked.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_cloaked)
+	_cloaked.world_3d = _stage.find_world_3d()
+	_cloak_eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cloak_eye.rotation.x = -PI / 2.0
+	_cloak_eye.far = _camera.far
+	_cloak_eye.cull_mask = CLOAK_LAYER
+	_cloaked.add_child(_cloak_eye)
 	texture = _stage.get_texture()
 	for i: int in world.sim.suns.size():
 		var lamp := OmniLight3D.new()
@@ -111,14 +132,18 @@ func refresh(dt: float) -> void:
 	for p: PlanetState in _world.sim.planets:
 		_place_station(p, reach)
 	_place_mines(reach)
+	var veiled: bool = false
 	for ship: ShipState in _world.sim.ships:
 		var at: Vector2 = _world.to_view(ship.pos)
+		_track_veil(ship, dt)
 		var shown: bool = ship.alive and at.length() < reach and _world.sim.ships[_world.sim.me].sees(ship)
 		if not shown:
 			if _models.has(ship.id):
 				_models[ship.id].hide()
 			if _shields.has(ship.id):
 				_shields[ship.id].hide()
+			if _warps.has(ship.id):
+				_warps[ship.id].hide()
 			continue
 		var model: MeshInstance3D = _model(ship)
 		model.show()
@@ -130,10 +155,72 @@ func refresh(dt: float) -> void:
 		_rolls[ship.id] = roll
 		model.position = Vector3(at.x, 0.0, at.y)
 		model.basis = Basis(Vector3.RIGHT, TILT) * Basis(Vector3.UP, -ship.heading) * Basis(Vector3.RIGHT, roll.y)
-		(model.material_override as ShaderMaterial).set_shader_parameter(&"ghost", 0.6 if ship.stealth else 0.0)
+		veiled = _place_warp(ship, model, at) or veiled
 		(model.material_override as ShaderMaterial).set_shader_parameter(&"sick", WorldView.sickness(ship))
 		_place_shield(ship, model, dt)
+	_cloaked.render_target_update_mode = SubViewport.UPDATE_ALWAYS if veiled else SubViewport.UPDATE_DISABLED
+	if veiled:
+		_cloaked.size = _stage.size
+		_cloak_eye.size = _camera.size
+		_cloak_eye.position = _camera.position
 	_drift_wrecks(dt, reach)
+
+
+## Cuánto la tapa el velo, de 0 a 1.
+func veil(ship: ShipState) -> float:
+	return _veils.get(ship.id, 0.0)
+
+
+## ¿La distingue quien mira aunque esté oculta? La propia, o una dentro de su detector.
+func known(ship: ShipState) -> bool:
+	var me: ShipState = _world.sim.ships[_world.sim.me]
+	return ship == me or me.spots(ship.pos)
+
+
+## Velo que sigue a `now` tras `dt` segundos. Oculta para las reglas, oculta en pantalla.
+static func next_veil(now: float, ship: ShipState, dt: float) -> float:
+	return 1.0 if ship.hidden() else move_toward(now, float(ship.stealth), dt / Rules.STEALTH_SHIFT)
+
+
+## Sigue a la nave aunque no se la vea: al reaparecer, la transición arranca desde oculta.
+func _track_veil(ship: ShipState, dt: float) -> void:
+	if not ship.alive:
+		_veils.erase(ship.id)
+	elif ship.stealth or _veils.has(ship.id):
+		_veils[ship.id] = next_veil(veil(ship), ship, dt)
+		if _veils[ship.id] == 0.0 and not ship.stealth:
+			_veils.erase(ship.id)
+
+
+## Distorsión sobre una nave con velo. Devuelve si la hay.
+func _place_warp(ship: ShipState, model: MeshInstance3D, at: Vector2) -> bool:
+	var on: bool = _veils.has(ship.id)
+	model.layers = CLOAK_LAYER if on else 1
+	if not on:
+		if _warps.has(ship.id):
+			_warps[ship.id].hide()
+		return false
+	if not _warps.has(ship.id):
+		var glass := ShaderMaterial.new()
+		glass.shader = CLOAK_SHADER
+		glass.set_shader_parameter(&"hull", _cloaked.get_texture())
+		glass.set_shader_parameter(&"tint", Palette.color(&"shield"))
+		glass.set_shader_parameter(&"spark", Palette.color(&"text"))
+		var warp := ColorRect.new()
+		warp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		warp.material = glass
+		_world.warps.add_child(warp)
+		_warps[ship.id] = warp
+	var rect: ColorRect = _warps[ship.id]
+	rect.show()
+	rect.size = Vector2.ONE * shield_radius(ship) * CLOAK_SPAN
+	rect.position = at - rect.size / 2.0
+	var look: ShaderMaterial = rect.material
+	look.set_shader_parameter(&"veil", veil(ship))
+	look.set_shader_parameter(&"known", float(known(ship)))
+	look.set_shader_parameter(&"heading", ship.heading)
+	look.set_shader_parameter(&"glare", Settings.shake)
+	return true
 
 
 ## Burbuja a la medida del casco.

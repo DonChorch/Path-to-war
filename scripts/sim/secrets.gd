@@ -10,20 +10,15 @@ const LIST: Array[Dictionary] = [
 	{"icon": &"credits", "title": "Magnate", "text": "Junta %s créditos y no bajes de ahí por 2 minutos.", "tip": "Si destruyen tu nave, pierdes un cuarto de tu dinero."},
 	{"icon": &"enemy", "title": "Némesis", "text": "Destruye %s naves entre tus dos rivales marcados.", "tip": "Hay un mínimo de cada uno."},
 	{"icon": &"city", "title": "Imperio", "text": "Llega a %s habitantes entre todos tus planetas.", "tip": "Suman tus colonias chicas y grandes."},
-	{"icon": &"fleets", "title": "Almirante", "text": "Deja sin habitantes %s planetas rivales con tus flotas.", "one": "Deja sin habitantes un planeta rival con tus flotas.", "tip": "Si lo vacía tu propia nave, no cuenta."},
+	{"icon": &"fleets", "title": "Almirante", "text": "Deja sin habitantes %s planetas rivales con tus flotas.", "one": "Deja sin habitantes un planeta rival con tus flotas.", "tip": "Cuentan los que tienen 500 habitantes o más al salir la flota. Tu nave no los puede vaciar por ella."},
 	{"icon": &"ore", "title": "Barón del mineral", "text": "Reúne %s toneladas de mineral.", "tip": "Cuenta lo que vendes y lo que traen tus naves mineras."},
 	{"icon": &"routes", "title": "Rey de las rutas", "text": "Gana %s créditos con tus rutas comerciales.", "tip": "Cuenta lo que cobras por cada entrega."},
 	{"icon": &"neutron", "title": "Azote", "text": "Mata a %s habitantes de planetas rivales.", "tip": "Cuentan tus ataques y los de tus flotas. La plaga no."},
 ]
-## Lo que prefiere cada carácter de la IA, en orden.
-const TASTES: Array[Array] = [
-	[Rules.Quest.NEMESIS, Rules.Quest.HUNTER, Rules.Quest.SCOURGE, Rules.Quest.ADMIRAL],
-	[Rules.Quest.ROUTES, Rules.Quest.MAGNATE, Rules.Quest.ORE_BARON, Rules.Quest.EMPIRE],
-	[Rules.Quest.DOMINION, Rules.Quest.EMPIRE, Rules.Quest.ORE_BARON, Rules.Quest.SCOURGE],
-]
 
 
-## Reparte dos misiones posibles a cada bando, con su propio azar: no altera la galaxia de una semilla.
+## Reparte de un mazo común dos misiones posibles a cada bando: ninguna se repite mientras alcance.
+## Usa su propio azar: no altera la galaxia de una semilla.
 static func deal(sim: GameSim) -> void:
 	clear(sim)
 	var rng := RandomNumberGenerator.new()
@@ -31,6 +26,7 @@ static func deal(sim: GameSim) -> void:
 	if sim.config.humans > 1:
 		# En red todos conocen la semilla: el reparto no puede salir de ella.
 		rng.randomize()
+	var deck: PackedInt32Array = range(LIST.size())
 	for side: int in sim.sides:
 		var foes: PackedInt32Array = _foes(sim, side)
 		for i: int in mini(2, foes.size()):
@@ -42,9 +38,15 @@ static func deal(sim: GameSim) -> void:
 			if feasible(sim, side, quest):
 				fit.append(quest)
 		for i: int in 2:
-			var pick_: int = rng.randi_range(0, fit.size() - 1)
-			sim.deals[side * 2 + i] = fit[pick_]
-			fit.remove_at(pick_)
+			var left: Array = Array(fit).filter(func(quest: int) -> bool: return quest in deck)
+			if left.is_empty():
+				# Se acabaron las que le sirven: se baraja un mazo nuevo.
+				deck = range(LIST.size())
+				left = Array(fit)
+			var card: int = left[rng.randi_range(0, left.size() - 1)]
+			sim.deals[side * 2 + i] = card
+			fit.remove_at(fit.find(card))
+			deck.remove_at(deck.find(card))
 
 
 ## Sin misiones para nadie: partidas viejas, y la copia remota hasta que el anfitrión mande la suya.
@@ -75,13 +77,15 @@ static func feasible(sim: GameSim, side: int, quest: int) -> bool:
 	return measure(sim, side, quest) * 2.0 < goal(sim, side, quest)
 
 
-## Mínimo, valor recomendado y máximo de una misión en esta partida, por capitán. El de Dominio, en %.
+## Mínimo, valor recomendado y máximo de una misión en esta partida, por capitán.
 static func bounds(config: MatchConfig, quest: int) -> Vector3i:
 	var found: Vector3i = Rules.QUEST_GOALS[quest][Rules.length_tier(config.minutes)]
 	var map: int = Rules.MAP_SIZES.find(config.map_size)
 	match quest:
 		Rules.Quest.DOMINION:
-			found.y = Rules.DOMINION_SHARE[map]
+			var teams: int = 2 if config.alliance and config.humans <= config.rivals else config.rivals + 1
+			var planets: float = Rules.DOMINION_PLANETS[map][teams - 2] * (Rules.DOMINION_SHORT if Rules.length_tier(config.minutes) == 0 else 1.0)
+			found = Vector3i(roundi(planets * Rules.DOMINION_LIMITS.x), roundi(planets), roundi(planets * Rules.DOMINION_LIMITS.y))
 		Rules.Quest.HUNTER:
 			# Nunca más de la mitad de las naves con que empiezan los rivales.
 			var foes: int = config.rivals + 1 - (config.humans if config.alliance else 1)
@@ -111,13 +115,10 @@ static func _round(value: float) -> int:
 
 ## En alianza, lo que suman entre todos se multiplica por los capitanes del bando.
 static func goal(sim: GameSim, side: int, quest: int) -> float:
-	if quest == Rules.Quest.DOMINION:
-		var lived: int = sim.planets.reduce(func(sum: int, p: PlanetState) -> int: return sum + int(p.empire > 0), 0)
-		return maxf(ceilf(lived * amount(sim.config, quest) / 100.0), 1.0)
 	var crew: int = 0
 	for i: int in sim.captains:
 		crew += int(sim.ships[i].side == side)
-	return amount(sim.config, quest) * (1 if quest == Rules.Quest.MAGNATE else crew)
+	return amount(sim.config, quest) * (1 if quest in [Rules.Quest.DOMINION, Rules.Quest.MAGNATE] else crew)
 
 
 ## Segundos que hay que conservar lo logrado; 0 si basta con llegar.
@@ -187,7 +188,8 @@ static func tick(sim: GameSim) -> void:
 		if sim.quests[side] == Rules.NONE:
 			for brain: CaptainAI in sim.brains:
 				if brain.ship.id == sim.head_of(side):
-					choose(sim, side, _taste(sim, side, brain.style))
+					# Las dos salieron al azar: da igual cuál.
+					choose(sim, side, 0)
 			if sim.time >= Rules.QUEST_PICK_TIME:
 				choose(sim, side, 0)
 			if sim.quests[side] == Rules.NONE:
@@ -215,14 +217,6 @@ static func rival_near(sim: GameSim, side: int) -> bool:
 		if other != side and sim.quest_warned[other] == 1 and not sim.fallen[other]:
 			return true
 	return false
-
-
-static func _taste(sim: GameSim, side: int, style: int) -> int:
-	for quest: int in TASTES[style]:
-		for option: int in 2:
-			if sim.deals[side * 2 + option] == quest:
-				return option
-	return 0
 
 
 static func _foes(sim: GameSim, side: int) -> PackedInt32Array:

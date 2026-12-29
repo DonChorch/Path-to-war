@@ -94,7 +94,7 @@ Cada par de bandos tiene un trato. Se empieza en guerra.
 - Un aliado por bando, y solo si queda un tercero en pie. Quien declara la guerra a uno, la tiene también con su aliado. Si los dos últimos bandos son aliados, ganan juntos; también por tiempo.
 - En el planeta de otro bando no se invierte, aunque haya paz: se lo quitarías.
 - **Confianza** de un bando en otro, de −60 a 100. Cada 200 de daño recibido resta 1. Con pacto y por debajo de −25, vuelve la guerra. Cada 10 s: +2 hasta 0 si es negativa, +1 hasta 50 en paz. Romper una alianza −20, declarar la guerra −40, regalo de 20.000 créditos +10. Al firmar sube al menos a 0.
-- **IA**, cada 10 s: `confianza + carácter + 60 · (sus puntos − los míos)/(suma) + 20 si comparten enemigo − 40 si se queda sin enemigos`. Con el que va primero, mientras queden más de dos bandos, el término de puntos se cambia por −50. Carácter: Corsario −25, Colono 0, Mercader +25. Paz desde 30, alianza desde 40 con 20 de confianza, guerra desde −25 pasada la paz inicial. Siempre contesta.
+- **IA**, cada 10 s: `confianza + misión + 60 · (sus puntos − los míos)/(suma) + 20 si comparten enemigo − 40 si se queda sin enemigos`. Con el que va primero, mientras queden más de dos bandos, el término de puntos se cambia por −50. Misión: −25 con las de pelea, +25 con las de dinero, 0 con Dominio, Imperio o ninguna (§8). Paz desde 30, alianza desde 40 con 20 de confianza, guerra desde −25 pasada la paz inicial. Siempre contesta.
 - **Potencias neutrales:** aliada con 4.000 de afinidad de imperio, enemiga con −4.000. Vale para sus planetas indecisos: la aliada recarga y refugia; la enemiga dispara y no comercia. Regalo de 20.000 créditos: +1.000.
 
 ## 7. Derrota y victoria (F)
@@ -107,9 +107,9 @@ Cada par de bandos tiene un trato. Se empieza en guerra.
 
 ## 7b. Misiones secretas (M, ADR-37)
 Diseño y mediciones en `VICTORIA.md`; cantidades en `rules.gd` (`QUEST_*`).
-- Dos al azar por bando, distintas y posibles; elige el capitán que lo encabeza. A los 30 s queda la primera.
-- Dominio: 50, 50 o 40 % de los planetas habitados según el mapa (recomendado), durante 3 min. Magnate: créditos de un solo capitán, durante 2 min; al morir pierde un cuarto, solo quien tiene esa misión.
-- Las demás se cumplen al llegar a la cantidad. En alianza, esas cantidades se multiplican por los capitanes del bando.
+- Dos al azar por bando, posibles y de un mazo común de nueve (M, ADR-58): ninguna se repite mientras queden que le sirvan; si no, se baraja un mazo nuevo. Elige el capitán que lo encabeza. A los 30 s queda la primera.
+- Dominio: una cantidad fija de planetas, durante 3 min (M, ADR-58). Recomendada con 2, 3, 4, 5 y 6 bandos: 8, 7, 6, 5 y 5 en mapa chico; 16, 14, 12, 11 y 10 en el medio; 24, 20, 18, 17 y 16 en el grande. En 10 min, tres cuartos de eso. El margen va de la mitad a una vez y media. Magnate: créditos de un solo capitán, durante 2 min; al morir pierde un cuarto, solo quien tiene esa misión.
+- Las demás se cumplen al llegar a la cantidad. En alianza, esas cantidades (no las de Dominio ni Magnate) se multiplican por los capitanes del bando.
 - Némesis pide un mínimo a cada marcado. Un marcado eliminado lo da por cumplido; si caen los dos, toca otro rival.
 - Al 75 %, un aviso sin nombre para todos, una vez por bando. Además, un cartel fijo para sus rivales mientras siga en 75 % o más; si baja, se va.
 - Quien arma la partida ajusta cada meta (M, ADR-42) entre un mínimo y un máximo, en 5 pasos hacia cada lado. El ajuste se guarda en pasos: si cambian mapa, duración o rivales, la cantidad se acomoda sola.
@@ -117,11 +117,11 @@ Diseño y mediciones en `VICTORIA.md`; cantidades en `rules.gd` (`QUEST_*`).
 
 | Misión | 10 min | 20 min | 40 min o sin límite |
 |---|---|---|---|
-| Dominio (% de habitados) | 25 / según mapa / 75 | igual | igual |
+| Dominio (4 bandos) | 5 / 9 / 14 | 6 / 12 / 18 | 6 / 12 / 18 |
 | Cazador | 2 / 3 / 6 | 2 / 5 / 10 | 3 / 6 / 15 |
 | Magnate | 200.000 / 600.000 / 1.000.000 | 400.000 / 1.000.000 / 2.500.000 | 1.000.000 / 2.500.000 / 8.000.000 |
 | Némesis | 2 / 3 / 5 | 2 / 4 / 6 | 2 / 5 / 6 |
-| Imperio | 8.000 / 15.000 / 25.000 | 12.000 / 25.000 / 60.000 | 30.000 / 60.000 / 200.000 |
+| Imperio | 10.000 / 30.000 / 50.000 | 20.000 / 50.000 / 100.000 | 40.000 / 100.000 / 200.000 |
 | Almirante | 1 / 1 / 2 | 1 / 2 / 4 | 1 / 2 / 5 |
 | Barón del mineral | 40.000 / 75.000 / 150.000 | 60.000 / 100.000 / 250.000 | 100.000 / 150.000 / 400.000 |
 | Rey de las rutas | 200.000 / 500.000 / 750.000 | 500.000 / 1.200.000 / 2.000.000 | 1.000.000 / 2.500.000 / 4.000.000 |
@@ -129,6 +129,7 @@ Diseño y mediciones en `VICTORIA.md`; cantidades en `rules.gd` (`QUEST_*`).
 
 - Magnate, Imperio y Barón: ×0,6 en el mapa chico y ×1,25 en el grande. Imperio nunca baja de 6.500.
 - Cazador nunca pasa de la mitad de las naves con que empiezan los rivales.
+- Almirante solo cuenta el planeta al que iba la flota, y si tenía 500 habitantes o más cuando salió (M, ADR-56).
 
 ## 7c. Esfera de Dyson (M, ADR-38)
 - Solo en partidas de 20 min, 40 min o sin límite. Soles: 1, 2 o 4 según el mapa. Una esfera por bando y una por sol.
@@ -145,15 +146,29 @@ Estados: REPOSO → VIAJE → MINADO | COMBATE | BOMBARDEO → REPOSO.
 Metas: minar, vender, comprar, reabastecer, invertir, colonizar, bombardear, cazar.
 Interrupciones: huye con vida < `max(666, máx/3) >> (escudos/2)` (F); contesta a quien le causa daño por encima de su tolerancia.
 
-| Personalidad | Tolerancia | Caza | Bombardea | Invierte | Coloniza con | Pausa | Rutas |
-|---|---|---|---|---|---|---|---|
-| Corsario | 50 | 25 % | 25 % | 5 % | 600 | 1,0 s | 1 |
-| Mercader | 2.000 | 0 | 0 | 40 % | 900 | 2,5 s | 5 |
-| Colono | 500 | 5 % | 12 % | 20 % | 200 | 2,0 s | 3 |
+Todos los rivales juegan igual (`CaptainAI.PLAN`, ADR-54): toleran 500 de daño, cazan 10 %, bombardean 12 %, invierten 20 % de sus créditos por visita, colonizan con 200, mantienen 3 rutas, mandan flota 25 % de las veces y pausan 1,8 s. Eligen la primera de sus dos misiones, y cada una cambia algo:
 
-M (ADR-34), igual para las tres:
+| Misión | Qué cambia | Al pactar |
+|---|---|---|
+| Dominio, Imperio | compra solo lo básico y la Guía; sale a invertir con 30.000 créditos en vez de 60.000 y pone el 90 %, primero en Agricultura hasta el tope; busca los indecisos con más gente | 0 |
+| Cazador, Némesis | caza 40 %; Némesis busca antes a sus marcados | −25 |
+| Azote | bombardea 40 % | −25 |
+| Almirante | desde el 40 % de la partida compra solo lo básico y la Guía, vuelve a sus planetas y manda flota siempre que puede | −25 |
+| Magnate | todas las rutas que pueda; ahorra desde el 40 % de la partida o el 20 % de la meta, y ahí compra solo lo básico | +25 |
+| Rey de las rutas | todas las rutas que pueda | +25 |
+| Barón del mineral | nada: minar ya es lo que hacen todos cuando no hay otra cosa | +25 |
+
+En los tutoriales el rival no busca pelea (`CaptainAI.CALM`).
+
+**Se adapta a la partida (M, ADR-55).** Solo con lo que también ve una persona: el reloj, los puntos y los avisos.
+- Ritmo: los tiempos van en partes de la duración; sin límite cuenta como 2.000 s. En partidas de menos de 20 min la paz inicial se acorta en proporción.
+- Marcador: `atraso = 1 − sus puntos / los del primero`. Multiplica por `1 + atraso` lo que invierte y las ganas de pelear del final.
+- Aviso de que un rival está por ganar: caza y bombardea al menos 35 %, con preferencia por el que va primero. No sabe quién es.
+- Con el 75 % de su propia misión: si es peleando, el doble de ganas; si no, deja de buscar pelea mientras no haya aviso de otro.
+
+M (ADR-34), igual para todos:
 - Caza y bombardea solo con 10 salvas de misiles, 4 escudos y 3 blindajes. Contestar un ataque no lo exige.
-- Entre los minutos 10 y 20, la probabilidad de cazar y la de bombardear suben hasta 15 % si la de su carácter es menor.
+- Entre el 30 y el 60 % de la partida, la probabilidad de cazar y la de bombardear suben hasta 15 % (30 % para el que va muy atrás) si la suya es menor.
 - Al elegir a quién cazar o bombardear, lo que es del bando que va primero cuenta como si estuviera al 40 % de su distancia; su capitán, al 25 %.
 - Mientras haya guerra con el que va primero, la probabilidad de cazar es al menos `0,6 · recompensa / 500.000`. Lo persigue 2 minutos en vez de 1. Toda caza usa el impulso si la presa está a más de un sector.
 
@@ -198,7 +213,7 @@ Los factores viven en `resources/races/*.tres`. Las potencias neutrales también
 - **Fuerza según la Defensa (ADR-51):** `0,55 + 0,15 · nivel`, con 1 como mínimo: 70 % en nivel 1 o sin defensa, 100 % en 3 y 130 % en 5. Multiplica la vida, los misiles y la recompensa del crucero. No toca a las flotas constructoras.
 - En nivel 3, crucero: vida 5.000, 12 salvas de misiles (una cada 1,4 s), recompensa 25.000. Escolta: vida 1.500, 5 salvas (una cada 2,5 s). Sin escudos, 5 puntos de velocidad por raza, 120 s de autonomía. Al agotarse o quedarse sin blanco vuelve a su planeta.
 - Hasta 2 flotas de ataque por bando fuera a la vez.
-- IA: en cada visita a un planeta apto, pasada la paz inicial y con vez y media lo que cuesta la flota: Corsario 50 %, Colono 25 %, Mercader 10 %. La mitad de las veces corta rutas, si las hay.
+- IA: en cada visita a un planeta apto, pasada la paz inicial y con vez y media lo que cuesta la flota: 25 % de las veces, o siempre si es Almirante, pasado el 40 % de la partida (y le alcanza con el costo justo). La mitad de las veces corta rutas, si las hay.
 
 ## 8e. Tipos de exoplaneta (M, ADR-21)
 Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel.
@@ -276,7 +291,7 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 - **ADR-28 (2026-12-26) Estaciones orbitales.** A pedido. El desarrollo se ve de lejos: `PlanetState.station()` da el nivel y la vista dibuja el modelo. Sin colisión ni efecto en las reglas, así que no cambia `Net.VERSION` ni las partidas guardadas.
 - **ADR-29 (2026-12-26) Estaciones que defienden, camuflaje y Rompevelos.** A pedido. Deja sin efecto lo de "sin efecto en las reglas" de ADR-28. El refuerzo divide el daño en vez de multiplicar capas: cada capa ya lo divide por 2, y 5 × 4,5 capas harían invulnerable a la nave. `Net.VERSION` 8. Las partidas guardadas de antes se siguen cargando.
 - **ADR-30 (2026-12-26) Aprender jugando.** A pedido.
-  - «Primer vuelo»: mapa chico fijo (semilla 5), rival mercader, dificultad fácil, sin límite de tiempo y diez misiones con flecha y premio (`Missions`, `Rules.MISSION_PAY`). La misión vive en `GameSim.mission`, se guarda con la partida y se puede saltar. La novena enseña combate: a los 12 s, el planeta rival más cercano manda contra la base una flota de práctica (2 escoltas y un crucero de 15.000 de vida, para que haya pelea) y se cumple al caer el crucero, lo derribe quien lo derribe. Si se vuelve entera, sale otra a los 12 s; sin rival en guerra, se da por cumplida.
+  - «Primer vuelo»: mapa chico fijo (semilla 5), rival tranquilo, dificultad fácil, sin límite de tiempo y diez misiones con flecha y premio (`Missions`, `Rules.MISSION_PAY`). La misión vive en `GameSim.mission`, se guarda con la partida y se puede saltar. La novena enseña combate: a los 12 s, el planeta rival más cercano manda contra la base una flota de práctica (2 escoltas y un crucero de 15.000 de vida, para que haya pelea) y se cumple al caer el crucero, lo derribe quien lo derribe. Si se vuelve entera, sale otra a los 12 s; sin rival en guerra, se da por cumplida.
   - «Práctica de armas» (`Drill`): mismo mapa, 3 escudos, 2 blindajes y 3 condensadores, y nueve pasos. Naves: láser a un dron quieto, misiles al dron en movimiento, lanza solar a su escudo y mina en su camino. Aparatos: Rompevelos, Velo espectral y Motor de grieta. Planetas: Campo Banshee y lanza solar a su escudo. El dron (6.000 de vida, no muere ni dispara) está a 3.500 unidades de la base y gira en un radio de 1.100; el planeta es el neutral habitado más cercano, con 6.000 habitantes al menos y sin rencor mientras dura el paso. Escudos y daño son los de siempre: una capa de nave cae a la tercera lanza solar y una de planeta, a la séptima seguida. Cada paso repone su munición y apaga el velo y el Campo Banshee.
   - «Conquista» (`Conquest`): mismo equipo y seis pasos. Un duelo con la nave nodriza del rival (2 escudos, 4 blindajes y 20 misiles), que espera a más de 9.000 unidades de la base y pelea cuando uno se acerca. Después, los dos planetas más cercanos a la base pasan a ser colonias suyas de 3.000 habitantes, sin estación ni flota: el primero se infecta, se vacía, se coloniza con 500 colonos regalados y se cura; el segundo se arrasa con un Planetbreaker. Mientras dura, el rival no junta colonos, y perder la nave no gasta equipo ni reservas.
   - «Diplomacia» (`Envoy`): mapa de «Primer vuelo» con un segundo rival, porque una alianza pide un tercero en pie, y cinco pasos. El neutral habitado más cercano empieza con 4.500 de afinidad y se une con mejoras; un regalo vuelve aliada a su potencia; otro da confianza con el rival; después se le propone la paz y la alianza, que siempre acepta. Nadie firma ni ataca antes de su paso, y nunca faltan créditos para dos regalos.
@@ -309,3 +324,8 @@ Nivel máximo de cada mejora. En `resources/worlds/*.tres` va en %: 20 por nivel
 - **ADR-49 (2026-12-27) Niebla de batalla.** A pedido, optativa por partida (`MatchConfig.fog`), apagada de fábrica y en los tutoriales. Reglas en §1b. En 16 partidas entre bots de 15 min, con la IA también a ciegas de naves lejanas, los puntos quedaron parejos: 1.496.000 sin niebla y 1.490.000 con ella; los planetas al final, 205 y 261. La planilla del anfitrión sigue mandando el estado real de planetas y naves: un cliente modificado podría verlo. Sube `Net.VERSION` a 22.
 - **ADR-52 (2026-12-28) Español e inglés.** A pedido. Usa la traducción de Godot (`tr`, plurales, `.po`) con la frase española como origen, para que el código se siga leyendo solo. La simulación ya no arma frases: emite una clave de `Notices` con números, y cada equipo la dice en su idioma; el invitado rechaza claves, datos o índices que no correspondan. Así la partida y las partidas guardadas no dependen del idioma. Los ítems llevan nombres propios en los dos idiomas (`STYLE_GUIDE.md`); por dentro conservan los suyos (`TORPEDO`, `NEUTRON`, `SCREAM`, `WARP`…), y este documento usa los nuevos también en las decisiones anteriores. No cambia ninguna regla. Cambia mensajes de red: entra en `Net.VERSION` 24.
 - **ADR-53 (2026-12-28) Infección a la vista.** A pedido. La plaga de un capitán la sabía solo él; ahora se ve en su nave y viaja con ella, en un byte, a todos los de la sala. No cambia ninguna regla. `Net.VERSION` 25.
+- **ADR-54 (2026-12-28) Rivales sin personalidad.** A pedido: con misiones secretas, Corsario, Mercader y Colono eran otra capa encima de lo mismo. Reemplaza a ADR-04. Los valores comunes salen del promedio de los tres. 30 partidas entre bots de 20 min, antes y después: duran 14,1 y 15,1 min; capitanes derribados por minuto, 1,03 y 1,10; se ganaron por misión 8 y 13; planetas habitados con dueño al final, 14 y 18. `MatchConfig` ya no lleva la personalidad; las partidas guardadas de antes se siguen abriendo. `Net.VERSION` 26.
+- **ADR-55 (2026-12-28) Rivales que se adaptan.** A pedido. Los tiempos eran fijos: en 10 minutos la IA nunca llegaba al final agresivo. No hay ventajas ocultas ni se mide a la persona: la dificultad sigue siendo la elegida. También aprende Magnate y Almirante: gastaba todo en equipo antes de llegar a ellas. Dedicada al Almirante desde el principio ganaba a los 3 a 5 min, porque una colonia recién nacida cuenta como planeta vaciado; por eso espera al 40 %. 30 partidas entre bots por caso, contra ADR-54: en 20 min, 13 y 18 ganadas por misión, 15,1 y 14,2 min, 1,10 y 1,03 capitanes derribados por minuto; en 10 min, 10 y 13, 9,3 y 8,5 min, 0,96 y 0,87. Avance medio en 20 min: Magnate de 5 a 44 %, Almirante de 0 a 46 % (33 % con ADR-56).
+- **ADR-56 (2026-12-28) Mínimo en Almirante.** A pedido. Solo cuenta el planeta que era blanco de la flota y tenía 500 habitantes o más cuando salió (`Rules.ADMIRAL_PEOPLE`, `ShipState.goal_people`). Una colonia recién nacida tiene 200 a 350. Se probó con 1.000 y casi nadie la cumplía: 1 de 36 bots con 1.000 y 8 de 36 con 500, en partidas de 20 min; entre las colonias chicas y las bases con 5 escudos casi no hay planetas.
+- **ADR-57 (2026-12-28) Imperio más alto.** Lo notó el dueño jugando: se cumplía sumando neutrales. En mapa grande hay 15, y casi todos llegan a 8.000 habitantes hacia el minuto 10 (unos 100.000 entre todos), así que nueve daban los 75.000. La meta media sube a 30.000, 50.000 y 100.000 según la duración. Además la IA aprende a buscarla: con dos bots de Imperio por partida, en 18 de 40 min, antes el mejor llegó a 20.000 habitantes; después, varios pasaron de 60.000 y dos cumplieron. En 30 partidas de 20 min la cumplen 7 de 21, y en 30 de 10 min, 4; duran lo mismo que antes. Dominio usa la misma conducta y sube de 30 a 48 % de avance medio en 20 min, pero sigue sin cumplirse.
+- **ADR-58 (2026-12-28) Dominio fijo y mazo común.** A pedido, tras una partida que empezó pidiendo 8 planetas y terminó pidiendo 16: era un % de los habitados y todos colonizan. Los mapas tienen 16, 36 y 64 planetas y se llenan entre los minutos 5 y 20, así que la cantidad se fijó por lo que llega a juntar un bot dedicado, y baja con más bandos. También le tocó Dominio a los tres: ahora se reparte de un mazo común. En 30 partidas de bots de 20 min, Dominio pasa de no alcanzarse nunca a que lleguen a la cantidad 5 de 15 bandos que la eligieron, y 4 ganan; las partidas duran 13,6 min (antes 14,3). En 10 min, también 5 de 15 y 4 ganan.

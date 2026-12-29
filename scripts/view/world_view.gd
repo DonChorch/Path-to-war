@@ -66,6 +66,8 @@ var _cloaks: Array[ColorRect] = []
 ## Planetbreaker en vuelo; se reutilizan.
 var _breakers: Array[ColorRect] = []
 var fleet := FleetView.new()
+## Distorsiones de las naves con velo: justo encima de las naves, debajo de los efectos.
+var warps := Node2D.new()
 ## Segundos que lleva a la vista cada disparo: la estela no sale por detrás de quien tiró.
 var _flown: Dictionary[int, float] = {}
 ## La mayor población que se le vio a cada planeta: es la barra llena.
@@ -126,6 +128,8 @@ func setup(game: GameSim) -> void:
 	paint.shader = EMITTER_SHADER
 	_guards.material = paint
 	_guards.draw.connect(_draw_emitters)
+	add_child(warps)
+	move_child(warps, 0)
 	add_child(fleet)
 	move_child(fleet, 0)
 	add_child(_guards)
@@ -704,7 +708,7 @@ func ship_color(ship: ShipState) -> Color:
 
 func _draw_ship(ship: ShipState, at: Vector2) -> void:
 	var color: Color = ship_color(ship)
-	var ghost: float = 0.35 if ship.stealth else 1.0
+	var ghost: float = 1.0 - fleet.veil(ship) * (0.8 if fleet.known(ship) else 1.0)
 	_draw_trail(ship, color, ghost)
 	if ship.vel != Vector2.ZERO or ship.thrust != Vector2.ZERO:
 		var push: float = 44.0 if ship.burning else (16.0 if ship.thrust != Vector2.ZERO else 8.0)

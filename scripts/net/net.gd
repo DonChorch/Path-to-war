@@ -13,7 +13,7 @@ signal asked
 
 const PORT: int = 24680
 ## Sube cuando cambian reglas o mensajes: versiones distintas no se mezclan.
-const VERSION: int = 25
+const VERSION: int = 26
 ## Nombre del certificado; no es una dirección.
 const HOST_NAME: String = "sala"
 const INVITE: String = "PLANETBREAKERS:"
@@ -518,7 +518,7 @@ func _on_peer_disconnected(peer: int) -> void:
 
 func _hand_to_ai(who: int) -> void:
 	_sim.ships[who].thrust = Vector2.ZERO
-	_sim.brains.append(CaptainAI.new(_sim.ships[who], CaptainAI.Style.SETTLER))
+	_sim.brains.append(CaptainAI.new(_sim.ships[who]))
 	_sim.notice.emit(Rules.NONE, &"offline", {"who": who}, &"alert")
 
 
@@ -701,7 +701,6 @@ func start() -> void:
 	spare.shuffle()
 	for i: int in range(players.size(), Rules.CAPTAINS):
 		config.races[i] = spare.pop_back() if not spare.is_empty() else randi() % Catalog.RACES.size()
-		config.styles[i] = randi() % CaptainAI.TRAITS.size()
 	in_match = true
 	for person: Dictionary in asking.duplicate():
 		answer(person["peer"], false)

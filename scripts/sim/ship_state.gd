@@ -26,6 +26,8 @@ var earned: int = 0
 var mission: int = Rules.Mission.NONE
 var chief: int = Rules.NONE
 var goal: int = Rules.NONE
+## Habitantes que tenía el planeta blanco cuando salió la flota.
+var goal_people: float = 0.0
 var salvo: int = 0
 ## Crucero que guía la flota (él mismo se guía) y puesto en la formación: 0 el crucero.
 var flagship: int = Rules.NONE

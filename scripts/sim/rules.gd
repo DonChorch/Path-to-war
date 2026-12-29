@@ -190,6 +190,8 @@ const FLEET_ESCORTS: int = 4
 ## Flotas de ataque que un bando puede tener fuera a la vez.
 const FLEET_LIMIT: int = 2
 const FLEET_SHIP_COST: int = 8000
+## Habitantes que debe tener el blanco al salir la flota para contar en Almirante: una colonia recién nacida no vale.
+const ADMIRAL_PEOPLE: float = 500.0
 const CRUISER_COST: int = 20000
 const CRUISER_BOUNTY: int = 25000
 ## Segundos de descanso del hangar desde que la flota vuelve, y los que suma cada nave perdida.
@@ -290,13 +292,13 @@ const WARD_LIKING: float = 4500.0
 
 # Misiones secretas (RULEBOOK §7b).
 ## Mínimo, valor recomendado y máximo de cada `Quest` en partidas de 10, 20 y 40 minutos o sin límite.
-## El de Dominio es el % de los planetas habitados; su valor recomendado depende del mapa.
+## Dominio sale de `DOMINION_PLANETS`.
 const QUEST_GOALS: Array[Array] = [
-	[Vector3i(25, 0, 75), Vector3i(25, 0, 75), Vector3i(25, 0, 75)],
+	[Vector3i.ZERO, Vector3i.ZERO, Vector3i.ZERO],
 	[Vector3i(2, 3, 6), Vector3i(2, 5, 10), Vector3i(3, 6, 15)],
 	[Vector3i(200000, 600000, 1000000), Vector3i(400000, 1000000, 2500000), Vector3i(1000000, 2500000, 8000000)],
 	[Vector3i(2, 3, 5), Vector3i(2, 4, 6), Vector3i(2, 5, 6)],
-	[Vector3i(8000, 15000, 25000), Vector3i(12000, 25000, 60000), Vector3i(30000, 60000, 200000)],
+	[Vector3i(10000, 30000, 50000), Vector3i(20000, 50000, 100000), Vector3i(40000, 100000, 200000)],
 	[Vector3i(1, 1, 2), Vector3i(1, 2, 4), Vector3i(1, 2, 5)],
 	[Vector3i(40000, 75000, 150000), Vector3i(60000, 100000, 250000), Vector3i(100000, 150000, 400000)],
 	[Vector3i(200000, 500000, 750000), Vector3i(500000, 1200000, 2000000), Vector3i(1000000, 2500000, 4000000)],
@@ -308,8 +310,12 @@ const QUEST_STEPS: int = 5
 const QUEST_MAP: PackedFloat32Array = [0.6, 1.0, 1.25]
 ## Imperio nunca pide menos: con el doble de la población inicial o menos, no se reparte.
 const EMPIRE_FLOOR: int = 6500
-## % de los planetas habitados, por tamaño de mapa.
-const DOMINION_SHARE: PackedInt32Array = [50, 50, 40]
+## Planetas que pide Dominio por tamaño de mapa, con 2, 3, 4, 5 y 6 bandos. Fijos toda la partida.
+const DOMINION_PLANETS: Array[Array] = [[8, 7, 6, 5, 5], [16, 14, 12, 11, 10], [24, 20, 18, 17, 16]]
+## En 10 minutos no da tiempo a colonizar tanto.
+const DOMINION_SHORT: float = 0.75
+## Mínimo y máximo que puede elegir quien arma la partida, sobre lo recomendado.
+const DOMINION_LIMITS: Vector2 = Vector2(0.5, 1.5)
 const DOMINION_HOLD: float = 180.0
 const MAGNATE_HOLD: float = 120.0
 ## Parte de los créditos que pierde al morir quien tiene la misión Magnate.

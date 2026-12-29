@@ -34,7 +34,7 @@ const FOG_HELP: String = "Fuera de tu vista, el radar muestra cada planeta como 
 
 ## La introducción se ve una vez por sesión, no al volver de cada partida.
 static var intro_seen: bool = false
-static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "fog": 0, "styles": [0, 1, 2, 0, 1], "races": [0, 1, 2, 3, 4, 5], "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
+static var _last := {"rivals": 1, "difficulty": 1, "minutes": 2, "alliance": 0, "fog": 0, "races": [0, 1, 2, 3, 4, 5], "goals": PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])}
 
 var _main: Control
 var _setup: Control
@@ -307,13 +307,6 @@ func _launch_bar() -> HBoxContainer:
 	return bar
 
 
-func _styles() -> PackedStringArray:
-	var out: PackedStringArray = []
-	for traits: Dictionary in CaptainAI.TRAITS:
-		out.append(tr(traits["title"]))
-	return out
-
-
 ## Retrato de un rival; al pulsarlo pasa a la raza siguiente.
 func _rival(r: int) -> MenuFace:
 	var face := MenuFace.new()
@@ -329,7 +322,7 @@ func _rival(r: int) -> MenuFace:
 	return face
 
 
-func _rival_words(r: int, width: float) -> Array[Control]:
+func _rival_name(r: int, width: float) -> MenuStep:
 	var name_: MenuStep = MenuStep.make(_titles(), _last["races"][r + 1], func(i: int) -> void:
 		_last["races"][r + 1] = i
 		_show_rivals(), width)
@@ -339,7 +332,7 @@ func _rival_words(r: int, width: float) -> Array[Control]:
 		name_.add_theme_color_override(state, Palette.captain(r + 1))
 	name_.add_theme_stylebox_override(&"normal", StyleBoxEmpty.new())
 	_rival_names.append(name_)
-	return [name_, MenuStep.make(_styles(), _last["styles"][r], func(i: int) -> void: _last["styles"][r] = i, width)]
+	return name_
 
 
 ## Nave de la raza elegida, girando.
@@ -405,8 +398,7 @@ func _build_match() -> void:
 		face.custom_minimum_size = Vector2(76.0, 84.0)
 		face.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		cell.add_child(face)
-		for node: Control in _rival_words(r, 128.0):
-			cell.add_child(node)
+		cell.add_child(_rival_name(r, 128.0))
 		foes.add_child(cell)
 		_rival_rows.append(cell)
 	var grid := GridContainer.new()
@@ -546,7 +538,7 @@ func resume_match(saved: GameSim) -> void:
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
-## Mapa de práctica: chico, siempre el mismo, sin límite de tiempo y con un mercader que no busca pelea.
+## Mapa de práctica: chico, siempre el mismo, sin límite de tiempo y con un rival que no busca pelea (`CaptainAI.CALM`).
 func start_guided(mission: int = 0) -> void:
 	guide(mission)
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
@@ -561,7 +553,6 @@ static func practice(mission: int = 0) -> MatchConfig:
 	var config := MatchConfig.new()
 	config.seed_value = 5
 	config.difficulty = Rules.Difficulty.EASY
-	config.styles[1] = CaptainAI.Style.MERCHANT
 	config.races[1] = 1
 	config.races[2] = 2
 	# Una alianza pide un tercero en pie.
@@ -591,7 +582,6 @@ static func _config() -> MatchConfig:
 	config.rivals = _last["rivals"] + 1
 	config.difficulty = _last["difficulty"]
 	config.minutes = [10, 20, 40, 0][_last["minutes"]]
-	config.styles = PackedInt32Array([CaptainAI.Style.SETTLER] + _last["styles"])
 	config.races = PackedInt32Array(_last["races"])
 	config.alliance = _last["alliance"] == 1
 	config.goals = _last["goals"]

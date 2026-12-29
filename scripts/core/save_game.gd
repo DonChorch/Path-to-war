@@ -87,6 +87,7 @@ static func thaw(data: Dictionary) -> GameSim:
 		(pair[1] as Dictionary).get_or_add("boost_t", Rules.BOOST_TIME)
 		(pair[1] as Dictionary).get_or_add("slow_t", 0.0)
 		(pair[1] as Dictionary).get_or_add("worth", 0)
+		(pair[1] as Dictionary).get_or_add("goal_people", 0.0)
 		(pair[1] as Dictionary).get_or_add("dummy", false)
 		good = good and _fill(ship, pair[1]) and pair[0] >= 0 and pair[0] < Catalog.RACES.size()
 		if not good:
@@ -111,7 +112,9 @@ static func thaw(data: Dictionary) -> GameSim:
 	for pair: Array in data["brains"]:
 		if not good or pair[0] < 0 or pair[0] >= sim.ships.size():
 			return null
-		var brain := CaptainAI.new(sim.ships[pair[0]], 0)
+		var brain := CaptainAI.new(sim.ships[pair[0]])
+		# Las partidas de antes de la 1.19.0 traen la personalidad.
+		(pair[1] as Dictionary).erase("style")
 		good = _fill(brain, pair[1])
 		sim.brains.append(brain)
 	return sim if good and sim.ships.size() >= sim.captains else null

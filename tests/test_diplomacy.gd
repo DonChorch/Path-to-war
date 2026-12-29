@@ -130,21 +130,23 @@ func test_allies_win_together() -> void:
 	ok(sim.over, "sin él, ganan los dos")
 
 
-func test_ai_answers_by_character() -> void:
-	for style: int in CaptainAI.Style.values():
+func test_ai_answers_by_quest() -> void:
+	for quest: int in [Rules.Quest.HUNTER, Rules.Quest.EMPIRE, Rules.Quest.ROUTES]:
 		var sim: GameSim = Game.game(2)
 		_lead(sim, 2)
-		sim.brains.append(CaptainAI.new(sim.ships[1], style))
+		sim.brains.append(CaptainAI.new(sim.ships[1]))
+		sim.quests[1] = quest
 		sim.order(0, &"propose", [1])
 		Diplomacy.turn(sim)
-		eq(sim.at_war(0, 1), style != CaptainAI.Style.MERCHANT, "respuesta de " + str(CaptainAI.TRAITS[style]["title"]))
+		eq(sim.at_war(0, 1), quest != Rules.Quest.ROUTES, "respuesta con " + str(Secrets.LIST[quest]["title"]))
 		eq(sim.offers[Diplomacy.at(0, 1)], 0, "siempre contesta")
 
 
 func test_gifts_change_a_mind() -> void:
 	var sim: GameSim = Game.game(2)
 	_lead(sim, 2)
-	sim.brains.append(CaptainAI.new(sim.ships[1], CaptainAI.Style.CORSAIR))
+	sim.brains.append(CaptainAI.new(sim.ships[1]))
+	sim.quests[1] = Rules.Quest.HUNTER
 	sim.ships[0].credits = Rules.GIFT * 4
 	var before: int = sim.ships[1].credits
 	for _i: int in 4:
@@ -153,16 +155,17 @@ func test_gifts_change_a_mind() -> void:
 	eq(sim.ships[0].credits, 0, "y los paga")
 	sim.order(0, &"propose", [1])
 	Diplomacy.turn(sim)
-	ok(not sim.at_war(0, 1), "el corsario acepta")
+	ok(not sim.at_war(0, 1), "el cazador acepta")
 
 
 func test_ai_distrusts_the_leader() -> void:
 	var sim: GameSim = Game.game(2)
-	sim.brains.append(CaptainAI.new(sim.ships[1], CaptainAI.Style.MERCHANT))
+	sim.brains.append(CaptainAI.new(sim.ships[1]))
+	sim.quests[1] = Rules.Quest.ROUTES
 	_lead(sim, 0)
 	sim.order(0, &"propose", [1])
 	Diplomacy.turn(sim)
-	ok(sim.at_war(0, 1), "ni el mercader hace las paces con el que va primero")
+	ok(sim.at_war(0, 1), "ni quien vive de sus rutas hace las paces con el que va primero")
 	_lead(sim, 2)
 	sim.order(0, &"propose", [1])
 	Diplomacy.turn(sim)
@@ -171,7 +174,7 @@ func test_ai_distrusts_the_leader() -> void:
 
 func test_ai_does_not_stay_without_rivals() -> void:
 	var sim: GameSim = Game.game(1)
-	sim.brains.append(CaptainAI.new(sim.ships[1], CaptainAI.Style.SETTLER))
+	sim.brains.append(CaptainAI.new(sim.ships[1]))
 	_pact(sim, 0, 1)
 	Diplomacy.turn(sim)
 	ok(not sim.at_war(0, 1), "respeta la paz inicial")

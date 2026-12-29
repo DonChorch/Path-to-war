@@ -18,7 +18,8 @@
 - **Portada e introducción (1.18.0, 2026-12-28):** ver «Interfaz» en `STYLE_GUIDE.md`. El video se rehace con `scripts/intro/`.
 - **Soles y armas (1.18.0, 2026-12-28):** soles de gas que iluminan la escena 3D, efectos nuevos de láser, Lanza solar, Planetbreaker y Plaga, y naves infectadas a la vista. La infección viaja con cada nave: `Net.VERSION` 25 (ADR-53).
 - **HUD más liviano (1.18.0, 2026-12-28):** puntos, planetas y recompensas se recalculan cada 0,25 s (`Hud._tally`) y no en cada cuadro: con seis capitanes, de 15 a 6,6 ms por cuadro. El radar es lo que más pesa ahora (1 ms).
-- **Última prueba (2026-12-28):** 199 pruebas, humo de 600 fotogramas en español y en inglés, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 6 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
+- **Rivales sin personalidad (1.19.0, 2026-12-28):** todos juegan igual y los diferencia su misión secreta (`CaptainAI.PLAN` y `QUEST_PLANS`, RULEBOOK §8 y ADR-54) y se adaptan a la duración, el marcador y los avisos (ADR-55). `Net.VERSION` 26.
+- **Última prueba (2026-12-28):** 203 pruebas, humo de 600 fotogramas en español y en inglés, partida en red con 7 procesos (invitación vieja, anfitrión falso, expulsado, 80 ms de retraso, 3 % de pérdida, corte y regreso) y estrés de 6 partidas entre bots, todo en verde. Unos 200 fps a 1280×720 en una RTX 3090.
 - **Ejecutable:** `build/planetbreakers.exe` (fuera de git, sin firma digital), exportado y arrancado el 2026-12-26.
 - **Atajos (`# shortcut:`):** con niebla, la IA trata como sin explorar lo que cambió sin que lo viera (`CaptainAi._knows`); revisarlo si se la ve adivinar. `Rules.world` (lado del mapa) es compartido por el proceso; revisarlo si conviven dos partidas de distinto tamaño.
 
@@ -47,7 +48,7 @@
 - Equilibrio de razas y rutas con una persona jugando. Entre bots, la facción del jugador ganó 3 de 30.
 - Rendimiento en equipos modestos, sobre todo con varios Planetbreakers juntos.
 - Efectos de la 1.5.0 vistos por una persona jugando: se miraron en capturas, sin escuchar los sonidos.
-- Ventaja del Mercader entre bots: gana 24 de 30 partidas (ADR-34).
+- Rivales adaptables de la 1.19.0 con una persona jugando: solo partidas entre bots. A 40 min hubo 12: terminaron a los 21 min de promedio, 10 por eliminación, y nadie avanzó con Almirante. Sin límite no se midió. Tampoco si las metas nuevas de Imperio y Dominio se sienten justas para una persona.
 - Equilibrio de la diplomacia y de la recompensa del líder con una persona jugando: solo se miraron partidas entre bots.
 - «Primer vuelo» con alguien que nunca jugó: las misiones se completan en pruebas automáticas, no se midió si se entienden.
 - Dureza de las estaciones y precio del Rompevelos con una persona jugando.
@@ -55,4 +56,4 @@
 - Misiones y esfera con una persona jugando: ritmo, dureza de la constructora y si se entienden. Entre bots, Azote y Némesis salen rápido y Dominio casi nunca (`VICTORIA.md` §4).
 
 ## Próxima sesión
-Probar una partida entre dos PC y anotar cortes o saltos. Después: jugar con varias razas y ajustar `resources/races/*.tres`, las constantes `TRADE_*` de `rules.gd` o `CaptainAI.TRAITS`.
+Probar una partida entre dos PC y anotar cortes o saltos. Después: jugar con varias razas y ajustar `resources/races/*.tres`, las constantes `TRADE_*` de `rules.gd` o `CaptainAI.PLAN`.

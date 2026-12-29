@@ -1,6 +1,18 @@
 # Novedades
 La versión más nueva va arriba. Al publicar, su texto sale en GitHub tal cual.
 
+## 1.19.0
+Todos los jugadores de una sala necesitan esta versión.
+
+- **Rivales sin etiqueta:** ya no hay Corsario, Mercader ni Colono. Todos comercian, colonizan y pelean, y lo que cambia entre uno y otro es la misión secreta que le tocó: el Cazador te busca, el Rey de las rutas prefiere la paz. En «Nueva partida» solo eliges sus razas.
+- **Velo espectral nuevo:** al activarlo, el espacio se pliega sobre la nave y un brillo la deshace de proa a popa; al apagarlo o disparar, reaparece igual. Tu nave oculta queda como una silueta de vidrio que curva las estrellas. También ves ocultarse y reaparecer a los rivales. Dura y gasta lo mismo que antes.
+- **Rivales que leen la partida:** en una partida corta atacan antes. El que va atrás arriesga e invierte más; el que está por cumplir su misión en paz deja de buscar pelea; y si se avisa que alguien está por ganar, los demás van contra el que va primero.
+- **Magnate y Almirante:** los rivales ya saben cumplir esas dos misiones. A partir del 40 % de la partida, uno junta dinero y el otro lo gasta en flotas.
+- **Misión Imperio:** pide más habitantes, porque alcanzaba con sumar planetas neutrales ya poblados. En mapa mediano, 30.000 en 10 minutos, 50.000 en 20 y 100.000 en 40 o sin límite. Los rivales también aprendieron a cumplirla: buscan los planetas neutrales con más gente y les suben la Agricultura.
+- **Misión Dominio:** la cantidad de planetas es fija desde el principio. Antes era un porcentaje de los habitados, y subía cada vez que alguien colonizaba. Depende del mapa, de los jugadores y de la duración: con tres jugadores, de 7 en el mapa chico a 20 en el grande, y menos en 10 minutos.
+- **Misiones sin repetir:** a cada bando le tocan dos al azar de un mazo común. Con hasta cuatro bandos no se repite ninguna; con más, solo cuando se acaba el mazo.
+- **Misión Almirante:** solo cuentan los planetas que tienen 500 habitantes o más cuando sale tu flota. Antes alcanzaba con vaciar colonias recién nacidas, y se ganaba en pocos minutos.
+
 ## 1.18.2
 - **Actualización automática:** con la introducción en pantalla, el juego bajaba la versión nueva pero no podía instalarla. Ya puede. Si tienes la 1.18.0 o la 1.18.1, salta la introducción y pulsa el botón de actualizar del menú.
 

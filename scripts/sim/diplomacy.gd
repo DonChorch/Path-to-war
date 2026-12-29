@@ -127,12 +127,12 @@ static func turn(sim: GameSim) -> void:
 			_think(sim, brain)
 
 
-## Cuánto le conviene a `side` llevarse bien con `other`: confianza, carácter, fuerzas y enemigos en común.
+## Cuánto le conviene a `side` llevarse bien con `other`: confianza, misión, fuerzas y enemigos en común.
 ## Teme al más fuerte, salvo al que va primero: contra ese conviene unirse.
-static func leaning(sim: GameSim, side: int, other: int, style: int) -> float:
+static func leaning(sim: GameSim, side: int, other: int, mood: float) -> float:
 	var mine: float = sim.score(side)
 	var theirs: float = sim.score(other)
-	var value: float = sim.trust[at(side, other)] + float(CaptainAI.TRAITS[style]["mood"])
+	var value: float = sim.trust[at(side, other)] + mood
 	if other == sim.leader() and sim.fallen.count(0) > 2:
 		value -= Rules.LEADER_GRUDGE
 	else:
@@ -156,7 +156,7 @@ static func _think(sim: GameSim, brain: CaptainAI) -> void:
 	for other: int in sim.sides:
 		if not rival(sim, side, other):
 			continue
-		var wish: float = leaning(sim, side, other, brain.style)
+		var wish: float = leaning(sim, side, other, brain.plan(sim, &"mood"))
 		var pact: int = next_pact(sim, side, other)
 		var wants: bool = pact == Rules.Pact.NEUTRAL and wish >= Rules.TRUCE_WISH
 		if pact == Rules.Pact.ALLY:
@@ -167,7 +167,7 @@ static func _think(sim: GameSim, brain: CaptainAI) -> void:
 			else:
 				sim.offers[at(other, side)] = 0
 				sim.tell_side(other, &"offer_refused", {"who": sim.head_of(side)}, &"alert")
-		elif sim.relation(side, other) != Rules.Pact.ENEMY and wish <= Rules.WAR_WISH and sim.time >= CaptainAI.PEACE[sim.config.difficulty]:
+		elif sim.relation(side, other) != Rules.Pact.ENEMY and wish <= Rules.WAR_WISH and not CaptainAI.at_peace(sim):
 			step_down(sim, side, other)
 		elif wants and sim.offers[at(side, other)] == 0 and sim.rng.randf() < Rules.OFFER_CHANCE:
 			propose(sim, side, other)

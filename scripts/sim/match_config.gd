@@ -7,8 +7,6 @@ var rivals: int = 1
 var difficulty: int = Rules.Difficulty.NORMAL
 ## Minutos; 0 es sin límite.
 var minutes: int = 0
-## Personalidad por capitán (`CaptainAI.Style`); el 0 solo cuenta si `player_is_bot`.
-var styles: PackedInt32Array = [2, 0, 1, 2, 0, 1]
 ## Raza por capitán (`Catalog.RACES`).
 var races: PackedInt32Array = [0, 0, 0, 0, 0, 0]
 ## Personas contra IA, en dos bandos. Si no, cada capitán va por su cuenta.
@@ -26,8 +24,9 @@ var goals: PackedInt32Array = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 var fog: bool = false
 
 
+## El quinto lugar era la personalidad de los rivales: queda vacío para seguir abriendo las partidas guardadas de antes.
 func pack() -> Array:
-	return [seed_value, rivals, difficulty, minutes, styles, races, alliance, humans, names, map_size, goals, fog]
+	return [seed_value, rivals, difficulty, minutes, PackedInt32Array(), races, alliance, humans, names, map_size, goals, fog]
 
 
 ## `null` si los datos no tienen la forma esperada.
@@ -54,9 +53,8 @@ static func unpack(data: Array) -> MatchConfig:
 	c.humans = clampi(data[7], 1, c.rivals + 1)
 	c.names = data[8]
 	c.map_size = data[9]
-	if c.map_size not in Rules.MAP_SIZES or data[4].size() != Rules.CAPTAINS or data[5].size() != Rules.CAPTAINS or c.names.size() > Rules.CAPTAINS:
+	if c.map_size not in Rules.MAP_SIZES or data[5].size() != Rules.CAPTAINS or c.names.size() > Rules.CAPTAINS:
 		return null
-	c.styles = data[4]
 	c.races = data[5]
 	c.goals = clean_goals(data[10])
 	c.fog = data[11]

@@ -24,8 +24,8 @@ func test_config_travels_and_rejects_junk() -> void:
 	eq(back.pack(), _config().pack(), "la configuración llega igual")
 	ok(MatchConfig.unpack([]) == null, "vacía")
 	var bad: Array = _config().pack()
-	bad[4] = PackedInt32Array([1])
-	ok(MatchConfig.unpack(bad) == null, "estilos incompletos")
+	bad[5] = PackedInt32Array([1])
+	ok(MatchConfig.unpack(bad) == null, "razas incompletas")
 	bad = _config().pack()
 	bad[0] = "x"
 	ok(MatchConfig.unpack(bad) == null, "tipo equivocado")

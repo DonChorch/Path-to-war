@@ -231,15 +231,6 @@ msgstr "Savage"
 
 # ---- Catálogo ----
 
-msgid "Corsario"
-msgstr "Corsair"
-
-msgid "Mercader"
-msgstr "Merchant"
-
-msgid "Colono"
-msgstr "Settler"
-
 msgid "Minería"
 msgstr "Mines"
 
@@ -993,8 +984,8 @@ msgstr "Leave %s rival planets lifeless with your fleets."
 msgid "Deja sin habitantes un planeta rival con tus flotas."
 msgstr "Leave a rival planet lifeless with your fleets."
 
-msgid "Si lo vacía tu propia nave, no cuenta."
-msgstr "If your own ship empties it, it does not count."
+msgid "Cuentan los que tienen 500 habitantes o más al salir la flota. Tu nave no los puede vaciar por ella."
+msgstr "Planets count if they have 500 people or more when the fleet launches. Your own ship cannot finish them for it."
 
 msgid "Barón del mineral"
 msgstr "Ore Baron"
@@ -1336,17 +1327,11 @@ msgstr "They depend on players, map and match length. Each side is dealt two ord
 msgid "En equipo se multiplican por sus capitanes, salvo Dominio y Magnate."
 msgstr "For teams, they are multiplied by the number of captains, except Dominion and Tycoon."
 
-msgid "Ten el %s %% de los planetas habitados durante 3 minutos seguidos."
-msgstr "Hold %s%% of the inhabited planets for 3 minutes straight."
-
 msgid "de {0} a {1}"
 msgstr "{0} to {1}"
 
 msgid "con 2 rivales o más"
 msgstr "with 2 or more rivals"
-
-msgid " %"
-msgstr "%"
 
 # ---- Panel de la nave ----
 
