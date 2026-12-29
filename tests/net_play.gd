@@ -161,7 +161,8 @@ func _host() -> bool:
 			back = i
 	match _step:
 		0:
-			if net.players.size() == 4 and not _kicked:
+			# Expulsar cambia la invitación: antes, el móvil tiene que haber recibido su rechazo.
+			if net.players.size() == 4 and not _kicked and not OS.is_process_running(_pids[5]):
 				_kicked = true
 				var before: String = net.invite("x")
 				for i: int in range(1, 4):
